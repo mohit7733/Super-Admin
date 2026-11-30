@@ -881,7 +881,7 @@ const handleSaveDoctorSlots = async (payload) => {
               <th>Status</th>
               <th>Fees</th>
               <th>Qualification</th>
-              <th>Specialization</th>
+              
               <th>Experience</th>
               <th>Sequence</th>
               <th>Actions</th>
@@ -969,14 +969,7 @@ const handleSaveDoctorSlots = async (payload) => {
                   <td>₹{item.consultation_fee || 0}</td>
                   <td>{item.qualification || "NA"}</td>
 
-                  <td>
-                    {item.specializations?.length > 0
-                      ? item.specializations
-                          .map((s) => s.name)
-                          .join(", ")
-                      : "NA"}
-                  </td>
-
+             
                   <td>{item.experience_years || 0} years</td>
                   <td>{item.sequence ?? 0}</td>
 

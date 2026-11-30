@@ -455,7 +455,7 @@ const pendingAdmins = AdminData.filter(
       className="stat2-icon"
       style={{ background: "#0D614E20", color: "#0D614E" }}
     >
-      <FaUsers size={24} />
+      <FaUsers size={12} />
     </div>
     <div className="stat2-info">
       <h3>Total Admin</h3>
@@ -471,7 +471,7 @@ const pendingAdmins = AdminData.filter(
       className="stat2-icon"
       style={{ background: "#0D614E20", color: "#0D614E" }}
     >
-      <FaUserCheck size={24} />
+      <FaUserCheck size={12} />
     </div>
     <div className="stat2-info">
       <h3>Approve  Admin</h3>
@@ -487,7 +487,7 @@ const pendingAdmins = AdminData.filter(
       className="stat2-icon"
       style={{ background: "#0D614E20", color: "#0D614E" }}
     >
-      <FaUserTimes size={24} />
+      <FaUserTimes size={12} />
     </div>
     <div className="stat2-info">
       <h3>Pending Admin</h3>

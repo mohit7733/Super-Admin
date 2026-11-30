@@ -28,6 +28,8 @@ const OrderRefundRequest = () => {
   const [refundRequests, setRefundRequests] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [isRetrying, setIsRetrying] = useState(false);
+const [retryingId, setRetryingId] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [openActionId, setOpenActionId] = useState(null);
@@ -151,6 +153,19 @@ const OrderRefundRequest = () => {
     }
   };
 
+   const getPaymentTypeClass = (type) => {
+    switch (String(type || "").toLowerCase()) {
+      case "cod":
+        return "payment-type-cod";
+
+      case "prepaid":
+        return "payment-type-prepaid";
+
+      default:
+        return "refund-status-default";
+    }
+  };
+
   useEffect(() => {
     const timer = setTimeout(() => {
       getRefundRequests(1, searchTerm, adminStatusFilter, gatewayStatusFilter);
@@ -232,7 +247,63 @@ const OrderRefundRequest = () => {
   };
 
  
+const handleRetryRefund = async (item) => {
+  if (!item?.id) {
+    toast.error("Refund request ID is missing");
+    return;
+  }
 
+  const token = sessionStorage.getItem("superadmin_token");
+
+  if (!token) {
+    toast.error("Session expired. Please login again");
+    navigate("/login");
+    return;
+  }
+
+  setIsRetrying(true);
+  setRetryingId(item.id);
+
+  try {
+    const response = await fetch(
+      `${BASE_URL}/payments/admin/refund-requests/${item.id}/approve/`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem("superadmin_token");
+      toast.error("Session expired. Please login again");
+      navigate("/login");
+      return;
+    }
+
+    const data = await response.json();
+
+    console.log("Retry Refund Response:", data);
+
+    if (response.ok && data.success) {
+      toast.success(data.message || "Refund retry initiated successfully");
+
+      await getRefundRequests(currentPage);
+    } else {
+      toast.error(data.message || "Failed to retry refund");
+    }
+  } catch (error) {
+    console.error("Retry Refund Error:", error);
+    toast.error("Something went wrong while retrying refund");
+  } finally {
+    setIsRetrying(false);
+    setRetryingId(null);
+  }
+};
   const handleReject = (item) => {
     setOpenActionId(null);
     setRejectReason("");
@@ -351,7 +422,23 @@ const OrderRefundRequest = () => {
     }
   };
 
-  
+   const formatLabel = (value) => {
+    if (
+      value === null ||
+      value === undefined ||
+      value === ""
+    ) {
+      return "—";
+    }
+
+    if (typeof value === "object") {
+      return JSON.stringify(value);
+    }
+
+    return String(value)
+      .replaceAll("_", " ")
+      .replace(/\b\w/g, (char) => char.toUpperCase());
+  }
 
   const formatDate = (date) => {
     if (!date) return null;
@@ -595,7 +682,9 @@ const OrderRefundRequest = () => {
               <th>Reason</th>
               <th>Refund Method</th>
               <th>Admin Status</th>
-              <th>Gateway Status</th>
+                 <th>Gateway Status</th>
+              <th>Payment Type</th>
+           
               <th>Requested At</th>
               <th>Processed At</th>
               <th>Action</th>
@@ -704,7 +793,7 @@ const OrderRefundRequest = () => {
                     </span>
                   </td>
 
-                  {/* GATEWAY STATUS */}
+                
 
                   <td>
                     <span
@@ -715,6 +804,15 @@ const OrderRefundRequest = () => {
                       {formatReason(item.gateway_status)}
                     </span>
                   </td>
+                    <td>
+                      <span
+                        className={`refund-status ${getPaymentTypeClass(
+                          item?.payment_type
+                        )}`}
+                      >
+                        {formatLabel(item?.payment_type || "—")}
+                      </span>
+                    </td>
 
                   {/* REQUESTED AT */}
 
@@ -807,6 +905,23 @@ const OrderRefundRequest = () => {
                               </button>
                             </>
                           )}
+                          {item.gateway_status?.toLowerCase() === "failed" && (
+  <button
+    type="button"
+    className="refund-menu-item refund-approve-item"
+    disabled={isRetrying}
+    onClick={() => {
+      setOpenActionId(null);
+      handleRetryRefund(item);
+    }}
+  >
+    <FaCheckCircle size={13} />
+
+    <span>
+      {retryingId === item.id ? "Retrying..." : "Retry Refund"}
+    </span>
+  </button>
+)}
                         </div>
                       )}
                     </div>
@@ -1313,7 +1428,7 @@ const OrderRefundRequest = () => {
                 </div>
               </div>
 
-              {/* PAYMENT & GATEWAY DETAILS */}
+         
 
               <div className="refund-drawer-section">
                 <h3>

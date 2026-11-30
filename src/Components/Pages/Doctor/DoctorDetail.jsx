@@ -3,13 +3,14 @@
 import React, { useEffect, useState ,useRef} from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify"
-import { FaEye } from "react-icons/fa";
+import { FaEye ,FaEdit} from "react-icons/fa";
 
 import "react-toastify/dist/ReactToastify.css"
 import { IoClose } from "react-icons/io5";
 import "./Transaction.css";
 import { FaArrowLeft } from "react-icons/fa";
 import DoctorDietplans from "./DoctorDietplans";
+
 import {
   FaWallet,
   FaRupeeSign,
@@ -854,6 +855,18 @@ const getAvailability = async () => {
 
             </div>
             <div className="action-buttons-column">
+              <button
+ className="btn btn-approve"
+  title="Edit Profile"
+  onClick={() => {
+    navigate(`/Doctor/edit/${DoctorId}`, {
+      state: { doctor: doctorData },
+    });
+  }}
+> 
+  <FaEdit />
+  Edit 
+</button>
  <button
   type="button"
   className={`btn btn-approve ${
@@ -1411,6 +1424,18 @@ const getAvailability = async () => {
   disabled={loadingAction}
 >
   <FiCheckCircle size={16} /> Approve
+</button>
+<button
+ className="btn btn-approve"
+  title="Edit Profile"
+  onClick={() => {
+    navigate(`/Doctor/edit/${DoctorId}`, {
+      state: { doctor: doctorData },
+    });
+  }}
+> 
+  <FaEdit />
+  Edit Profile
 </button>
 
                 </div>

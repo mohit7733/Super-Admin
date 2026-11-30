@@ -3,13 +3,17 @@ import React, { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import BASE_URL from "../../../Base";
+
 import {
   FaUserCircle,
   FaCalendarAlt,
   FaEdit,
   FaTrash,
   FaTimes,
+  FaInfoCircle,
+  FaSyncAlt,
 } from "react-icons/fa";
+
 import "./Calender.css";
 
 const BookedSlotsCalendar = ({ setActiveTab }) => {
@@ -29,6 +33,11 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
     new Date().getFullYear()
   );
 
+  // POLICY STATES
+  const [globalFee, setGlobalFee] = useState(0);
+  const [loadingPolicy, setLoadingPolicy] = useState(true);
+  const [policyError, setPolicyError] = useState(false);
+
   // EDIT STATES
   const [editingSlot, setEditingSlot] = useState(null);
 
@@ -37,6 +46,8 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
     end_time: "",
   });
 
+  const [consultationFee, setConsultationFee] = useState("");
+
   const [saving, setSaving] = useState(false);
 
   // DELETE STATES
@@ -44,18 +55,36 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
   const [deleting, setDeleting] = useState(false);
 
   const months = [
-    "January", "February", "March", "April",
-    "May", "June", "July", "August",
-    "September", "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
   ];
 
   const years = [
-    2024, 2025, 2026, 2027, 2028, 2029, 2030,
+    2024,
+    2025,
+    2026,
+    2027,
+    2028,
+    2029,
+    2030,
   ];
 
   // API URLS
   const API_URL = `${BASE_URL}/doctors/admin/availability/?doctor_id=${DoctorId}`;
   const SLOT_API_URL = `${BASE_URL}/doctors/admin/availability/`;
+
+  // GLOBAL FEE CONDITION
+  const isGlobalFeeAvailable = globalFee > 0;
 
   // FORMAT TIME
   const formatTime = (time) => {
@@ -130,7 +159,82 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
       day
     ).padStart(2, "0")}`;
 
+  // =====================================
+  // GET DOCTOR SERVICES POLICY
+  // =====================================
+
+  const fetchDoctorServicesPolicy = useCallback(async () => {
+    const token = sessionStorage.getItem("superadmin_token");
+
+    if (!token) {
+      toast.error("Session expired. Please login again");
+      navigate("/login");
+      return;
+    }
+
+    try {
+      setLoadingPolicy(true);
+      setPolicyError(false);
+
+      const response = await fetch(
+        `${BASE_URL}/policies/legal/configurations/?policy_type=doctor_services`,
+        {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+            "ngrok-skip-browser-warning": "true",
+          },
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        toast.error("Session expired. Please login again");
+        navigate("/login");
+        return;
+      }
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Unable to fetch Doctor Services Policy"
+        );
+      }
+
+      const policy = result?.data;
+
+      if (!policy || policy.policy_type !== "doctor_services") {
+        throw new Error("Doctor Services Policy not found");
+      }
+
+      if (!policy.is_active) {
+        throw new Error("Doctor Services Policy is inactive");
+      }
+
+      const fee = Number(
+        policy?.configuration?.consultation?.fee?.global_fee ?? 0
+      );
+
+      if (!Number.isFinite(fee) || fee < 0) {
+        throw new Error("Invalid global consultation fee");
+      }
+
+      setGlobalFee(fee);
+    } catch (error) {
+      console.error("Doctor Services Policy Error:", error);
+      setPolicyError(true);
+      toast.error(error.message || "Failed to fetch policy");
+    } finally {
+      setLoadingPolicy(false);
+    }
+  }, [navigate]);
+
+  // =====================================
   // GET AVAILABILITY API
+  // =====================================
+
   const fetchAvailability = useCallback(async () => {
     const token = sessionStorage.getItem("superadmin_token");
 
@@ -200,21 +304,33 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
     }
   }, [API_URL, navigate]);
 
+  // INITIAL API CALLS
   useEffect(() => {
     if (DoctorId) {
       fetchAvailability();
+      fetchDoctorServicesPolicy();
     }
-  }, [DoctorId, fetchAvailability]);
+  }, [DoctorId, fetchAvailability, fetchDoctorServicesPolicy]);
 
-  // ==============================
+  // =====================================
   // EDIT SLOT
-  // ==============================
+  // =====================================
 
   // OPEN EDIT MODAL
   const handleEditClick = (slot, date) => {
     if (!slot?.id) {
       toast.error("Slot ID is missing in API response");
       console.error("Slot data:", slot);
+      return;
+    }
+
+    if (loadingPolicy) {
+      toast.info("Please wait, loading consultation fee policy");
+      return;
+    }
+
+    if (policyError) {
+      toast.error("Unable to load consultation fee policy");
       return;
     }
 
@@ -225,6 +341,16 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
       day: slot.day || getDayFromDate(date),
       date,
     });
+
+    setConsultationFee(
+      isGlobalFeeAvailable
+        ? String(globalFee)
+        : String(
+            slot.amount ??
+            slot.consultation_fee ??
+            ""
+          )
+    );
 
     setEditForm({
       start_time: startTime,
@@ -242,6 +368,8 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
       start_time: "",
       end_time: "",
     });
+
+    setConsultationFee("");
   };
 
   // UPDATE SLOT API - PUT
@@ -253,19 +381,55 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
       return;
     }
 
+    if (loadingPolicy || policyError) {
+      toast.error("Consultation fee policy is not available");
+      return;
+    }
+
     if (!editForm.start_time) {
       toast.error("Please select start time");
       return;
     }
 
-    // ALWAYS CALCULATE END TIME AGAIN BEFORE API CALL
+    // Validate manual fee only when global fee is zero
+    if (!isGlobalFeeAvailable) {
+      if (
+        consultationFee === "" ||
+        !Number.isFinite(Number(consultationFee)) ||
+        Number(consultationFee) <= 0
+      ) {
+        toast.error("Please enter a valid consultation fee");
+        return;
+      }
+    }
+
     const automaticEndTime = calculateEndTime(
       editForm.start_time
     );
 
+    if (!automaticEndTime) {
+      toast.error("Invalid start time");
+      return;
+    }
+
+    const [hours, minutes] = editForm.start_time
+      .split(":")
+      .map(Number);
+
+    if (hours * 60 + minutes + 30 >= 24 * 60) {
+      toast.error("Please select a start time that finishes on the same day");
+      return;
+    }
+
+    // AMOUNT COMES FROM GLOBAL POLICY OR MANUAL INPUT
+    const finalAmount = isGlobalFeeAvailable
+      ? globalFee
+      : Number(consultationFee);
+
     const payload = {
       start_time: `${editForm.start_time}:00`,
       end_time: `${automaticEndTime}:00`,
+      amount: finalAmount,
     };
 
     const token = sessionStorage.getItem("superadmin_token");
@@ -322,6 +486,8 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
         end_time: "",
       });
 
+      setConsultationFee("");
+
       await fetchAvailability();
     } catch (error) {
       console.error("Update Slot Error:", error);
@@ -331,11 +497,10 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
     }
   };
 
-  // ==============================
+  // =====================================
   // DELETE SLOT
-  // ==============================
+  // =====================================
 
-  // OPEN DELETE MODAL
   const handleDeleteClick = (slot) => {
     if (!slot?.id) {
       toast.error("Slot ID is missing");
@@ -346,10 +511,8 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
     setDeletingSlot(slot);
   };
 
-  // CLOSE DELETE MODAL
   const closeDeleteModal = () => {
     if (deleting) return;
-
     setDeletingSlot(null);
   };
 
@@ -393,6 +556,7 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
       }
 
       const responseText = await response.text();
+
       let result = {};
 
       if (responseText) {
@@ -465,8 +629,13 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
 
             <div className="weekdays">
               {[
-                "Sun", "Mon", "Tue", "Wed",
-                "Thu", "Fri", "Sat",
+                "Sun",
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
               ].map((day) => (
                 <div key={day}>{day}</div>
               ))}
@@ -518,7 +687,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
 
                               <div className="slot-action-buttons">
 
-                                {/* EDIT BUTTON */}
                                 <button
                                   type="button"
                                   className="slot-edit-btn"
@@ -531,7 +699,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
                                   <FaEdit />
                                 </button>
 
-                                {/* DELETE BUTTON */}
                                 <button
                                   type="button"
                                   className="slot-delete-btn"
@@ -689,9 +856,9 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
         </div>
       )}
 
-      {/* ==============================
+      {/* =====================================
           EDIT SLOT MODAL
-      ============================== */}
+      ===================================== */}
 
       {editingSlot && (
         <div
@@ -742,7 +909,7 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
                   />
                 </div>
 
-                {/* END TIME - AUTOMATICALLY CALCULATED */}
+                {/* END TIME */}
                 <div className="calendar-form-group">
                   <label>End Time (+30 Minutes)</label>
 
@@ -752,8 +919,60 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
                     disabled
                     readOnly
                   />
+                </div>
 
-                
+                {/* CONSULTATION FEE */}
+                <div className="calendar-form-group">
+                  <label>Consultation Fee</label>
+
+                  {loadingPolicy ? (
+                    <div className="policy-fee-loading">
+                      <FaSyncAlt className="policy-spinning" />
+                      Loading consultation fee...
+                    </div>
+                  ) : policyError ? (
+                    <div className="policy-fee-error">
+                      Unable to load consultation fee policy.
+                      <button
+                        type="button"
+                        onClick={fetchDoctorServicesPolicy}
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      {isGlobalFeeAvailable && (
+                        <div className="global-fee-info">
+                          <FaInfoCircle />
+                          Global Fee: ₹{globalFee.toFixed(2)}
+                        </div>
+                      )}
+
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Enter consultation fee"
+                        value={
+                          isGlobalFeeAvailable
+                            ? String(globalFee)
+                            : consultationFee
+                        }
+                        disabled={isGlobalFeeAvailable}
+                        onChange={(e) =>
+                          setConsultationFee(e.target.value)
+                        }
+                        required={!isGlobalFeeAvailable}
+                      />
+
+                      <small className="consultation-fee-hint">
+                        {isGlobalFeeAvailable
+                          ? "Global consultation fee is controlled by Admin."
+                          : "Global fee is zero. You can enter consultation fee manually."}
+                      </small>
+                    </>
+                  )}
                 </div>
 
               </div>
@@ -772,7 +991,12 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
                 <button
                   type="submit"
                   className="calendar-update-btn"
-                  disabled={saving || !editForm.start_time}
+                  disabled={
+                    saving ||
+                    loadingPolicy ||
+                    policyError ||
+                    !editForm.start_time
+                  }
                 >
                   {saving ? "Updating..." : "Update Slot"}
                 </button>
@@ -783,9 +1007,9 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
         </div>
       )}
 
-      {/* ==============================
+      {/* =====================================
           DELETE CONFIRMATION MODAL
-      ============================== */}
+      ===================================== */}
 
       {deletingSlot && (
         <div

@@ -12,6 +12,7 @@ import {
   FaInfoCircle,
 } from "react-icons/fa";
 import { toast } from "react-toastify";
+import BASE_URL from "../../../Base";
 import "./AddDoctorSlots.css";
 
 const WEEKDAYS = [
@@ -28,6 +29,7 @@ const getLocalDate = (date = new Date()) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
+
   return `${year}-${month}-${day}`;
 };
 
@@ -39,13 +41,13 @@ const createSlot = () => ({
   repeatUntil: "",
 });
 
-const getEndTime = (startTime) => {
+const getEndTime = (startTime, duration = 30) => {
   if (!startTime) return "";
 
   const [hours, minutes] = startTime.split(":").map(Number);
-  const totalMinutes = hours * 60 + minutes + 30;
+  const totalMinutes = hours * 60 + minutes + duration;
 
-  const endHours = Math.floor(totalMinutes / 60) % 24;
+  const endHours = Math.floor(totalMinutes / 60);
   const endMinutes = totalMinutes % 60;
 
   return `${String(endHours).padStart(2, "0")}:${String(
@@ -67,6 +69,7 @@ const formatTime = (time) => {
 
 const formatDate = (date) => {
   if (!date) return "";
+
   return new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -96,14 +99,95 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
   const [slots, setSlots] = useState([createSlot()]);
   const [saving, setSaving] = useState(false);
 
+  const [doctorServicesPolicy, setDoctorServicesPolicy] = useState(null);
+  const [loadingPolicy, setLoadingPolicy] = useState(true);
+  const [policyError, setPolicyError] = useState("");
+
+  // FETCH DOCTOR SERVICES POLICY
+  const fetchDoctorServicesPolicy = async () => {
+    try {
+      setLoadingPolicy(true);
+      setPolicyError("");
+
+      const token = sessionStorage.getItem("superadmin_token");
+
+      const response = await fetch(
+        `${BASE_URL}/policies/legal/configurations/?policy_type=doctor_services`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            "ngrok-skip-browser-warning": "true",
+          },
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        window.location.href = "/login";
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(`Policy API failed: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error(result.message || "Policy fetch failed.");
+      }
+
+      const policy = result.data;
+
+      if (!policy || policy.policy_type !== "doctor_services") {
+        throw new Error("Doctor Services policy not found.");
+      }
+
+      setDoctorServicesPolicy(policy);
+    } catch (error) {
+      console.error("Doctor Services Policy Error:", error);
+      setPolicyError(error.message || "Unable to load policy.");
+      setDoctorServicesPolicy(null);
+    } finally {
+      setLoadingPolicy(false);
+    }
+  };
+
   useEffect(() => {
     document.body.style.overflow = "hidden";
+
+    fetchDoctorServicesPolicy();
 
     return () => {
       document.body.style.overflow = "";
     };
   }, []);
 
+  // GLOBAL FEE
+  const globalFee = Number(
+    doctorServicesPolicy?.configuration?.consultation?.fee?.global_fee ?? 0
+  );
+
+  const isGlobalFeeAvailable =
+    doctorServicesPolicy !== null &&
+    Number.isFinite(globalFee) &&
+    globalFee > 0;
+
+  // CONSULTATION DURATION
+  const slotDuration =
+    Number(
+      doctorServicesPolicy?.configuration?.consultation?.duration_minutes
+    ) || 30;
+
+  // FINAL AMOUNT
+  const finalAmount = isGlobalFeeAvailable
+    ? globalFee
+    : Number(consultationFee);
+
+  // UPDATE SLOT
   const updateSlot = (id, key, value) => {
     setSlots((prev) =>
       prev.map((slot) =>
@@ -112,10 +196,12 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
     );
   };
 
+  // ADD SLOT
   const addSlot = () => {
     setSlots((prev) => [...prev, createSlot()]);
   };
 
+  // REMOVE SLOT
   const removeSlot = (id) => {
     if (slots.length === 1) {
       toast.warning("At least one time slot is required.");
@@ -125,6 +211,7 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
     setSlots((prev) => prev.filter((slot) => slot.id !== id));
   };
 
+  // TOGGLE WEEKDAY
   const toggleWeekday = (id, day) => {
     setSlots((prev) =>
       prev.map((slot) => {
@@ -142,6 +229,7 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
     );
   };
 
+  // GENERATE SCHEDULE
   const generatedSchedule = useMemo(() => {
     const schedule = {};
 
@@ -161,11 +249,15 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
       }
 
       dates.forEach((date) => {
-        if (!schedule[date]) schedule[date] = [];
+        if (!schedule[date]) {
+          schedule[date] = [];
+        }
 
         schedule[date].push({
           start_time: slot.startTime,
-          end_time: getEndTime(slot.startTime),
+          end_time: getEndTime(slot.startTime, slotDuration),
+          consultation_type: "video",
+          amount: finalAmount,
         });
       });
     });
@@ -178,9 +270,25 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
         ),
       }))
       .sort((a, b) => a.date.localeCompare(b.date));
-  }, [slots, selectedDate]);
+  }, [
+    slots,
+    selectedDate,
+    slotDuration,
+    finalAmount,
+  ]);
 
+  // VALIDATION
   const validateSlots = () => {
+    if (loadingPolicy) {
+      toast.warning("Please wait until policy is loaded.");
+      return false;
+    }
+
+    if (policyError || !doctorServicesPolicy) {
+      toast.error("Doctor Services policy could not be loaded.");
+      return false;
+    }
+
     if (!selectedDate) {
       toast.error("Please select a date.");
       return false;
@@ -196,9 +304,27 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
       return false;
     }
 
+    if (
+      !Number.isFinite(finalAmount) ||
+      finalAmount <= 0
+    ) {
+      toast.error("Please enter a valid consultation fee.");
+      return false;
+    }
+
     for (const slot of slots) {
       if (!slot.startTime) {
         toast.error("Please select start time for all slots.");
+        return false;
+      }
+
+      const [hours, minutes] = slot.startTime.split(":").map(Number);
+      const startMinutes = hours * 60 + minutes;
+
+      if (startMinutes + slotDuration > 24 * 60) {
+        toast.error(
+          `Please select a start time that allows a ${slotDuration}-minute slot to finish on the same day.`
+        );
         return false;
       }
 
@@ -248,6 +374,7 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
     return true;
   };
 
+  // SAVE SCHEDULE
   const handleSave = async () => {
     if (saving) return;
 
@@ -258,17 +385,24 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
       return;
     }
 
-    const payload = generatedSchedule.map((item) => ({
-      date: item.date,
-      slots: item.slots,
-    }));
+    const payload = {
+      availability: generatedSchedule.map((item) => ({
+        date: item.date,
+        slots: item.slots.map((slot) => ({
+          start_time: slot.start_time,
+          end_time: slot.end_time,
+          consultation_type: slot.consultation_type,
+          amount: slot.amount,
+        })),
+      })),
+    };
+
+    console.log("FINAL DOCTOR SLOT PAYLOAD:", payload);
 
     try {
       setSaving(true);
 
       await onSave(payload);
-
-      // Parent component handles closing after successful API save.
     } catch (error) {
       console.error("Slot save error:", error);
       toast.error("Unable to save doctor slots.");
@@ -287,7 +421,7 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
     <div
       className="add-slot-overlay"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
       <div
@@ -312,6 +446,7 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
             className="add-slot-close"
             onClick={onClose}
             aria-label="Close drawer"
+            disabled={saving}
           >
             <FaTimes />
           </button>
@@ -319,7 +454,6 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
 
         {/* BODY */}
         <div className="add-slot-body">
-
           {/* DOCTOR INFO */}
           <div className="add-slot-doctor-card">
             <div className="add-slot-doctor-avatar">
@@ -339,21 +473,64 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
             <div className="add-slot-section-heading">
               <div>
                 <h3>Consultation Fee</h3>
-                <p>Enter the consultation amount (optional)</p>
+                <p>
+                  {isGlobalFeeAvailable
+                    ? "Global consultation fee is configured by Admin"
+                    : "Enter the doctor's consultation fee"}
+                </p>
               </div>
             </div>
 
-            <div className="add-slot-fee-input">
-              <span><FaRupeeSign /></span>
+            {loadingPolicy ? (
+              <div className="add-slot-fee-input">
+                <span><FaRupeeSign /></span>
+                <input
+                  type="text"
+                  value="Loading policy..."
+                  disabled
+                  readOnly
+                />
+              </div>
+            ) : policyError || !doctorServicesPolicy ? (
+              <div className="doctor-policy-error">
+                Please load policy before setting the consultation fee.
+              </div>
+            ) : (
+              <>
+                {isGlobalFeeAvailable && (
+                  <div className="global-fee-info">
+                    <FaInfoCircle />
+                    Global Fee: ₹{globalFee.toFixed(2)}
+                  </div>
+                )}
 
-              <input
-                type="number"
-                min="0"
-                placeholder="Enter consultation fee"
-                value={consultationFee}
-                onChange={(e) => setConsultationFee(e.target.value)}
-              />
-            </div>
+                <div className="add-slot-fee-input">
+                  <span><FaRupeeSign /></span>
+
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="Enter consultation fee"
+                    value={
+                      isGlobalFeeAvailable
+                        ? String(globalFee)
+                        : consultationFee
+                    }
+                    disabled={isGlobalFeeAvailable}
+                    onChange={(e) =>
+                      setConsultationFee(e.target.value)
+                    }
+                  />
+                </div>
+
+                <small className="consultation-fee-hint">
+                  {isGlobalFeeAvailable
+                    ? "Doctor fee is controlled by the global policy."
+                    : "Global fee is zero. You can enter the consultation fee manually."}
+                </small>
+              </>
+            )}
           </div>
 
           <div className="add-slot-divider" />
@@ -397,7 +574,6 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
             <div className="add-slot-list">
               {slots.map((slot, index) => (
                 <div className="add-slot-card" key={slot.id}>
-
                   <div className="add-slot-card-heading">
                     <div className="add-slot-number">
                       <span>{String(index + 1).padStart(2, "0")}</span>
@@ -414,7 +590,6 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
                     </button>
                   </div>
 
-                  {/* TIME INPUTS */}
                   <div className="add-slot-time-grid">
                     <div className="add-slot-field">
                       <label>Start Time</label>
@@ -426,7 +601,11 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
                           type="time"
                           value={slot.startTime}
                           onChange={(e) =>
-                            updateSlot(slot.id, "startTime", e.target.value)
+                            updateSlot(
+                              slot.id,
+                              "startTime",
+                              e.target.value
+                            )
                           }
                         />
                       </div>
@@ -440,7 +619,10 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
 
                         <input
                           type="time"
-                          value={getEndTime(slot.startTime)}
+                          value={getEndTime(
+                            slot.startTime,
+                            slotDuration
+                          )}
                           readOnly
                           tabIndex={-1}
                         />
@@ -452,12 +634,12 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
 
                   <div className="add-slot-duration">
                     <FaInfoCircle />
-                    Each consultation slot has a fixed duration of 30 minutes.
+                    Each consultation slot has a fixed duration of{" "}
+                    {slotDuration} minutes.
                   </div>
 
                   {/* WEEKLY REPEAT */}
                   <div className="add-slot-repeat">
-
                     <div className="add-slot-repeat-heading">
                       <div className="add-slot-repeat-icon">
                         <FaSyncAlt />
@@ -480,13 +662,13 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
                             )
                           }
                         />
+
                         <span className="add-slot-switch-slider" />
                       </label>
                     </div>
 
                     {slot.repeatEnabled && (
                       <div className="add-slot-repeat-content">
-
                         <label className="repeat-label">
                           Repeat On
                         </label>
@@ -531,23 +713,23 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
                           </div>
                         </div>
 
-                        {slot.repeatDays.length > 0 && slot.repeatUntil && (
-                          <div className="repeat-summary">
-                            <FaCheck />
-                            Repeats on{" "}
-                            {WEEKDAYS
-                              .filter((day) =>
-                                slot.repeatDays.includes(day.value)
-                              )
-                              .map((day) => day.label)
-                              .join(", ")}
-                            {" "}until {formatDate(slot.repeatUntil)}
-                          </div>
-                        )}
+                        {slot.repeatDays.length > 0 &&
+                          slot.repeatUntil && (
+                            <div className="repeat-summary">
+                              <FaCheck />
+                              Repeats on{" "}
+                              {WEEKDAYS
+                                .filter((day) =>
+                                  slot.repeatDays.includes(day.value)
+                                )
+                                .map((day) => day.label)
+                                .join(", ")}{" "}
+                              until {formatDate(slot.repeatUntil)}
+                            </div>
+                          )}
                       </div>
                     )}
                   </div>
-
                 </div>
               ))}
             </div>
@@ -589,6 +771,8 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
                         <span key={`${time.start_time}-${index}`}>
                           {formatTime(time.start_time)} -{" "}
                           {formatTime(time.end_time)}
+                          {" | ₹"}
+                          {Number(time.amount).toFixed(2)}
                         </span>
                       ))}
                     </div>
@@ -608,7 +792,6 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
               </div>
             )}
           </div>
-
         </div>
 
         {/* FOOTER */}
@@ -632,7 +815,7 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
               type="button"
               className="add-slot-save"
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || loadingPolicy || !!policyError}
             >
               {saving ? (
                 "Saving..."
@@ -645,7 +828,6 @@ const AddDoctorSlots = ({ doctor, onClose, onSave }) => {
             </button>
           </div>
         </div>
-
       </div>
     </div>
   );

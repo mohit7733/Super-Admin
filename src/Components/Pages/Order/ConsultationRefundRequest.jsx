@@ -8,7 +8,9 @@ import {
   FaClock,
   FaMoneyBillWave,
   FaCheckCircle,
+    FaSyncAlt,
 } from "react-icons/fa";
+import { FaUserDoctor } from "react-icons/fa6";
 import {
   FaCircleCheck,
   FaCircleXmark,
@@ -50,7 +52,7 @@ const ConsultationRefundRequest = () => {
 
   const [adminStatusFilter, setAdminStatusFilter] = useState("");
   const [gatewayStatusFilter, setGatewayStatusFilter] = useState("");
-
+const [retryingId, setRetryingId] = useState(null);
   // DYNAMIC BACKEND STATISTICS
   const [stats, setStats] = useState({
     total_requests: 0,
@@ -188,6 +190,66 @@ const ConsultationRefundRequest = () => {
       setLoading(false);
     }
   }, [navigate]);
+
+const handleRetryRefund = async (item) => {
+  if (!item?.id) {
+    toast.error("Refund request ID is missing");
+    return;
+  }
+
+  const token = sessionStorage.getItem("superadmin_token");
+
+  if (!token) {
+    toast.error("Session expired. Please login again");
+    navigate("/login");
+    return;
+  }
+
+  setRetryingId(item.id);
+  setOpenActionId(null);
+
+  try {
+    const response = await fetch(
+      `${BASE_URL}/payments/admin/refund-requests/${item.id}/approve/`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem("superadmin_token");
+      toast.error("Session expired. Please login again");
+      navigate("/login");
+      return;
+    }
+
+    const data = await response.json();
+
+    if (response.ok && data.success) {
+      toast.success(data.message || "Refund retry initiated successfully");
+
+      await getRefundRequests(
+        currentPage,
+        searchTerm,
+        adminStatusFilter,
+        gatewayStatusFilter
+      );
+    } else {
+      toast.error(data.message || "Failed to retry refund");
+    }
+  } catch (error) {
+    console.error("Retry Refund Error:", error);
+    toast.error("Something went wrong while retrying refund");
+  } finally {
+    setRetryingId(null);
+  }
+};
 
   /* =====================================================
      SEARCH AND FILTERS
@@ -650,6 +712,7 @@ const ConsultationRefundRequest = () => {
           <thead className="refund-table-head">
             <tr>
               <th>Customer ID</th>
+                <th>Doctor</th>
               <th>Amount</th>
               <th>Reason</th>
               <th>Refund Method</th>
@@ -715,6 +778,22 @@ const ConsultationRefundRequest = () => {
 
                   </div>
                 </td>
+                <td>
+  <div className="refund-customer">
+    <div className="refund-customer-name">
+      {item.doctor?.name || "-"}
+    </div>
+
+    <div className="refund-customer-appointment">
+      Doctor ID:{" "}
+      <span title={item.doctor?.id}>
+        {item.doctor?.id
+          ? `${item.doctor.id.substring(0, 8)}...`
+          : "-"}
+      </span>
+    </div>
+  </div>
+</td>
 
                 <td>
                   <strong className="refund-amount">
@@ -817,6 +896,22 @@ const ConsultationRefundRequest = () => {
                             </button>
                           </>
                         )}
+
+
+{item.gateway_status?.toLowerCase() === "failed" && (
+  <button
+    type="button"
+    className="refund-menu-item refund-retry-item"
+    disabled={retryingId === item.id}
+    onClick={() => handleRetryRefund(item)}
+  >
+    <FaSyncAlt size={13} />
+    <span>
+      {retryingId === item.id ? "Retrying..." : "Retry"}
+    </span>
+  </button>
+)}
+
 
                       </div>
                     )}
@@ -1178,6 +1273,38 @@ const ConsultationRefundRequest = () => {
                   <small>{viewModal.currency || "INR"}</small>
                 </div>
               </div>
+              {/* DOCTOR INFORMATION */}
+
+<div className="refund-drawer-section">
+  <h3>
+    <span className="refund-section-icon">
+      <FaUserDoctor />
+    </span>
+    Doctor Information
+  </h3>
+
+  <div className="refund-detail-grid">
+
+    <div className="refund-detail-item">
+      <label>Doctor Name</label>
+      <p>
+        {viewModal.doctor?.name ||
+          viewModal.doctor_name ||
+          "-"}
+      </p>
+    </div>
+
+   
+
+    <div className="refund-detail-item">
+      <label>Slot Time</label>
+      <p>{viewModal.slot_time || "-"}</p>
+    </div>
+
+   
+
+  </div>
+</div>
 
               {/* STATUS */}
 

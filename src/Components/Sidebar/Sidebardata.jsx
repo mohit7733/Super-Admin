@@ -232,7 +232,7 @@ export const SidebarData = () => [
             permission: "view_prakriti_questions",
           },
           {
-            title: "Medical Questions",
+            title: "Vikriti Questions",
             icon: <MedicalServicesIcon style={{ fontSize: 18 }} />,
             path: "/question/medical",
             permission: "view_medical_questions",
