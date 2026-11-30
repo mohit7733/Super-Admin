@@ -1001,3 +1001,58 @@
   text-align: center;
   color: #6b7280;
 }
+.reward-filter-select {
+  min-width: 155px;
+  height: 42px;
+  padding: 0 34px 0 12px;
+  border: 1px solid #dce5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #34443d;
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.reward-filter-select:focus,
+.reward-filter-select:hover {
+  border-color: #0D614E;
+}
+
+.reward-clear-filters {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid #dce5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #d9534f;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.reward-clear-filters:hover {
+  background: #fff5f5;
+  border-color: #d9534f;
+}
+
+@media (max-width: 768px) {
+  .filter-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .reward-filter-select {
+    width: 100%;
+  }
+
+  .search-wrapper {
+    width: 100%;
+  }
+}
