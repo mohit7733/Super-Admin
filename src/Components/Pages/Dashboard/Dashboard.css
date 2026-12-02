@@ -236,8 +236,9 @@
 
 .metric-icon.green,
 .metric-icon.mint {
-  background: #e5f7ef;
-  color: #079653;
+      background: #33c383;
+    color: #0f4c2f;
+
 }
 
 .metric-icon.purple {
@@ -246,8 +247,8 @@
 }
 
 .metric-icon.orange {
-  background: #fff0e9;
-  color: #fa681c;
+background: #e07746;
+    color: #762d07;
 }
 
 .metric-name {
@@ -275,12 +276,12 @@
 }
 
 .metric-change span {
-  color: #65738a;
+  color:#161718;
   margin-left: 4px;
 }
 
 .metric-change.muted {
-  color: #65738a;
+  color:#161718;
 }
 
 .mini-chart {
@@ -1284,8 +1285,10 @@
 }
 
 .metric-period {
-  color: #718078;
+  color:#161718;
+ 
   font-size: 11px;
+  font-weight: 500;
   text-align: right;
 }
 
@@ -1314,7 +1317,7 @@
 .metric-change-label {
   color: #8a9690;
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .metric-chart-wrap {

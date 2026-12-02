@@ -96,10 +96,10 @@ const DahboardRevenue = ({ revenueOverview = {} }) => {
           </small>
         </div>
 
-        <button type="button" className="link-button">
+        {/* <button type="button" className="link-button">
           This Year
           <ChevronDown size={14} />
-        </button>
+        </button> */}
       </div>
 
       <div className="line-chart">

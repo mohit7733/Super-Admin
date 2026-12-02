@@ -12787,3 +12787,224 @@ flex-direction:column;
   }
 }
 
+
+/* =====================================
+   REFUND PRODUCT DETAILS
+===================================== */
+
+.refund-products-section {
+  margin-top: 20px;
+}
+
+.refund-product-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 23px;
+  height: 23px;
+  padding: 0 7px;
+  margin-left: 8px;
+  border-radius: 20px;
+  background: #e5f3ee;
+  color: #0d614e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.refund-products-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.refund-product-card {
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e5eae8;
+  border-radius: 12px;
+  transition: box-shadow 0.2s ease;
+}
+
+.refund-product-card:hover {
+  box-shadow: 0 4px 14px rgba(13, 97, 78, 0.08);
+}
+
+/* PRODUCT HEADER */
+
+.refund-product-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #edf0ef;
+}
+
+.refund-product-image {
+  width: 82px;
+  height: 82px;
+  min-width: 82px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f4f7f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.refund-product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 5px;
+}
+
+.refund-product-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.refund-product-info h4 {
+  margin: 0 0 6px;
+  color: #202b27;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.refund-product-brand {
+  margin: 0 0 7px;
+  color: #69756f;
+  font-size: 12px;
+}
+
+.refund-product-variant {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: #edf5f1;
+  color: #0d614e;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* PRODUCT INFORMATION GRID */
+
+.refund-product-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px 12px;
+  padding-top: 16px;
+}
+
+.refund-product-details-grid > div {
+  min-width: 0;
+}
+
+.refund-product-details-grid label,
+.refund-product-gallery > label {
+  display: block;
+  margin-bottom: 5px;
+  color: #84908a;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.refund-product-details-grid p {
+  margin: 0;
+  color: #29352f;
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.refund-product-details-grid .refund-product-total {
+  color: #0d614e;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* PRODUCT IMAGE GALLERY */
+
+.refund-product-gallery {
+  margin-top: 17px;
+  padding-top: 13px;
+  border-top: 1px solid #edf0ef;
+}
+
+.refund-product-gallery-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.refund-product-gallery-list img {
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  border: 1px solid #e4e9e6;
+  border-radius: 8px;
+  padding: 3px;
+  background: #fff;
+}
+
+/* TOTAL REFUND */
+
+.refund-products-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #eaf4ef;
+  border: 1px solid #d4e9df;
+}
+
+.refund-products-total span {
+  color: #34483e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.refund-products-total strong {
+  color: #0d614e;
+  font-size: 19px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 480px) {
+  .refund-product-card {
+    padding: 12px;
+  }
+
+  .refund-product-image {
+    width: 68px;
+    height: 68px;
+    min-width: 68px;
+  }
+
+  .refund-product-info h4 {
+    font-size: 13px;
+  }
+
+  .refund-product-details-grid {
+    gap: 13px 8px;
+  }
+
+  .refund-products-total {
+    padding: 13px;
+  }
+
+  .refund-products-total strong {
+    font-size: 16px;
+  }
+}

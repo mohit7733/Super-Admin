@@ -262,7 +262,7 @@ const Dashboard = () => {
         </div>
 
         <div className="dashboard-heading-actions">
-          <div className="date-wrap">
+          {/* <div className="date-wrap">
             <button
               type="button"
               className="date-button"
@@ -294,7 +294,7 @@ const Dashboard = () => {
                 )}
               </div>
             )}
-          </div>
+          </div> */}
 
           <button
             type="button"
