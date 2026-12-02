@@ -1070,7 +1070,9 @@ const handleSaveDoctorSlots = async (payload) => {
   title="Add Slot"
   onClick={() => {
     setOpenthreedotId(null);
-    handleAddSlot(item);
+    navigate(`/DoctorDetail/${item.id}`, {
+      state: { activeTab: "Availability" }
+    });
   }}
 >
   <span className="icon">
