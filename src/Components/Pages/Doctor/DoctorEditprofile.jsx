@@ -3,6 +3,7 @@ import React, {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -21,7 +22,7 @@ import {
   FaStethoscope,
 } from "react-icons/fa";
 
-import { ToastContainer,toast } from "react-toastify";
+import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "./EditProfile.css";
 import BASE_URL from "../../../Base";
@@ -38,48 +39,426 @@ const DoctorFormContext = createContext(null);
 
 const defaultDoctor = {
   title: "Dr.",
-  first_name: "Pakodi",
-  last_name: "Leal",
-  dob: "1990-01-15",
-  gender: "male",
+  first_name: "",
+  last_name: "",
+  dob: "",
+  gender: "",
   nationality: "Indian",
-  bio: "Ayurveda physician",
+  bio: "",
   specialized_bio: [],
-  languages_spoken: ["English", "Hindi"],
-  email: "doctor@example.com",
-  secondary_number: "9876543210",
-  address_line: "12 MG Road",
-  city: "Jaipur",
-  state: "Rajasthan",
-  pincode: "302001",
+  languages_spoken: [],
+  email: "",
+  secondary_number: "",
+  address_line: "",
+  city: "",
+  state: "",
+  pincode: "",
   country: "India",
-  emergency_contact_name: "Ravi Sharma",
-  emergency_contact_relation: "spouse",
-  emergency_contact_phone: "9876543211",
-  experience_years: "8.00",
-  years_of_practice: "8.00",
-  qualification: "BAMS",
-  registration_number: "REG12345",
-  registration_council: "Rajasthan Ayurvedic Council",
-  registration_year: 2016,
-  consultation_fee: "500.00",
-  followup_fee: "300.00",
-  consultation_modes: ["video", "clinic"],
-  average_consultation_time: 30,
-  max_patients_per_day: 20,
-  primary_dosha_expertise: "Vata",
-  specialized_therapies: ["Panchakarma"],
-  is_panchakarma_certified: true,
+  emergency_contact_name: "",
+  emergency_contact_relation: "",
+  emergency_contact_phone: "",
+  experience_years: "",
+  years_of_practice: "",
+  qualification: "",
+  registration_number: "",
+  registration_council: "",
+  registration_year: "",
+  consultation_fee: "",
+  followup_fee: "",
+  consultation_modes: [],
+  average_consultation_time: "",
+  max_patients_per_day: "",
+  primary_dosha_expertise: "",
+  specialized_therapies: [],
+  is_panchakarma_certified: false,
   is_dietitian: false,
-  ayurveda_practice_years: 8,
-  practicing_since: "2016-06-01",
-  linkedin_url: "https://www.linkedin.com/in/example",
+  ayurveda_practice_years: "",
+  practicing_since: "",
+  linkedin_url: "",
   twitter_url: "",
   facebook_url: "",
   instagram_url: "",
-  sequence: 1,
+  sequence: "",
   is_active: true,
-  is_verified: true,
+  is_verified: false,
+};
+
+/* =========================
+   FIELD LABELS
+========================= */
+
+const fieldLabels = {
+  title: "Title",
+  first_name: "First Name",
+  last_name: "Last Name",
+  dob: "Date of Birth",
+  gender: "Gender",
+  nationality: "Nationality",
+  bio: "Bio",
+  specialized_bio: "Specialized Bio",
+  languages_spoken: "Languages Spoken",
+  email: "Email Address",
+  secondary_number: "Secondary Number",
+  address_line: "Address",
+  city: "City",
+  state: "State",
+  pincode: "PIN Code",
+  country: "Country",
+  emergency_contact_name: "Emergency Contact Name",
+  emergency_contact_relation: "Emergency Contact Relation",
+  emergency_contact_phone: "Emergency Contact Phone",
+  experience_years: "Experience",
+  qualification: "Qualification",
+  registration_number: "Registration Number",
+  registration_council: "Registration Council",
+  registration_year: "Registration Year",
+  consultation_fee: "Consultation Fee",
+  followup_fee: "Follow-up Fee",
+  average_consultation_time: "Average Consultation Time",
+  max_patients_per_day: "Maximum Patients Per Day",
+  primary_dosha_expertise: "Primary Dosha Expertise",
+  ayurveda_practice_years: "Ayurveda Practice Years",
+  practicing_since: "Practicing Since",
+  linkedin_url: "LinkedIn URL",
+  twitter_url: "Twitter URL",
+  facebook_url: "Facebook URL",
+  instagram_url: "Instagram URL",
+  sequence: "Sequence",
+};
+
+/* =========================
+   VALIDATION HELPERS
+========================= */
+
+const isValidIndianPhone = (value) => /^[6-9]\d{9}$/.test(value);
+
+const isValidUrl = (value) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+const validateDoctorProfile = (data) => {
+  const errors = {};
+  const currentYear = new Date().getFullYear();
+  const today = new Date().toISOString().split("T")[0];
+
+  const firstName = String(data.first_name || "").trim();
+  const lastName = String(data.last_name || "").trim();
+  const email = String(data.email || "").trim();
+  const registrationNumber = String(data.registration_number || "").trim();
+  const registrationCouncil = String(data.registration_council || "").trim();
+  const qualification = String(data.qualification || "").trim();
+  const pincode = String(data.pincode || "").trim();
+  const city = String(data.city || "").trim();
+  const state = String(data.state || "").trim();
+  const country = String(data.country || "").trim();
+  const address = String(data.address_line || "").trim();
+
+  // FIRST NAME
+  if (!firstName) {
+    errors.first_name = "Please enter the doctor's first name.";
+  } else if (firstName.length < 2) {
+    errors.first_name = "First name must contain at least 2 characters.";
+  } else if (firstName.length > 50) {
+    errors.first_name = "First name cannot exceed 50 characters.";
+  } else if (!/^[A-Za-z][A-Za-z\s.'-]*$/.test(firstName)) {
+    errors.first_name =
+      "Only letters, spaces, dots, apostrophes and hyphens are allowed.";
+  } else if (!/^[A-Z]/.test(firstName)) {
+    errors.first_name = "First name must start with a capital letter.";
+  }
+
+  // LAST NAME
+  if (!lastName) {
+    errors.last_name = "Please enter the doctor's last name.";
+  } else if (lastName.length < 2) {
+    errors.last_name = "Last name must contain at least 2 characters.";
+  } else if (lastName.length > 50) {
+    errors.last_name = "Last name cannot exceed 50 characters.";
+  } else if (!/^[A-Za-z][A-Za-z\s.'-]*$/.test(lastName)) {
+    errors.last_name = "Please enter a valid last name.";
+  }
+
+  // DATE OF BIRTH
+  if (!data.dob) {
+    errors.dob = "Please select the date of birth.";
+  } else if (data.dob > today) {
+    errors.dob = "Date of birth cannot be in the future.";
+  } else {
+    const dobDate = new Date(data.dob);
+    const age = new Date().getFullYear() - dobDate.getFullYear();
+
+    if (Number.isNaN(dobDate.getTime()) || age > 120) {
+      errors.dob = "Please enter a valid date of birth.";
+    }
+  }
+
+  // GENDER
+  if (!data.gender) {
+    errors.gender = "Please select gender.";
+  }
+
+  // NATIONALITY
+  if (!data.nationality?.trim()) {
+    errors.nationality = "Please select nationality.";
+  }
+
+  // EMAIL
+  if (!email) {
+    errors.email = "Please enter an email address.";
+  } else if (
+    !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)
+  ) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  // LANGUAGES
+  if (
+    !Array.isArray(data.languages_spoken) ||
+    data.languages_spoken.length === 0
+  ) {
+    errors.languages_spoken = "Please select at least one language.";
+  }
+
+  // QUALIFICATION
+  if (!qualification) {
+    errors.qualification = "Please enter your qualification.";
+  } else if (qualification.length < 2 || qualification.length > 100) {
+    errors.qualification =
+      "Qualification must contain between 2 and 100 characters.";
+  }
+
+  // REGISTRATION NUMBER
+  if (!registrationNumber) {
+    errors.registration_number = "Please enter your medical registration number.";
+  } else if (!/^[A-Za-z0-9/-]{3,30}$/.test(registrationNumber)) {
+    errors.registration_number =
+      "Enter a valid registration number (letters, numbers, / and - only).";
+  }
+
+  // REGISTRATION COUNCIL
+  if (!registrationCouncil) {
+    errors.registration_council =
+      "Please enter your registration council.";
+  } else if (registrationCouncil.length < 2) {
+    errors.registration_council =
+      "Registration council must contain at least 2 characters.";
+  }
+
+  // REGISTRATION YEAR
+  if (!data.registration_year) {
+    errors.registration_year = "Please enter your registration year.";
+  } else if (
+    !/^\d{4}$/.test(String(data.registration_year)) ||
+    Number(data.registration_year) < 1900 ||
+    Number(data.registration_year) > currentYear
+  ) {
+    errors.registration_year =
+      `Enter a valid registration year between 1900 and ${currentYear}.`;
+  }
+
+  // EXPERIENCE
+  if (
+    data.experience_years === "" ||
+    data.experience_years === null ||
+    data.experience_years === undefined
+  ) {
+    errors.experience_years = "Please enter years of experience.";
+  } else if (
+    !/^\d+(\.\d{1,2})?$/.test(String(data.experience_years)) ||
+    Number(data.experience_years) > 60
+  ) {
+    errors.experience_years =
+      "Experience must be between 0 and 60 years.";
+  }
+
+  // PRACTICING SINCE
+  if (!data.practicing_since) {
+    errors.practicing_since = "Please select your practice start date.";
+  } else if (data.practicing_since > today) {
+    errors.practicing_since =
+      "Practice start date cannot be in the future.";
+  }
+
+  // ADDRESS
+  if (!address) {
+    errors.address_line = "Please enter your complete address.";
+  } else if (address.length < 5) {
+    errors.address_line = "Address must contain at least 5 characters.";
+  } else if (address.length > 250) {
+    errors.address_line = "Address cannot exceed 250 characters.";
+  }
+
+  // CITY
+  if (!city) {
+    errors.city = "Please enter your city.";
+  } else if (!/^[A-Za-z][A-Za-z\s.'-]*$/.test(city)) {
+    errors.city = "Please enter a valid city name.";
+  }
+
+  // STATE
+  if (!state) {
+    errors.state = "Please enter your state.";
+  } else if (!/^[A-Za-z][A-Za-z\s.'-]*$/.test(state)) {
+    errors.state = "Please enter a valid state name.";
+  }
+
+  // PIN CODE
+  if (!pincode) {
+    errors.pincode = "Please enter your 6-digit PIN code.";
+  } else if (!/^[1-9]\d{5}$/.test(pincode)) {
+    errors.pincode =
+      "Invalid PIN code. Enter exactly 6 digits and do not start with 0.";
+  }
+
+  // COUNTRY
+  if (!country) {
+    errors.country = "Please enter your country.";
+  }
+
+  // CONSULTATION FEE
+  if (data.consultation_fee !== "" && data.consultation_fee !== null) {
+    if (
+      !/^\d+(\.\d{1,2})?$/.test(String(data.consultation_fee)) ||
+      Number(data.consultation_fee) <= 0 ||
+      Number(data.consultation_fee) > 100000
+    ) {
+      errors.consultation_fee =
+        "Enter a valid consultation fee greater than ₹0.";
+    }
+  }
+
+  // FOLLOW-UP FEE
+  if (data.followup_fee !== "" && data.followup_fee !== null) {
+    if (
+      !/^\d+(\.\d{1,2})?$/.test(String(data.followup_fee)) ||
+      Number(data.followup_fee) < 0
+    ) {
+      errors.followup_fee = "Please enter a valid follow-up fee.";
+    }
+  }
+
+  // SECONDARY NUMBER - OPTIONAL
+  if (data.secondary_number) {
+    if (!isValidIndianPhone(String(data.secondary_number))) {
+      errors.secondary_number =
+        "Enter a valid 10-digit secondary mobile number starting with 6–9.";
+    }
+  }
+
+  // EMERGENCY CONTACT
+  const emergencyName = String(data.emergency_contact_name || "").trim();
+  const emergencyRelation = String(data.emergency_contact_relation || "").trim();
+  const emergencyPhone = String(data.emergency_contact_phone || "").trim();
+
+  const hasEmergencyDetails =
+    emergencyName || emergencyRelation || emergencyPhone;
+
+  if (hasEmergencyDetails) {
+    if (!emergencyName) {
+      errors.emergency_contact_name =
+        "Please enter the emergency contact person's name.";
+    } else if (!/^[A-Za-z][A-Za-z\s.'-]{1,59}$/.test(emergencyName)) {
+      errors.emergency_contact_name =
+        "Please enter a valid emergency contact name.";
+    }
+
+    // if (!emergencyRelation) {
+    //   errors.emergency_contact_relation =
+    //     "Please select or enter the emergency contact relation.";
+    // }
+
+    // if (!emergencyPhone) {
+    //   errors.emergency_contact_phone =
+    //     "Please enter the emergency contact phone number.";
+    // } else if (!isValidIndianPhone(emergencyPhone)) {
+    //   errors.emergency_contact_phone =
+    //     "Enter a valid 10-digit emergency contact number starting with 6–9.";
+    // }
+  }
+
+  // MAX PATIENTS
+  // if (
+  //   data.max_patients_per_day !== "" &&
+  //   data.max_patients_per_day !== null
+  // ) 
+  {
+    if (
+      !/^\d+$/.test(String(data.max_patients_per_day)) ||
+      Number(data.max_patients_per_day) < 1 ||
+      Number(data.max_patients_per_day) > 500
+    ) {
+      errors.max_patients_per_day =
+        "Maximum patients must be a whole number between 1 and 500.";
+    }
+  }
+
+  // AVERAGE CONSULTATION TIME
+  if (
+    data.average_consultation_time !== "" &&
+    data.average_consultation_time !== null
+  ) {
+    if (
+      !/^\d+$/.test(String(data.average_consultation_time)) ||
+      Number(data.average_consultation_time) < 1 ||
+      Number(data.average_consultation_time) > 240
+    ) {
+      errors.average_consultation_time =
+        "Consultation time must be between 1 and 240 minutes.";
+    }
+  }
+
+  // AYURVEDA PRACTICE YEARS
+  if (
+    data.ayurveda_practice_years !== "" &&
+    data.ayurveda_practice_years !== null
+  ) {
+    if (
+      !/^\d+$/.test(String(data.ayurveda_practice_years)) ||
+      Number(data.ayurveda_practice_years) > 100
+    ) {
+      errors.ayurveda_practice_years =
+        "Ayurveda practice years must be between 0 and 100.";
+    }
+  }
+
+  // SEQUENCE
+  if (data.sequence !== "" && data.sequence !== null) {
+    if (
+      !/^\d+$/.test(String(data.sequence)) ||
+      Number(data.sequence) < 0
+    ) {
+      errors.sequence = "Sequence must be a valid non-negative number.";
+    }
+  }
+
+  // SOCIAL MEDIA URLS - OPTIONAL
+  const socialFields = [
+    "linkedin_url",
+    "twitter_url",
+    "facebook_url",
+    "instagram_url",
+  ];
+
+  socialFields.forEach((field) => {
+    const value = String(data[field] || "").trim();
+
+    if (value && !isValidUrl(value)) {
+      errors[field] =
+        `Please enter a valid ${field.replace("_url", "").replace("_", " ")} URL starting with https://`;
+    }
+  });
+
+  // BIO - OPTIONAL
+  if (data.bio && String(data.bio).trim().length > 1000) {
+    errors.bio = "Bio cannot exceed 1000 characters.";
+  }
+
+  return errors;
 };
 
 /* =========================
@@ -94,14 +473,32 @@ const Field = ({
   placeholder = "",
   children,
 }) => {
-  const { formData, handleChange, validationErrors } =
-    useContext(DoctorFormContext);
+  const {
+    formData,
+    handleChange,
+    validationErrors,
+    fieldRefs,
+  } = useContext(DoctorFormContext);
+
+  const isNumeric = [
+    "pincode",
+    "secondary_number",
+    "emergency_contact_phone",
+  ].includes(name);
+
+  const maxLength =
+    name === "pincode"
+      ? 6
+      : ["secondary_number", "emergency_contact_phone"].includes(name)
+        ? 10
+        : undefined;
 
   return (
     <div
-      className={`edit-field ${
-        validationErrors[name] ? "has-error" : ""
-      }`}
+      ref={(el) => {
+        fieldRefs.current[name] = el;
+      }}
+      className={`edit-field ${validationErrors[name] ? "has-error" : ""}`}
     >
       <label>
         {label} {required && <span>*</span>}
@@ -109,12 +506,14 @@ const Field = ({
 
       {children || (
         <input
-          type={type}
+          type={isNumeric ? "text" : type}
           name={name}
           value={formData[name] ?? ""}
           onChange={handleChange}
-          placeholder={placeholder}
+          placeholder={placeholder || `Enter ${label}`}
           required={required}
+          inputMode={isNumeric ? "numeric" : undefined}
+          maxLength={maxLength}
         />
       )}
 
@@ -127,23 +526,18 @@ const Field = ({
   );
 };
 
+/* =========================
+   SECTION COMPONENT
+========================= */
 
-
-const Section = ({
-  icon,
-  title,
-  children,
-  className = "",
-}) => (
+const Section = ({ icon, title, children, className = "" }) => (
   <div className={`edit-section ${className}`}>
     <div className="edit-section-heading">
       <div className="edit-section-icon">{icon}</div>
       <h3>{title}</h3>
     </div>
 
-    <div className="edit-section-content">
-      {children}
-    </div>
+    <div className="edit-section-content">{children}</div>
   </div>
 );
 
@@ -155,7 +549,9 @@ const DoctorEditprofile = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams();
-  const [previewImage, setPreviewImage] = useState("");
+
+  const fieldRefs = useRef({});
+  const imageObjectUrl = useRef(null);
 
   const [formData, setFormData] = useState({
     ...defaultDoctor,
@@ -166,11 +562,9 @@ const DoctorEditprofile = () => {
     location.state?.doctor?.profile_image || ""
   );
 
+  const [previewImage, setPreviewImage] = useState("");
   const [saving, setSaving] = useState(false);
-
-  const [languageDropdownOpen, setLanguageDropdownOpen] =
-    useState(false);
-
+  const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
   const [validationErrors, setValidationErrors] = useState({});
 
   const languageOptions = [
@@ -186,66 +580,126 @@ const DoctorEditprofile = () => {
     "Punjabi",
   ];
 
-  
-const uploadImage = async (file) => {
-  const token = sessionStorage.getItem("superadmin_token");
+  /* =========================
+     SCROLL TO ERROR
+  ========================= */
 
-  if (!token) {
-    toast.error("Session Expired, Please Login Again");
-    navigate("/login");
-    return null;
-  }
+  const scrollToError = (fieldName) => {
+    setTimeout(() => {
+      const element = fieldRefs.current[fieldName];
 
-  try {
-    const imageFormData = new FormData();
+      if (!element) return;
 
-    imageFormData.append("image", file);
-    imageFormData.append("dir", "doctors");
+      element.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
 
-    const response = await fetch(`${BASE_URL}/user/upload/`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "ngrok-skip-browser-warning": "true",
-      },
-      body: imageFormData,
-    });
+      const input = element.matches("input, select, textarea")
+        ? element
+        : element.querySelector("input, select, textarea");
 
-    if (response.status === 401 || response.status === 403) {
-      sessionStorage.removeItem("superadmin_token");
-      toast.error("Session expired. Please login again");
+      if (input) {
+        input.focus({ preventScroll: true });
+      }
+    }, 150);
+  };
+
+  /* =========================
+     HANDLE VALIDATION
+  ========================= */
+
+  const runValidation = () => {
+    const errors = validateDoctorProfile(formData);
+
+    setValidationErrors(errors);
+
+    const errorFields = Object.keys(errors);
+
+    if (errorFields.length > 0) {
+      const firstError = errorFields[0];
+      const fieldLabel = fieldLabels[firstError] || firstError;
+
+      toast.dismiss();
+
+      toast.error(`${fieldLabel}: ${errors[firstError]}`, {
+        autoClose: 4000,
+      });
+
+      scrollToError(firstError);
+
+      return false;
+    }
+
+    return true;
+  };
+
+  /* =========================
+     IMAGE UPLOAD
+  ========================= */
+
+  const uploadImage = async (file) => {
+    const token = sessionStorage.getItem("superadmin_token");
+
+    if (!token) {
+      toast.error("Session expired. Please login again.");
       navigate("/login");
       return null;
     }
 
-    const data = await response.json();
+    try {
+      const imageFormData = new FormData();
 
-    if (!response.ok || data.success === false) {
-      toast.error(data.message || "Image upload failed");
+      imageFormData.append("image", file);
+      imageFormData.append("dir", "doctors");
+
+      const response = await fetch(`${BASE_URL}/user/upload/`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+        body: imageFormData,
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        toast.error("Session expired. Please login again.");
+        navigate("/login");
+        return null;
+      }
+
+      const data = await response.json();
+
+      if (!response.ok || data.success === false) {
+        toast.error(data.message || "Image upload failed.");
+        return null;
+      }
+
+      const imageUrl = data?.data?.url;
+
+      if (!imageUrl) {
+        toast.error("Image URL was not received from server.");
+        return null;
+      }
+
+      return imageUrl;
+    } catch (error) {
+      console.error("Upload Error:", error);
+      toast.error("Image upload failed.");
       return null;
     }
+  };
 
-    const imageUrl = data?.data?.url;
-
-    if (!imageUrl) {
-      toast.error("Image URL not received from server");
-      return null;
-    }
-
-    return imageUrl;
-  } catch (error) {
-    console.error("Upload Error:", error);
-    toast.error("Image upload failed");
-    return null;
-  }
-};
-
+  /* =========================
+     PRAKRITI API
+  ========================= */
 
   const getPrakritiList = async () => {
     const token = sessionStorage.getItem("superadmin_token");
 
     if (!token) {
-      toast.error("Session expired. Please login again");
+      toast.error("Session expired. Please login again.");
       navigate("/login");
       return;
     }
@@ -265,7 +719,7 @@ const uploadImage = async (file) => {
 
       if (response.status === 401 || response.status === 403) {
         sessionStorage.removeItem("superadmin_token");
-        toast.error("Session expired. Please login again");
+        toast.error("Session expired. Please login again.");
         navigate("/login");
         return;
       }
@@ -273,55 +727,121 @@ const uploadImage = async (file) => {
       const data = await response.json();
 
       if (!response.ok || data.success === false) {
-        toast.error(data.message || "Failed to get Prakriti types");
+        toast.error(data.message || "Failed to get Prakriti types.");
         return;
       }
 
-      // Prakriti API response is fetched for this page.
       console.log("Prakriti Types:", data.data || []);
     } catch (error) {
       console.error("Prakriti Fetch Error:", error);
-      toast.error("Failed to fetch Prakriti types");
+      toast.error("Failed to fetch Prakriti types.");
     }
   };
 
-
-  useEffect(() => {
-    if (location.state?.doctor) {
-      setFormData({
-        ...defaultDoctor,
-        ...location.state.doctor,
-      });
-
-      setProfileImage(
-        location.state.doctor.profile_image || ""
-      );
-    }
-  }, [location.state]);
-
   useEffect(() => {
     getPrakritiList();
+
+    return () => {
+      if (imageObjectUrl.current) {
+        URL.revokeObjectURL(imageObjectUrl.current);
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  
+  useEffect(() => {
+    if (location.state?.doctor) {
+      const doctor = location.state.doctor;
+
+      setFormData({
+        ...defaultDoctor,
+        ...doctor,
+        languages_spoken: Array.isArray(doctor.languages_spoken)
+          ? doctor.languages_spoken
+          : [],
+        specialized_bio: Array.isArray(doctor.specialized_bio)
+          ? doctor.specialized_bio
+          : [],
+        consultation_modes: Array.isArray(doctor.consultation_modes)
+          ? doctor.consultation_modes
+          : [],
+        specialized_therapies: Array.isArray(doctor.specialized_therapies)
+          ? doctor.specialized_therapies
+          : [],
+      });
+
+      setProfileImage(doctor.profile_image || "");
+    }
+  }, [location.state]);
+
+  /* =========================
+     HANDLE INPUT CHANGE
+  ========================= */
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
 
+    let updatedValue = type === "checkbox" ? checked : value;
+
+    // First name auto capitalize
+    if (name === "first_name") {
+      updatedValue = value
+        .replace(/[^a-zA-Z\s.'-]/g, "")
+        .replace(/^([a-z])/, (match) => match.toUpperCase());
+    }
+
+    // Last name
+    if (name === "last_name") {
+      updatedValue = value.replace(/[^a-zA-Z\s.'-]/g, "");
+    }
+
+    // Phone numbers: maximum 10 digits
+    if (
+      name === "secondary_number" ||
+      name === "emergency_contact_phone"
+    ) {
+      updatedValue = value.replace(/\D/g, "").slice(0, 10);
+    }
+
+    // PIN code: maximum 6 digits
+    if (name === "pincode") {
+      updatedValue = value.replace(/\D/g, "").slice(0, 6);
+    }
+
+    // Registration year: four digits
+    if (name === "registration_year") {
+      updatedValue = value.replace(/\D/g, "").slice(0, 4);
+    }
+
+    // Numeric fields
+    if (
+      [
+        "experience_years",
+        "consultation_fee",
+        "followup_fee",
+        "max_patients_per_day",
+        "average_consultation_time",
+        "ayurveda_practice_years",
+        "sequence",
+      ].includes(name)
+    ) {
+      updatedValue = value.replace(/[^\d.]/g, "");
+    }
+
     setFormData((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: updatedValue,
     }));
 
-    // Clear the error for the edited field
     setValidationErrors((prev) => ({
       ...prev,
       [name]: "",
     }));
   };
 
-  
+  /* =========================
+     ARRAY CHANGE
+  ========================= */
 
   const handleArrayChange = (name, value) => {
     setFormData((prev) => ({
@@ -338,7 +858,9 @@ const uploadImage = async (file) => {
     }));
   };
 
-
+  /* =========================
+     LANGUAGE TOGGLE
+  ========================= */
 
   const handleLanguageToggle = (language) => {
     setFormData((prev) => {
@@ -360,113 +882,45 @@ const uploadImage = async (file) => {
     }));
   };
 
+  /* =========================
+     IMAGE CHANGE
+  ========================= */
 
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
 
-const handleImageChange = (e) => {
-  const file = e.target.files[0];
+    if (!file) return;
 
-  if (file) {
+    if (!["image/jpeg", "image/png", "image/jpg", "image/webp"].includes(file.type)) {
+      toast.error("Please upload a JPG, PNG or WEBP image.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Profile image cannot exceed 5 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    if (imageObjectUrl.current) {
+      URL.revokeObjectURL(imageObjectUrl.current);
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    imageObjectUrl.current = objectUrl;
+
     setFormData((prev) => ({
       ...prev,
       profile_image: file,
     }));
 
-    setPreviewImage(URL.createObjectURL(file));
-  }
-};
-
-  const validateForm = () => {
-    const errors = {};
-
-    if (!formData.first_name?.trim()) {
-      errors.first_name = "First name is required.";
-    }
-
-    if (!formData.last_name?.trim()) {
-      errors.last_name = "Last name is required.";
-    }
-
-    if (!formData.dob) {
-      errors.dob = "Date of birth is required.";
-    }
-
-    if (!formData.gender) {
-      errors.gender = "Please select gender.";
-    }
-
-    if (!formData.nationality) {
-      errors.nationality = "Please select nationality.";
-    }
-
-    if (!formData.email?.trim()) {
-      errors.email = "Email address is required.";
-    } else if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)
-    ) {
-      errors.email = "Please enter a valid email address.";
-    }
-
-    if (
-      !Array.isArray(formData.languages_spoken) ||
-      formData.languages_spoken.length === 0
-    ) {
-      errors.languages_spoken =
-        "Please select at least one language.";
-    }
-
-    if (!formData.qualification?.trim()) {
-      errors.qualification = "Qualification is required.";
-    }
-
-    if (!formData.registration_number?.trim()) {
-      errors.registration_number =
-        "Registration number is required.";
-    }
-
-    if (!formData.registration_council?.trim()) {
-      errors.registration_council =
-        "Registration council is required.";
-    }
-
-    if (!formData.registration_year) {
-      errors.registration_year = "Registration year is required.";
-    }
-
-    if (
-      formData.experience_years === "" ||
-      formData.experience_years === null ||
-      formData.experience_years === undefined
-    ) {
-      errors.experience_years = "Experience is required.";
-    }
-
-    if (!formData.practicing_since) {
-      errors.practicing_since =
-        "Practice since date is required.";
-    }
-
-    if (!formData.city?.trim()) {
-      errors.city = "City is required.";
-    }
-
-    if (!formData.state?.trim()) {
-      errors.state = "State is required.";
-    }
-
-    if (!formData.pincode?.trim()) {
-      errors.pincode = "Pincode is required.";
-    }
-
-    if (!formData.country?.trim()) {
-      errors.country = "Country is required.";
-    }
-
-    setValidationErrors(errors);
-
-    return Object.keys(errors).length === 0;
+    setPreviewImage(objectUrl);
   };
 
- 
+  /* =========================
+     BACKEND ERRORS
+  ========================= */
 
   const showBackendErrors = (data) => {
     const backendErrors =
@@ -483,12 +937,7 @@ const handleImageChange = (e) => {
       const formattedErrors = {};
 
       Object.entries(backendErrors).forEach(([key, value]) => {
-        if (
-          key === "non_field_errors" ||
-          key === "detail"
-        ) {
-          return;
-        }
+        if (["non_field_errors", "detail"].includes(key)) return;
 
         formattedErrors[key] = Array.isArray(value)
           ? value.join(", ")
@@ -502,22 +951,30 @@ const handleImageChange = (e) => {
         ...formattedErrors,
       }));
 
+      const firstError = Object.keys(formattedErrors)[0];
+
+      if (firstError) {
+        const label = fieldLabels[firstError] || firstError;
+
+        toast.dismiss();
+        toast.error(`${label}: ${formattedErrors[firstError]}`, {
+          autoClose: 4000,
+        });
+
+        scrollToError(firstError);
+        return;
+      }
+
       const generalError =
         backendErrors.non_field_errors ||
         backendErrors.detail ||
         data.message;
 
-      if (generalError) {
-        toast.error(
-          Array.isArray(generalError)
-            ? generalError.join(", ")
-            : generalError
-        );
-      } else if (Object.keys(formattedErrors).length > 0) {
-        toast.error("Please correct the highlighted fields.");
-      } else {
-        toast.error(data.message || "Unable to update doctor profile.");
-      }
+      toast.error(
+        Array.isArray(generalError)
+          ? generalError.join(", ")
+          : generalError || "Unable to update doctor profile."
+      );
 
       return;
     }
@@ -530,142 +987,127 @@ const handleImageChange = (e) => {
     toast.error(data?.message || "Unable to update doctor profile.");
   };
 
+  /* =========================
+     SUBMIT FORM
+  ========================= */
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-  
-const handleSubmit = async (e) => {
-  e.preventDefault();
+    // Validate all fields and focus first error
+    if (!runValidation()) return;
 
-  if (!validateForm()) {
-    toast.error("Please correct the highlighted fields.");
-    return;
-  }
+    const token = sessionStorage.getItem("superadmin_token");
 
-  const token = sessionStorage.getItem("superadmin_token");
-
-  if (!token) {
-    toast.error("Session expired. Please login again");
-    navigate("/login");
-    return;
-  }
-
-  try {
-    setSaving(true);
-
-    const payload = new FormData();
-
-    Object.keys(formData).forEach((key) => {
-      const value = formData[key];
-
-      // Image upload: send only actual File
-      if (key === "profile_image") {
-        if (value instanceof File) {
-          payload.append("profile_image", value);
-        }
-        return;
-      }
-
-      // Languages
-      if (key === "languages_spoken") {
-        payload.append(
-          key,
-          JSON.stringify(Array.isArray(value) ? value : [])
-        );
-        return;
-      }
-
-      // Specialized bio
-      if (key === "specialized_bio") {
-        const bio = Array.isArray(value)
-          ? value
-          : value
-            ? value.split(",").map((item) => item.trim()).filter(Boolean)
-            : [];
-
-        payload.append(key, JSON.stringify(bio));
-        return;
-      }
-
-      // Other array fields
-      if (
-        key === "specialized_therapies" ||
-        key === "consultation_modes"
-      ) {
-        payload.append(
-          key,
-          JSON.stringify(Array.isArray(value) ? value : [])
-        );
-        return;
-      }
-
-      // Skip temporary file field
-      if (key === "profile_file") return;
-
-      // Other fields
-      if (value !== null && value !== undefined) {
-        if (typeof value === "object") {
-          payload.append(key, JSON.stringify(value));
-        } else {
-          payload.append(key, value);
-        }
-      }
-    });
-
-    const response = await fetch(
-      `${BASE_URL}/doctors/admin/doctor/?id=${id}`,
-      {
-        method: "PATCH",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${token}`,
-          "ngrok-skip-browser-warning": "true",
-        },
-        body: payload,
-      }
-    );
-
-    if (response.status === 401 || response.status === 403) {
-      sessionStorage.removeItem("superadmin_token");
-      toast.error("Session expired. Please login again");
+    if (!token) {
+      toast.error("Session expired. Please login again.");
       navigate("/login");
       return;
     }
 
-    const data = await response.json();
+    try {
+      setSaving(true);
 
-    if (!response.ok || data.success === false) {
-      showBackendErrors(data);
-      return;
+      const payload = new FormData();
+
+      Object.keys(formData).forEach((key) => {
+        const value = formData[key];
+
+        // Profile image: only send new File
+        if (key === "profile_image") {
+          if (value instanceof File) {
+            payload.append("profile_image", value);
+          }
+          return;
+        }
+
+        // Array fields
+        if (
+          [
+            "languages_spoken",
+            "specialized_bio",
+            "specialized_therapies",
+            "consultation_modes",
+          ].includes(key)
+        ) {
+          let arrayValue = Array.isArray(value)
+            ? value
+            : value
+              ? String(value).split(",").map((item) => item.trim()).filter(Boolean)
+              : [];
+
+          payload.append(key, JSON.stringify(arrayValue));
+          return;
+        }
+
+        // Skip temporary fields
+        if (key === "profile_file") return;
+
+        if (value !== null && value !== undefined) {
+          if (typeof value === "object") {
+            payload.append(key, JSON.stringify(value));
+          } else {
+            payload.append(key, value);
+          }
+        }
+      });
+
+      const response = await fetch(
+        `${BASE_URL}/doctors/admin/doctor/?id=${id}`,
+        {
+          method: "PATCH",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+            "ngrok-skip-browser-warning": "true",
+          },
+          body: payload,
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        toast.error("Session expired. Please login again.");
+        navigate("/login");
+        return;
+      }
+
+      const data = await response.json();
+
+      if (!response.ok || data.success === false) {
+        showBackendErrors(data);
+        return;
+      }
+
+      toast.success(
+        data.message || "Doctor profile updated successfully!"
+      );
+
+      navigate("/Doctor");
+    } catch (error) {
+      console.error("Doctor Update Error:", error);
+      toast.error("Unable to update doctor profile.");
+    } finally {
+      setSaving(false);
     }
+  };
 
-    toast.success(
-      data.message || "Doctor profile updated successfully!"
-    );
+  /* =========================
+     CONTEXT VALUE
+  ========================= */
 
-    navigate("/Doctor");
-
-  } catch (error) {
-    console.error("Doctor Update Error:", error);
-    toast.error("Unable to update doctor profile");
-  } finally {
-    setSaving(false);
-  }
-};
-
-
-  
+  const contextValue = {
+    formData,
+    handleChange,
+    validationErrors,
+    fieldRefs,
+  };
 
   return (
-    <DoctorFormContext.Provider
-      value={{
-        formData,
-        handleChange,
-        validationErrors,
-      }}
-    >
+    <DoctorFormContext.Provider value={contextValue}>
       <div className="edit-doctor-page">
 
-        {/* TOP HEADER */}
+        {/* HEADER */}
 
         <div className="edit-doctor-header">
           <div className="edit-page-title">
@@ -695,11 +1137,9 @@ const handleSubmit = async (e) => {
 
         <form onSubmit={handleSubmit} noValidate>
 
-          {/* FIRST ROW */}
+          {/* BASIC DETAILS */}
 
           <div className="edit-top-grid">
-
-            {/* BASIC DETAILS */}
 
             <Section
               icon={<FaUser />}
@@ -710,8 +1150,11 @@ const handleSubmit = async (e) => {
 
                 <div className="doctor-photo-area">
                   <div className="doctor-photo-preview">
-                    {profileImage ? (
-                      <img src={profileImage} alt="Doctor" />
+                    {previewImage || profileImage ? (
+                      <img
+                        src={previewImage || profileImage}
+                        alt="Doctor"
+                      />
                     ) : (
                       <FaUser />
                     )}
@@ -719,12 +1162,11 @@ const handleSubmit = async (e) => {
 
                   <label className="change-photo-btn">
                     <FaCamera /> Change Photo
-
-                   <input
-  type="file"
-  accept="image/*"
-  onChange={handleImageChange}
-/>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleImageChange}
+                    />
                   </label>
                 </div>
 
@@ -732,11 +1174,7 @@ const handleSubmit = async (e) => {
 
                   <div className="edit-form-grid three-columns">
 
-                    <Field
-                      label="Title"
-                      name="title"
-                      required
-                    >
+                    <Field label="Title" name="title" required>
                       <select
                         name="title"
                         value={formData.title || "Dr."}
@@ -749,17 +1187,9 @@ const handleSubmit = async (e) => {
                       </select>
                     </Field>
 
-                    <Field
-                      label="First Name"
-                      name="first_name"
-                      required
-                    />
+                    <Field label="First Name" name="first_name" required />
 
-                    <Field
-                      label="Last Name"
-                      name="last_name"
-                      required
-                    />
+                    <Field label="Last Name" name="last_name" required />
 
                   </div>
 
@@ -772,11 +1202,7 @@ const handleSubmit = async (e) => {
                       required
                     />
 
-                    <Field
-                      label="Gender"
-                      name="gender"
-                      required
-                    >
+                    <Field label="Gender" name="gender" required>
                       <select
                         name="gender"
                         value={formData.gender || ""}
@@ -799,6 +1225,7 @@ const handleSubmit = async (e) => {
                         value={formData.nationality || ""}
                         onChange={handleChange}
                       >
+                        <option value="">Select Nationality</option>
                         <option value="Indian">Indian</option>
                         <option value="Other">Other</option>
                       </select>
@@ -825,10 +1252,11 @@ const handleSubmit = async (e) => {
                   {/* LANGUAGES */}
 
                   <div
+                    ref={(el) => {
+                      fieldRefs.current.languages_spoken = el;
+                    }}
                     className={`edit-field language-field ${
-                      validationErrors.languages_spoken
-                        ? "has-error"
-                        : ""
+                      validationErrors.languages_spoken ? "has-error" : ""
                     }`}
                   >
                     <label>
@@ -839,42 +1267,35 @@ const handleSubmit = async (e) => {
 
                       <div
                         className="language-select-input"
+                        tabIndex={0}
                         onClick={() =>
-                          setLanguageDropdownOpen(
-                            !languageDropdownOpen
-                          )
+                          setLanguageDropdownOpen(!languageDropdownOpen)
                         }
                       >
                         <div className="language-chips">
-
-                          {(formData.languages_spoken || []).length >
-                          0 ? (
-                            formData.languages_spoken.map(
-                              (language) => (
-                                <span
-                                  className="language-chip"
-                                  key={language}
-                                  onClick={(e) => e.stopPropagation()}
+                          {(formData.languages_spoken || []).length > 0 ? (
+                            formData.languages_spoken.map((language) => (
+                              <span
+                                className="language-chip"
+                                key={language}
+                              >
+                                {language}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleLanguageToggle(language);
+                                  }}
                                 >
-                                  {language}
-
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleLanguageToggle(language)
-                                    }
-                                  >
-                                    ×
-                                  </button>
-                                </span>
-                              )
-                            )
+                                  ×
+                                </button>
+                              </span>
+                            ))
                           ) : (
                             <span className="language-placeholder">
                               Select Languages
                             </span>
                           )}
-
                         </div>
 
                         <span className="language-arrow">⌄</span>
@@ -896,7 +1317,6 @@ const handleSubmit = async (e) => {
                                   handleLanguageToggle(language)
                                 }
                               />
-
                               {language}
                             </label>
                           ))}
@@ -910,7 +1330,6 @@ const handleSubmit = async (e) => {
                         {validationErrors.languages_spoken}
                       </small>
                     )}
-
                   </div>
 
                 </div>
@@ -946,7 +1365,7 @@ const handleSubmit = async (e) => {
                 <Field
                   label="Registration Year"
                   name="registration_year"
-                  type="number"
+                  type="text"
                   required
                 />
 
@@ -975,16 +1394,24 @@ const handleSubmit = async (e) => {
                   type="number"
                 />
 
+                <Field
+                  label="Follow-up Fee"
+                  name="followup_fee"
+                />
+
+                <Field
+                  label="Average Consultation Time (Minutes)"
+                  name="average_consultation_time"
+                />
+
               </div>
             </Section>
 
           </div>
 
-          {/* SECOND ROW */}
+          {/* ADDRESS AND CONTACT */}
 
           <div className="edit-middle-grid">
-
-            {/* ADDRESS */}
 
             <Section
               icon={<FaMapMarkerAlt />}
@@ -1001,38 +1428,31 @@ const handleSubmit = async (e) => {
                     value={formData.address_line || ""}
                     onChange={handleChange}
                     rows={3}
+                    maxLength={250}
                     placeholder="Enter complete address"
                   />
                 </Field>
 
-                <Field
-                  label="City"
-                  name="city"
-                  required
-                />
+                <Field label="City" name="city" required />
 
-                <Field
-                  label="State"
-                  name="state"
-                  required
-                />
+                <Field label="State" name="state" required />
 
-                <Field
-                  label="Pincode"
-                  name="pincode"
-                  required
-                />
+                <Field label="Pincode" name="pincode" required>
+                  <input
+                    type="text"
+                    name="pincode"
+                    value={formData.pincode || ""}
+                    onChange={handleChange}
+                    placeholder="Enter 6-digit PIN Code"
+                    inputMode="numeric"
+                    maxLength={6}
+                  />
+                </Field>
 
-                <Field
-                  label="Country"
-                  name="country"
-                  required
-                />
+                <Field label="Country" name="country" required />
 
               </div>
             </Section>
-
-            {/* CONTACT & EMERGENCY */}
 
             <Section
               icon={<FaPhone />}
@@ -1045,7 +1465,17 @@ const handleSubmit = async (e) => {
                   <Field
                     label="Secondary Number"
                     name="secondary_number"
-                  />
+                  >
+                    <input
+                      type="text"
+                      name="secondary_number"
+                      value={formData.secondary_number || ""}
+                      onChange={handleChange}
+                      placeholder="Enter 10-digit number"
+                      inputMode="numeric"
+                      maxLength={10}
+                    />
+                  </Field>
 
                   <Field
                     label="Emergency Contact Name"
@@ -1060,7 +1490,17 @@ const handleSubmit = async (e) => {
                   <Field
                     label="Emergency Contact Phone"
                     name="emergency_contact_phone"
-                  />
+                  >
+                    <input
+                      type="text"
+                      name="emergency_contact_phone"
+                      value={formData.emergency_contact_phone || ""}
+                      onChange={handleChange}
+                      placeholder="Enter 10-digit number"
+                      inputMode="numeric"
+                      maxLength={10}
+                    />
+                  </Field>
 
                 </div>
 
@@ -1070,9 +1510,7 @@ const handleSubmit = async (e) => {
 
                   <div className="social-media-heading">
                     <h4>Social Media</h4>
-                    <p>
-                      Add doctor's social media profile links
-                    </p>
+                    <p>Add doctor's social media profile links</p>
                   </div>
 
                   <div className="edit-form-grid two-columns">
@@ -1114,7 +1552,7 @@ const handleSubmit = async (e) => {
 
           </div>
 
-          {/* SPECIALIZATION & PRACTICE */}
+          {/* SPECIALIZATION */}
 
           <Section
             icon={<FaStethoscope />}
@@ -1122,22 +1560,16 @@ const handleSubmit = async (e) => {
           >
             <div className="edit-specialization-layout">
 
-              {/* BIO */}
-
-              <Field
-                label="Bio"
-                name="bio"
-              >
+              <Field label="Bio" name="bio">
                 <textarea
                   name="bio"
                   value={formData.bio || ""}
                   onChange={handleChange}
                   rows={3}
+                  maxLength={1000}
                   placeholder="Enter doctor bio"
                 />
               </Field>
-
-              {/* SPECIALIZED BIO */}
 
               <Field
                 label="Specialized Bio"
@@ -1151,17 +1583,12 @@ const handleSubmit = async (e) => {
                       : formData.specialized_bio || ""
                   }
                   onChange={(e) =>
-                    handleArrayChange(
-                      "specialized_bio",
-                      e.target.value
-                    )
+                    handleArrayChange("specialized_bio", e.target.value)
                   }
                   rows={3}
                   placeholder="Enter specialized bio"
                 />
               </Field>
-
-              {/* PRACTICE YEARS */}
 
               <Field
                 label="Ayurveda Practice Years"
@@ -1173,11 +1600,10 @@ const handleSubmit = async (e) => {
                   value={formData.ayurveda_practice_years ?? ""}
                   onChange={handleChange}
                   min="0"
+                  max="100"
                   placeholder="Enter practice years"
                 />
               </Field>
-
-              {/* TOGGLE BUTTONS */}
 
               <div className="edit-specialization-toggles">
 
@@ -1191,7 +1617,6 @@ const handleSubmit = async (e) => {
                       checked={!!formData.is_panchakarma_certified}
                       onChange={handleChange}
                     />
-
                     <span></span>
                   </label>
                 </div>
@@ -1206,7 +1631,6 @@ const handleSubmit = async (e) => {
                       checked={!!formData.is_dietitian}
                       onChange={handleChange}
                     />
-
                     <span></span>
                   </label>
                 </div>
@@ -1216,7 +1640,7 @@ const handleSubmit = async (e) => {
             </div>
           </Section>
 
-          {/* FOOTER BUTTONS */}
+          {/* FOOTER */}
 
           <div className="edit-footer">
 
@@ -1224,6 +1648,7 @@ const handleSubmit = async (e) => {
               type="button"
               className="edit-cancel-btn"
               onClick={() => navigate("/Doctor")}
+              disabled={saving}
             >
               <FaTimes /> Cancel
             </button>
@@ -1241,17 +1666,16 @@ const handleSubmit = async (e) => {
 
         </form>
       </div>
-        <ToastContainer
+
+      <ToastContainer
         position="top-right"
-        autoClose={3000}
+        autoClose={3500}
         theme="colored"
         newestOnTop
         closeOnClick
       />
     </DoctorFormContext.Provider>
-    
   );
-  
 };
 
 export default DoctorEditprofile;

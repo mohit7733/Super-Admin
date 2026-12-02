@@ -9,6 +9,7 @@ import "react-toastify/dist/ReactToastify.css"
 import { IoClose } from "react-icons/io5";
 import "./Transaction.css";
 import { FaArrowLeft } from "react-icons/fa";
+import { useLocation } from "react-router-dom";
 import DoctorDietplans from "./DoctorDietplans";
 
 import {
@@ -108,10 +109,12 @@ import Documents from "../Vendor/Documents"
 const DoctorDetail = () => {
 
   const { DoctorId } = useParams();
-
+const location = useLocation();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState("personal");
+    const [activeTab, setActiveTab] = useState(
+    location.state?.activeTab || "personal"
+  );
   const hasFetched = useRef(false);
 
   const [showAddModal, setShowAddModal] = useState(false);
@@ -153,6 +156,9 @@ const [showTransactionModal, setShowTransactionModal] =
   setSelectedTransaction(transaction);
   setShowTransactionModal(true);
 };
+
+
+
 
 
 const doctortransactionList = Array.isArray(TransactionData)
@@ -2935,7 +2941,16 @@ const getAvailability = async () => {
 )}
 {activeTab === "documents" && (
   <div className="documents-tab">
-    <Documents documentsData={doctorData?.documents} />
+   <Documents
+  documentsData={doctorData?.documents}
+  doctorId={DoctorId}
+  onDocumentUpdated={(updatedDocuments) => {
+    setDoctorData((prev) => ({
+      ...prev,
+      documents: updatedDocuments,
+    }));
+  }}
+/>
   </div>
 
   
