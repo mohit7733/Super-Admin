@@ -1082,14 +1082,7 @@ const handleRetryRefund = async (item) => {
                 </span>
               </div>
 
-              <div className="vendor-row">
-                <span className="label">Order ID</span>
-                <span className="value">
-                  {approveModal?.order_id ||
-                    approveModal?.appointment_id ||
-                    "N/A"}
-                </span>
-              </div>
+          
 
               <div className="vendor-row">
                 <span className="label">Refund Amount</span>
@@ -1105,12 +1098,7 @@ const handleRetryRefund = async (item) => {
                 </span>
               </div>
 
-              <div className="vendor-row">
-                <span className="label">Reason</span>
-                <span className="value">
-                  {formatReason(approveModal?.reason)}
-                </span>
-              </div>
+            
             </div>
 
             <div className="info-box">
@@ -1146,10 +1134,7 @@ const handleRetryRefund = async (item) => {
         </div>
       )}
 
-      {/* =====================================================
-          REJECT MODAL
-      ===================================================== */}
-
+     
       {rejectModal && (
         <div
           className="confirm-overlay"
@@ -1454,6 +1439,132 @@ const handleRetryRefund = async (item) => {
                   </div>
                 </div>
               </div>
+
+{/* PRODUCT DETAILS */}
+<div className="refund-drawer-section refund-products-section">
+  <h3>
+    <span className="refund-section-icon">
+      <FaMoneyBillWave />
+    </span>
+    Product Details
+    <span className="refund-product-count">
+      {viewModal.products?.length || 0}
+    </span>
+  </h3>
+
+  {Array.isArray(viewModal.products) &&
+  viewModal.products.length > 0 ? (
+    <div className="refund-products-list">
+      {viewModal.products.map((product, index) => (
+        <div
+          className="refund-product-card"
+          key={product.order_item_id || product.product_id || index}
+        >
+          {/* PRODUCT HEADER */}
+          <div className="refund-product-main">
+            <div className="refund-product-image">
+              {product.cover_image ? (
+                <img
+                  src={product.cover_image}
+                  alt={product.product_name || "Product"}
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+              ) : (
+                <span>📦</span>
+              )}
+            </div>
+
+            <div className="refund-product-info">
+              <h4>{product.product_name || "N/A"}</h4>
+
+              <p className="refund-product-brand">
+                Brand: {product.brand_name || "N/A"}
+              </p>
+
+              <span className="refund-product-variant">
+                {product.variant_name || "Default Variant"}
+              </span>
+            </div>
+          </div>
+
+          {/* PRODUCT DETAILS */}
+          <div className="refund-product-details-grid">
+            <div>
+              <label>SKU Code</label>
+              <p>{product.sku_code || "—"}</p>
+            </div>
+
+            {/* <div>
+              <label>Product ID</label>
+              <p>{product.product_id || "—"}</p>
+            </div> */}
+
+            <div>
+              <label>Price</label>
+              <p>
+                ₹{Number(product.price || 0).toFixed(2)}
+              </p>
+            </div>
+
+            {/* <div>
+              <label>MRP</label>
+              <p>
+                ₹{Number(product.mrp || 0).toFixed(2)}
+              </p>
+            </div> */}
+
+            <div>
+              <label>Quantity</label>
+              <p>{product.quantity ?? 0}</p>
+            </div>
+
+            <div>
+              <label>Total Amount</label>
+              <p className="refund-product-total">
+                ₹{Number(product.total_amount || 0).toFixed(2)}
+              </p>
+            </div>
+          </div>
+
+          {/* PRODUCT IMAGES */}
+          {/* {Array.isArray(product.variant_images) &&
+            product.variant_images.length > 0 && (
+              <div className="refund-product-gallery">
+                <label>Product Images</label>
+
+                <div className="refund-product-gallery-list">
+                  {product.variant_images.map((image, imgIndex) => (
+                    <img
+                      key={imgIndex}
+                      src={image}
+                      alt={`${product.product_name} ${imgIndex + 1}`}
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )} */}
+        </div>
+      ))}
+
+      {/* PRODUCT TOTAL */}
+      <div className="refund-products-total">
+        <span>Total Refund Amount</span>
+        <strong>
+          ₹{Number(viewModal.amount || 0).toFixed(2)}
+        </strong>
+      </div>
+    </div>
+  ) : (
+    <div className="refund-no-bank">
+      <span>No product details available</span>
+    </div>
+  )}
+</div>
 
 
 

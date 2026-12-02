@@ -30,8 +30,14 @@ import {
   FaVideo,
   FaQrcode,
   FaRegCreditCard,
+
+  
+  
 } from "react-icons/fa";
 import { FiAlertCircle } from "react-icons/fi";
+import { FiPlus ,FiMoreVertical,FiEdit2,
+  FiTrash2,
+  FiPower,} from "react-icons/fi";
 import {
   FiList,
   FiBox,
@@ -157,7 +163,25 @@ const [showTransactionModal, setShowTransactionModal] =
   setShowTransactionModal(true);
 };
 
+const emptyBankForm = {
+  account_holder_name: "",
+  account_number: "",
+  ifsc_code: "",
+  bank_name: "",
+  branch_name: "",
+  upi_id: "",
+  payment_terms: "weekly",
+  is_verified: false,
+};
 
+const [bankModal, setBankModal] = useState(false);
+const [editingBank, setEditingBank] = useState(null);
+const [bankForm, setBankForm] = useState(emptyBankForm);
+const [bankErrors, setBankErrors] = useState({});
+const [bankSaving, setBankSaving] = useState(false);
+const [openMenuId, setOpenMenuId] = useState(null);
+const [deleteBank, setDeleteBank] = useState(null);
+const [bankActionId, setBankActionId] = useState(null);
 
 
 
@@ -331,7 +355,146 @@ const getStatusStyle = (status) => {
   };
   const approvalBadge = getApprovalBadge(doctorData?.approval_status);
    
+const bankApiUrl = (bankId) =>
+  `${BASE_URL}/doctors/admin/doctor/bank-details/?id=${DoctorId}` +
+  (bankId ? `&bank_detail_id=${bankId}` : "");
 
+const bankHeaders = () => ({
+  Accept: "application/json",
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${sessionStorage.getItem("superadmin_token")}`,
+  "ngrok-skip-browser-warning": "true",
+});
+
+const openAddBank = () => {
+  setEditingBank(null);
+  setBankForm(emptyBankForm);
+  setBankErrors({});
+  setBankModal(true);
+};
+
+const openEditBank = (bank) => {
+  setEditingBank(bank);
+  setBankForm({
+    account_holder_name: bank.account_holder_name || "",
+    account_number: bank.account_number || "",
+    ifsc_code: bank.ifsc_code || "",
+    bank_name: bank.bank_name || "",
+    branch_name: bank.branch_name || "",
+    upi_id: bank.upi_id || "",
+    payment_terms: bank.payment_terms || "weekly",
+    is_verified: !!bank.is_verified,
+  });
+  setBankErrors({});
+  setOpenMenuId(null);
+  setBankModal(true);
+};
+
+const closeBankModal = () => {
+  if (bankSaving) return;
+  setBankModal(false);
+  setEditingBank(null);
+  setBankErrors({});
+};
+
+const handleBankChange = (e) => {
+  const { name, value, type, checked } = e.target;
+  let val = type === "checkbox" ? checked : value;
+  if (name === "ifsc_code") val = value.toUpperCase();
+  if (name === "account_number") val = value.replace(/\D/g, "");
+  setBankForm((p) => ({ ...p, [name]: val }));
+  setBankErrors((p) => ({ ...p, [name]: "" }));
+};
+
+const validateBank = () => {
+  const e = {};
+  if (!bankForm.account_holder_name.trim()) e.account_holder_name = "Required";
+  if (!bankForm.bank_name.trim()) e.bank_name = "Required";
+  if (!/^\d{9,18}$/.test(bankForm.account_number))
+    e.account_number = "Enter 9–18 digit account number";
+  if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(bankForm.ifsc_code))
+    e.ifsc_code = "Invalid IFSC (e.g. HDFC0001234)";
+  if (!bankForm.branch_name.trim()) e.branch_name = "Required";
+  if (bankForm.upi_id && !/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(bankForm.upi_id))
+    e.upi_id = "Invalid UPI ID";
+  setBankErrors(e);
+  return Object.keys(e).length === 0;
+};
+
+const handleSaveBank = async () => {
+  if (!validateBank()) return;
+  try {
+    setBankSaving(true);
+    const isEdit = !!editingBank;
+    const res = await fetch(bankApiUrl(isEdit ? editingBank.id : null), {
+      method: isEdit ? "PATCH" : "POST",
+      headers: bankHeaders(),
+      body: JSON.stringify(bankForm),
+    });
+    const data = await res.json();
+    if (res.ok && data.success !== false) {
+      toast.success(isEdit ? "Bank updated" : "Bank account added");
+      setBankModal(false);
+      setEditingBank(null);
+      await getDoctorDetail(true);
+    } else {
+      toast.error(data.message || "Failed to save bank details");
+    }
+  } catch (err) {
+    console.error(err);
+    toast.error("Something went wrong");
+  } finally {
+    setBankSaving(false);
+  }
+};
+
+const handleToggleBankActive = async (bank) => {
+  const next = bank.is_active === false; // inactive tha -> active karo
+  setOpenMenuId(null);
+  try {
+    setBankActionId(bank.id);
+    const res = await fetch(bankApiUrl(bank.id), {
+      method: "PATCH",
+      headers: bankHeaders(),
+      body: JSON.stringify({ is_active: next }),
+    });
+    const data = await res.json();
+    if (res.ok && data.success !== false) {
+      toast.success(next ? "Bank activated" : "Bank deactivated");
+      await getDoctorDetail(true);
+    } else {
+      toast.error(data.message || "Failed to update status");
+    }
+  } catch (err) {
+    toast.error("Something went wrong");
+  } finally {
+    setBankActionId(null);
+  }
+};
+
+const handleDeleteBank = async () => {
+  if (!deleteBank) return;
+  try {
+    setBankActionId(deleteBank.id);
+    const res = await fetch(bankApiUrl(deleteBank.id), {
+      method: "DELETE",
+      headers: bankHeaders(),
+    });
+    let data = {};
+    try { data = await res.json(); } catch (_) {}
+    if (res.ok && data.success !== false) {
+      toast.success("Bank account deleted");
+      setDeleteBank(null);
+      await getDoctorDetail(true);
+    } else {
+      toast.error(data.message || "Failed to delete");
+    }
+  } catch (err) {
+    toast.error("Something went wrong");
+  } finally {
+    setBankActionId(null);
+  }
+};
  const handleAction = async (status, reason = "") => {
   setLoadingAction(true);
 
@@ -2500,138 +2663,223 @@ const getAvailability = async () => {
 
   </div>
 )}
-       {
-  activeTab === "bank" && (
- <div className="bank-verification-wrapper">
- 
-
- 
-
-  {doctorData?.bank_details?.length > 0 ? (
-  <>
-    {doctorData.bank_details.map((bank) => (
-      <div className="bank-card" key={bank.id}>
-      <div className="bank-top">
-
-        <div>
-          <h3>{bank.bank_name}</h3>
-
-          <span
-            className={`bank-badge ${
-              bank.is_selected ? "primary" : "secondary"
-            }`}
-          >
-            {bank.is_selected ? "Primary Account" : "Secondary Account"}
-          </span>
-        </div>
-
-       
+      {activeTab === "bank" && (
+  <div className="bk-wrapper">
+    <div className="bk-header">
+      <div>
+        <h2>Bank Accounts</h2>
+        <p>
+          {doctorData?.bank_details?.length || 0} account(s) linked to this doctor
+        </p>
       </div>
-
-      <div className="bank-grid">
-
-        <div>
-          <label>Account Holder</label>
-          <p>{bank.account_holder_name}</p>
-        </div>
-
-        <div>
-          <label>Account Number</label>
-          <p>
-            **** **** {bank.account_number?.slice(-4)}
-          </p>
-        </div>
-
-        <div>
-          <label>IFSC Code</label>
-          <p>{bank.ifsc_code}</p>
-        </div>
-
-        <div>
-          <label>Branch Name</label>
-          <p>{bank.branch_name}</p>
-        </div>
-
-        <div>
-          <label>UPI ID</label>
-          <p>{bank.upi_id}</p>
-        </div>
-
-        <div>
-          <label>Payment Terms</label>
-          <p>{bank.payment_terms}</p>
-        </div>
-
-      </div>
-
-    
+      <button className="bk-add-btn" onClick={openAddBank}>
+        <FiPlus size={16} /> Add Bank Account
+      </button>
     </div>
-    ))}
-  </>
-) : (
-  <div className="empty-bank-state">
-    <FaBuilding size={50} className="empty-icon" />
 
-    <h3>No Bank Details Available</h3>
-
-    <p>
-      This doctor has not added any bank account information yet.
-    </p>
-  </div>
-)}
-
-    <div className="card footer-action-bar">
-                <div className="footer-info">
-                  <span className="info-icon"><FiInfo size={22} /></span>
-                  <div>
-                    <h4>Review the doctor's profile and take appropriate action.</h4>
-                    <p>Please verify all the details before approving.</p>
+    {doctorData?.bank_details?.length > 0 ? (
+      <div className="bk-grid">
+        {doctorData.bank_details.map((bank) => {
+          const inactive = bank.is_active === false;
+          return (
+            <div
+              key={bank.id}
+              className={`bk-card ${bank.is_selected ? "bk-card-primary" : ""} ${
+                inactive ? "bk-card-inactive" : ""
+              }`}
+            >
+              <div className="bk-card-top">
+                <div className="bk-bank-icon"><FaBuilding /></div>
+                <div className="bk-title">
+                  <h3>{bank.bank_name}</h3>
+                  <div className="bk-badges">
+                    <span className={`bk-badge ${bank.is_selected ? "bk-primary" : "bk-secondary"}`}>
+                      {bank.is_selected ? "Primary" : "Secondary"}
+                    </span>
+                    <span className={`bk-badge ${bank.is_verified ? "bk-verified" : "bk-unverified"}`}>
+                      {bank.is_verified ? <FiCheckCircle size={11} /> : <FiClock size={11} />}
+                      {bank.is_verified ? "Verified" : "Unverified"}
+                    </span>
+                    <span className={`bk-badge ${inactive ? "bk-off" : "bk-on"}`}>
+                      <span className="bk-dot" />
+                      {inactive ? "Inactive" : "Active"}
+                    </span>
                   </div>
                 </div>
-                <div className="action-buttons-row">
 
+                <div className="bk-menu-wrap" onClick={(e) => e.stopPropagation()}>
                   <button
-                    className="btn btn-reject-outline"
-                    onClick={() => {
-                      setActionType("rejected");
-                      setReason("");
-                    }}
-                    disabled={loadingAction}
+                    className="bk-menu-btn"
+                    disabled={bankActionId === bank.id}
+                    onClick={() =>
+                      setOpenMenuId(openMenuId === bank.id ? null : bank.id)
+                    }
                   >
-                    <FiXCircle size={16} /> Reject
+                    <FiMoreVertical size={18} />
                   </button>
 
-                  <button
-                    className="btn btn-suspend-outline"
-                    onClick={() => {
-                      setActionType("suspended");
-                      setReason("");
-                    }}
-                    disabled={loadingAction}
-                  >
-                    <FiPauseCircle size={16} /> Suspend
-                  </button>
-
-                 <button
-  className="btn btn-approve"
-  onClick={() => setApproveModal(true)}
-  disabled={loadingAction}
->
-  <FiCheckCircle size={16} /> Approve
-</button>
-
-
-
-
+                  {openMenuId === bank.id && (
+                    <div className="bk-menu">
+                      <button onClick={() => openEditBank(bank)}>
+                        <FiEdit2 size={14} /> Edit
+                      </button>
+                      <button onClick={() => handleToggleBankActive(bank)}>
+                        <FiPower size={14} />
+                        {inactive ? "Activate" : "Deactivate"}
+                      </button>
+                      <button
+                        className="bk-menu-danger"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          setDeleteBank(bank);
+                        }}
+                      >
+                        <FiTrash2 size={14} /> Delete
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
-</div>
 
+              <div className="bk-account-no">
+                {bank.account_number || "-"}
+              </div>
 
+              <div className="bk-details">
+                <div><label>Account Holder</label><p>{bank.account_holder_name || "-"}</p></div>
+                <div><label>IFSC Code</label><p>{bank.ifsc_code || "-"}</p></div>
+                <div><label>Branch</label><p>{bank.branch_name || "-"}</p></div>
+                <div><label>UPI ID</label><p>{bank.upi_id || "-"}</p></div>
+                <div><label>Payment Terms</label><p className="bk-cap">{bank.payment_terms || "-"}</p></div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    ) : (
+      <div className="empty-bank-state">
+        <FaBuilding size={50} className="empty-icon" />
+        <h3>No Bank Details Available</h3>
+        <p>This doctor has not added any bank account information yet.</p>
+        <button className="bk-add-btn" onClick={openAddBank}>
+          <FiPlus size={16} /> Add Bank Account
+        </button>
+      </div>
+    )}
 
+    {/* ADD / EDIT MODAL */}
+    {bankModal && (
+      <div className="confirm-overlay" onClick={closeBankModal}>
+        <div className="bk-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="bk-modal-head">
+            <div>
+              <h3>{editingBank ? "Edit Bank Account" : "Add Bank Account"}</h3>
+              <p>Dr. {doctorData?.first_name} {doctorData?.last_name}</p>
+            </div>
+            <button className="bk-close" onClick={closeBankModal}><IoClose size={20} /></button>
+          </div>
 
-  )
-}
+          <div className="bk-form">
+            <div className="bk-field">
+              <label>Account Holder Name <b>*</b></label>
+              <input name="account_holder_name" value={bankForm.account_holder_name}
+                onChange={handleBankChange} placeholder="Krishna Sharma" />
+              {bankErrors.account_holder_name && <small>{bankErrors.account_holder_name}</small>}
+            </div>
+
+            <div className="bk-field">
+              <label>Bank Name <b>*</b></label>
+              <input name="bank_name" value={bankForm.bank_name}
+                onChange={handleBankChange} placeholder="HDFC Bank" />
+              {bankErrors.bank_name && <small>{bankErrors.bank_name}</small>}
+            </div>
+
+            <div className="bk-field">
+              <label>Account Number <b>*</b></label>
+              <input name="account_number" value={bankForm.account_number}
+                onChange={handleBankChange} placeholder="123456789012" maxLength={18} inputMode="numeric" />
+              {bankErrors.account_number && <small>{bankErrors.account_number}</small>}
+            </div>
+
+            <div className="bk-field">
+              <label>IFSC Code <b>*</b></label>
+              <input name="ifsc_code" value={bankForm.ifsc_code}
+                onChange={handleBankChange} placeholder="HDFC0001234" maxLength={11} />
+              {bankErrors.ifsc_code && <small>{bankErrors.ifsc_code}</small>}
+            </div>
+
+            <div className="bk-field">
+              <label>Branch Name <b>*</b></label>
+              <input name="branch_name" value={bankForm.branch_name}
+                onChange={handleBankChange} placeholder="Mumbai" />
+              {bankErrors.branch_name && <small>{bankErrors.branch_name}</small>}
+            </div>
+
+            <div className="bk-field">
+              <label>UPI ID</label>
+              <input name="upi_id" value={bankForm.upi_id}
+                onChange={handleBankChange} placeholder="krishna@upi" />
+              {bankErrors.upi_id && <small>{bankErrors.upi_id}</small>}
+            </div>
+
+            <div className="bk-field">
+              <label>Payment Terms</label>
+              <select name="payment_terms" value={bankForm.payment_terms} onChange={handleBankChange}>
+                <option value="weekly">Weekly</option>
+                {/* <option value="biweekly">Bi-weekly</option> */}
+                <option value="monthly">Monthly</option>
+              </select>
+            </div>
+
+            <div className="bk-field bk-switch-field">
+              <label>Verified</label>
+              <label className="bk-switch">
+                <input type="checkbox" name="is_verified"
+                  checked={bankForm.is_verified} onChange={handleBankChange} />
+                <span className="bk-slider" />
+              </label>
+            </div>
+             <div className="bk-field bk-switch-field">
+              <label>Selected</label>
+              <label className="bk-switch">
+                <input type="checkbox" name="is_selected"
+                  checked={bankForm.is_selected } onChange={handleBankChange} />
+                <span className="bk-slider" />
+              </label>
+            </div>
+          </div>
+
+          <div className="bk-modal-foot">
+            <button className="cancels-btn" onClick={closeBankModal} disabled={bankSaving}>Cancel</button>
+            <button className="bk-save-btn" onClick={handleSaveBank} disabled={bankSaving}>
+              {bankSaving ? "Saving..." : editingBank ? "Update Bank" : "Add Bank"}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* DELETE CONFIRM */}
+    {deleteBank && (
+      <div className="confirm-overlay" onClick={() => setDeleteBank(null)}>
+        <div className="bk-modal bk-modal-sm" onClick={(e) => e.stopPropagation()}>
+          <div className="bk-del-icon"><FiTrash2 size={22} /></div>
+          <h3>Delete Bank Account?</h3>
+          <p className="bk-del-text">
+            <strong>{deleteBank.bank_name}</strong> (•••• {deleteBank.account_number?.slice(-4)}) will be permanently removed. This cannot be undone.
+          </p>
+          <div className="bk-modal-foot bk-center">
+            <button className="cancels-btn" onClick={() => setDeleteBank(null)}>Cancel</button>
+            <button className="bk-delete-btn" onClick={handleDeleteBank}
+              disabled={bankActionId === deleteBank.id}>
+              {bankActionId === deleteBank.id ? "Deleting..." : "Delete"}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+)}
 
 
 {

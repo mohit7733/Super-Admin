@@ -325,7 +325,11 @@ setSelectedPatient(null);
             (
               <tr key={patient?.id}>
                 <td>{index + 1}</td>
-                <td>{patient?.first_name}</td>
+            <td>
+  {[patient?.first_name, patient?.last_name]
+    .filter(Boolean)
+    .join(" ") || "N/A"}
+</td>
                 <td>{patient?.gender}</td>
               
                 <td>{patient.relation}</td>
