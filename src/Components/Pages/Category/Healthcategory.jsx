@@ -1405,7 +1405,9 @@ const removeSymptomField = (index) => {
                   value={categoryForm.sequence}
                  onChange={handleCategoryChange}
                 />
-              
+      {addErrors.sequence && (
+    <p className="error-text">{addErrors.sequence}</p>
+  )}         
               </div>
 
 <div className="form-group">

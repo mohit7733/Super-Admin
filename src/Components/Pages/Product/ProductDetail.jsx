@@ -1416,7 +1416,7 @@ const handleVariantAction = async (
   </div>
 )}
 
-{/* Tax Class */}
+
 {actionType === "approve" && (
   <div className="hsn-tax-field">
     <label className="label" htmlFor="approval-tax-class">

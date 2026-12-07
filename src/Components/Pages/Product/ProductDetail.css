@@ -1020,7 +1020,7 @@
 
 .clear-search:hover {
   color: var(--gray-600);
-  transform: rotate(90deg);
+  /* transform: rotate(90deg); */
 }
 
 .toolbar-actions {
@@ -3530,9 +3530,9 @@
   transition: all 0.2s;
 } */
 
-.delete-btn-preview:hover {
+/* .delete-btn-preview:hover {
   background: #fcc;
-}
+} */
 
 /* Modal Footer */
 .modal-footer {

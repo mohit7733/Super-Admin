@@ -18,6 +18,7 @@ import BASE_URL from "../../../Base";
 import "./AddPackages.css";
 import { FiTrash2,FiEye } from "react-icons/fi";
 
+
 const createEmptyForm = () => ({
   name: "",
   description: "",
@@ -26,7 +27,7 @@ const createEmptyForm = () => ({
   selling_price: "",
   purchase_type: "prepaid_package",
   button_action: "purchase_package",
-  billing_mode: "one_time",
+ billing_mode: "one_time",
   billing_period: "",
   billing_interval: "",
   billing_cycle_count: "",
@@ -1257,8 +1258,26 @@ if (packageImage) {
             </div>
 
             <div className="add-form-grid">
-
               <div className="add-form-group full-width">
+  <label>Billing Mode</label>
+
+  <div className="billing-select-wrapper">
+    <button
+      type="button"
+      className="billing-select-trigger"
+      disabled
+    >
+      <span>One Time</span>
+      <FaChevronDown />
+    </button>
+  </div>
+
+  <small className="field-helper">
+    Customer pays once for this package.
+  </small>
+</div>
+
+              {/* <div className="add-form-group full-width">
                 <label>Billing Mode <span>*</span></label>
 
                 <div className="billing-select-wrapper">
@@ -1337,7 +1356,7 @@ if (packageImage) {
                     </div>
                   )}
                 </div>
-              </div>
+              </div> */}
 
               {form.billing_mode === "autopay" &&
                 form.purchase_type === "prepaid_package" && (
