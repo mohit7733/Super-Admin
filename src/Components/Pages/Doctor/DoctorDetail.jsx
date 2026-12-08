@@ -11,6 +11,8 @@ import "./Transaction.css";
 import { FaArrowLeft } from "react-icons/fa";
 import { useLocation } from "react-router-dom";
 import DoctorDietplans from "./DoctorDietplans";
+import DoctorAuditLog from "./DoctorAuditLog";
+
 
 import {
   FaWallet,
@@ -1137,6 +1139,7 @@ const getAvailability = async () => {
           >
             Overview
           </button>
+
            <button
             className={activeTab === "documents" ? "active-tab" : ""}
             onClick={() => setActiveTab("documents")}
@@ -1180,6 +1183,12 @@ const getAvailability = async () => {
             onClick={() => setActiveTab("Slot")}
           >
  Slot
+          </button>
+           <button
+            className={activeTab === "Audit Log" ? "active-tab" : ""}
+            onClick={() => setActiveTab("Audit Log")}
+          >
+           Audit Logs
           </button>
 
     
@@ -3226,6 +3235,12 @@ const getAvailability = async () => {
   </div>
 
   
+)}
+{activeTab === "Audit Log" && (
+  <DoctorAuditLog
+    doctorId={DoctorId}
+    BASE_URL={BASE_URL}
+  />
 )}
 {approveModal && (
   <div className="confirm-overlay"

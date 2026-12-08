@@ -60,12 +60,12 @@ const Brand = () => {
 
   const [editErrors, setEditErrors] = useState({});
 
-  // Check brand status
+  
   const isActiveBrand = (item) =>
     item?.is_active === true ||
     String(item?.is_active).toLowerCase() === "true";
 
-  // Search + status filtering
+  
   const filteredBrands = allBrandData.filter((item) => {
     const keyword = searchTerm.trim().toLowerCase();
 
@@ -89,12 +89,12 @@ const Brand = () => {
     setStatusFilter("all");
   };
 
-  // Dashboard statistics
+ 
   const totalBrands = allBrandData.length;
   const activeBrands = allBrandData.filter(isActiveBrand).length;
   const inactiveBrands = totalBrands - activeBrands;
 
-  // Reset add brand form
+  
   const resetBrandForm = () => {
     setBrandForm({
       name: "",
@@ -111,7 +111,7 @@ const Brand = () => {
     }
   };
 
-  // Add form input handler
+
   const handleBrandChange = (e) => {
     const { name, value, type, checked } = e.target;
 
@@ -136,7 +136,7 @@ const Brand = () => {
     }));
   };
 
-  // Upload image
+
   const uploadImage = async (file) => {
     const token = sessionStorage.getItem("superadmin_token");
 
@@ -169,7 +169,6 @@ const Brand = () => {
     }
   };
 
-  // Fetch brands
   const getbrandlist = async () => {
     const token = sessionStorage.getItem("superadmin_token");
 

@@ -5,6 +5,7 @@ import { IoClose } from "react-icons/io5";
 import { FaArrowLeft } from "react-icons/fa";
 import VendorProducts from "./VendorProducts";
 import VendorOrder from './VendorOrder';
+import VendorAuditlogs from './VendorAuditlogs';
 
 
 import BASE_URL from "../../../Base";
@@ -116,6 +117,7 @@ useEffect(() => {
   { key: "Product", label: "Product" },
   { key: "Stock", label: "Stock" },
   { key: "Order", label: "Order" },
+    { key: "Audit Log", label: "Audit Log" },
 ];
 const getVendorStatusDate = () => {
   const status = vendorData?.approval_status?.toLowerCase();
@@ -688,6 +690,12 @@ const handleVendorReasonSubmit = async () => {
 )}
 {activeTab === "Order" && (
   <VendorOrder vendorId={vendorId} />
+)}
+{activeTab === "Audit Log" && (
+  <VendorAuditlogs
+    vendorId={vendorId}
+    BASE_URL={BASE_URL}
+  />
 )}
 
 
