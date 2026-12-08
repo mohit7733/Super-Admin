@@ -656,9 +656,6 @@ const availableServiceCategories = ServiceCategoryData.filter(
     }
   };
 
-  // --------------------------------------------------
-  // DELETE PRODUCT CATEGORY
-  // --------------------------------------------------
 
   const handleDelete = async (id) => {
     if (isDeleting) return;
@@ -690,7 +687,7 @@ const availableServiceCategories = ServiceCategoryData.filter(
         return;
       }
 
-      toast.success(data.message || "Category deleted successfully");
+      toast.success(" product Category deleted successfully");
 
       setDeleteModal(false);
       setCategoryId(null);
@@ -1796,11 +1793,12 @@ const availableServiceCategories = ServiceCategoryData.filter(
             className="modal-content"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3>Are you sure you want to delete this category?</h3>
+            <h3>Are you sure you want to delete this Product  category?</h3>
 
             <div className="form-buttons">
               <button
-                type="button"
+              
+                
                 className="otp-btn verify-btn"
                 disabled={isDeleting}
                 onClick={() => handleDelete(categoryId)}

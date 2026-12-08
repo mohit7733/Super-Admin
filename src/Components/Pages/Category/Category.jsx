@@ -59,7 +59,6 @@ const Category = () => {
     setStats({ total, active, inactive });
   };
 
-
   const filterData = (data, search, status) => {
     let filtered = data;
 
@@ -216,6 +215,17 @@ const Category = () => {
       newErrors.categoryName = "Category name is required";
     }
     const code = CategoryCode.trim().toUpperCase();
+    if (!redirectUrl) {
+  newErrors.redirectUrl = "Please select a redirect screen .if redirect screen  is not service-related. Please contact the developer to add a new redirect screen";
+}
+
+if (
+  Sequence.trim() === "" ||
+  !Number.isInteger(Number(Sequence)) ||
+  Number(Sequence) <= 0
+) {
+  newErrors.Sequence = "Please enter a valid integer for sequence";
+}
 
     if (!code) {
       newErrors.CategoryCode = "Category Code is required";
@@ -252,7 +262,7 @@ const Category = () => {
         is_active: isActive,
         code: CategoryCode.toUpperCase().trim(),
         redirect_url: redirectUrl,
-        sequence:Sequence,
+       sequence: Number(Sequence),
         is_product_sale: Boolean(isProductSale)
 
 
@@ -348,8 +358,17 @@ const Category = () => {
       newErrors.categoryName = "Category name is required";
     }
 
+if (!redirectUrl) {
+  newErrors.redirectUrl = "Please select a redirect screen .if redirect screen  is not service-related. Please contact the developer to add a new redirect scr ";
+}
 
-
+if (
+  EditSequence.trim() === "" ||
+  !Number.isInteger(Number(EditSequence)) ||
+  Number(EditSequence) <= 0
+) {
+  newErrors.EditSequence = "Please enter a valid integer for sequence";
+}
     if (!editCategoryImage && !existingImage) {
       newErrors.categoryImage = "Category image is required";
     }
@@ -377,7 +396,7 @@ const Category = () => {
         image_url: imageUrl,
         is_active: isActive,
         redirect_url: redirectUrl,
-        sequence:EditSequence,
+      sequence: Number(EditSequence),
         is_product_sale: Boolean(isProductSale),
       };
 
@@ -870,9 +889,6 @@ const Category = () => {
                           fontSize
 
 
-
-
-
                             : "13px",
                         }}
                       >
@@ -1056,24 +1072,35 @@ const Category = () => {
                 )}
               </div>
 
-              <div className="form-group">
-                <label>Redirect Screen</label>
+             <div className="form-group">
+  <label>
+    Redirect Screen <span className="required">*</span>
+  </label>
 
-                <select
-                  value={redirectUrl}
-                  onChange={(e) => setRedirectUrl(e.target.value)}
-                >
-                 <option value="">Select Redirect Screen</option>
+  <select
+    value={redirectUrl}
+    className={errors.redirectUrl ? "error-input" : ""}
+    onChange={(e) => {
+      setRedirectUrl(e.target.value);
+      setErrors((prev) => ({
+        ...prev,
+        redirectUrl: ""
+      }));
+    }}
+  >
+    <option value="">Select Redirect Screen</option>
 
-{redirectScreenOptions.map((option) => (
-  <option key={option.value} value={option.value}>
-    {option.label}
-  </option>
-))}
-                 
-                  
-                </select>
-              </div>
+    {redirectScreenOptions.map((option) => (
+      <option key={option.value} value={option.value}>
+        {option.label}
+      </option>
+    ))}
+  </select>
+
+  {errors.redirectUrl && (
+    <p className="error-text">{errors.redirectUrl}</p>
+  )}
+</div>
 
               <div className="form-group">
                 <label>Category Code <span className="required">*</span></label>
@@ -1105,7 +1132,7 @@ const Category = () => {
                 )}
               </div>
                 <div className="form-group">
-                <label>Sequence</label>
+                <label>Sequence  <span className="required">*</span></label>
                 <div className="checkbox-row">
                   <input
                     type="number"      
@@ -1113,8 +1140,11 @@ const Category = () => {
                     placeholder='Enter Sequence for the Service Category'
 
                   />
-                  
+               
                 </div>
+                   {errors.Sequence && (
+                  <p className="error-text">{errors.Sequence}</p>
+                )}
               </div>
               
 
@@ -1292,24 +1322,40 @@ const Category = () => {
                   </p>
                 )}
               </div>
-              <div className="form-group">
-                <label>Redirect Screen</label>
+           <div className="form-group">
+  <label>
+    Redirect Screen <span className="required">*</span>
+  </label>
 
-                <select
-                  value={redirectUrl}
-                  onChange={(e) => setRedirectUrl(e.target.value)}
-                >
-                  <option value="">Select Redirect Screen</option>
+  <select
+    value={redirectUrl}
+    className={editErrors.redirectUrl ? "error-input" : ""}
+    onChange={(e) => {
+      setRedirectUrl(e.target.value);
 
-                  {redirectScreenOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+      setEditErrors((prev) => ({
+        ...prev,
+        redirectUrl: "",
+      }));
+    }}
+  >
+    <option value="">Select Redirect Screen</option>
+
+    {redirectScreenOptions.map((option) => (
+      <option key={option.value} value={option.value}>
+        {option.label}
+      </option>
+    ))}
+  </select>
+
+  {editErrors.redirectUrl && (
+    <p className="error-text">
+      {editErrors.redirectUrl}
+    </p>
+  )}
+</div>
                             <div className="form-group">
-                <label>Sequence</label>
+                <label>Sequence <span className="required">*</span></label>
                 <div className="checkbox-row">
                   <input
                     type="number"  
@@ -1318,12 +1364,18 @@ const Category = () => {
                     placeholder='Enter Sequence for the Service Category'
 
                   />
-                  
+      
                 </div>
+                                         {editErrors.EditSequence && (
+    <p className="error-text">
+      {editErrors.EditSequence}
+    </p>
+  )}
                 </div>
+   
 
               <div className="form-group">
-                <label>Category Image</label>
+                <label>Category Image <span className="required">*</span></label>
                 <div className="upload-box1">
                   <input
                     ref={editFileRef}
@@ -1443,8 +1495,9 @@ const Category = () => {
       )}
 
       {deleteModal && (
-        <div className="modal">
-          <div className="modal-content">
+        <div className="modal"onClick={() => setDeleteModal(false)}>
+          <div className="modal-content"
+            onClick={(e) => e.stopPropagation()}>
             <h3>
               Are you sure you want to delete this Category?
             </h3>
@@ -1587,8 +1640,8 @@ const Category = () => {
               >
                 Yes,{" "}
                 {selectedCategory.is_active
-                  ? "Deactivate"
-                  : "Activate"}
+                  ? "Inactive"
+                  : "Active"}
               </button>
             </div>
 

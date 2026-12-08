@@ -262,7 +262,9 @@ const filterData = (data, search, status, productCategory) => {
     if (!EditForm.product_id) {
       errors.product_id = "Product category is required";
     }
-
+if(!EditForm.sequence){
+  errors.sequence="please Enter a valid integer"
+}
     if (!EditForm.tax_class_id) {
       errors.tax_class_id = "Tax class is required";
     }
@@ -406,6 +408,9 @@ const filterData = (data, search, status, productCategory) => {
 
     if (!SubCategoryForm.product_id) {
       errors.product_id = "Please select product category";
+    }
+    if(!SubCategoryForm.sequence){
+      errors.sequence = "please a valid positive interger "
     }
 
     if (!SubCategoryForm.tax_class_id) {
@@ -977,7 +982,7 @@ tax_class_id:item.tax_class_id||"N/A",
             {Loading ? (
               Array(3).fill(0).map((_, i) => (
                 <tr key={i}>
-                  <td colSpan="8">
+                  <td colSpan="11">
                     <div className="skeleton-row"></div>
                   </td>
                 </tr>
@@ -1224,7 +1229,7 @@ tax_class_id:item.tax_class_id||"N/A",
               </div>
               <div>
                   <div className="form-group">
-                <label>Sequence </label>
+                <label>Sequence  <span className="required">*</span></label>
                 <input
                   type="number"
                   name="sequence"
@@ -1233,7 +1238,7 @@ tax_class_id:item.tax_class_id||"N/A",
                   placeholder="Enter Sequence for the Sub  Product Category "
                
                 />
-            
+                            {AddError.sequence && <p className="error-text">{AddError.sequence}</p>}
               </div>
               </div>
 
@@ -1501,7 +1506,7 @@ tax_class_id:item.tax_class_id||"N/A",
                 {editErrors.name && <p className="error-text">{editErrors.name}</p>}
               </div>
                 <div className="form-group">
-                <label> Sequence </label>
+                <label> Sequence <span className="required">*</span></label>
                 <input
                   type="number"
                   name="sequence"
@@ -1510,7 +1515,7 @@ tax_class_id:item.tax_class_id||"N/A",
                   placeholder="Enter category name"
               
                 />
-                {editErrors.name && <p className="error-text">{editErrors.name}</p>}
+                {editErrors.sequence && <p className="error-text">{editErrors.sequence}</p>}
               </div>
 
               <div className="form-group">

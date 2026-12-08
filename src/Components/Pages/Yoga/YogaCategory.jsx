@@ -79,7 +79,7 @@ const YogaCategory = () => {
 
   const fileInputRef = useRef(null);
   const editFileRef = useRef(null);
-
+ const [isDeleting, setIsDeleting] = useState(false);
   // ================= RESET ADD FORM =================
 
   const resetForm = () => {
@@ -672,6 +672,7 @@ const YogaCategory = () => {
   // ================= DELETE CATEGORY =================
 
   const handleDelete = async () => {
+      if (isDeleting) return;
     const token = sessionStorage.getItem("superadmin_token");
 
     if (!token) {
@@ -1738,15 +1739,18 @@ const YogaCategory = () => {
             <div className="form-buttons">
 
               <button
-                type="button"
+               
                 className="otp-btn verify-btn"
+                  disabled={isDeleting}
                 onClick={handleDelete}
+
               >
-                Yes
+               {isDeleting ? "Deleting...":"yes"}
               </button>
 
               <button
                 type="button"
+                 disabled={isDeleting}
                 onClick={() => {
                   setDeleteModal(false);
                   setYogaCategoryId("");

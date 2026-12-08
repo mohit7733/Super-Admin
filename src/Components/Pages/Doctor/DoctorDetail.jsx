@@ -1736,11 +1736,12 @@ const getAvailability = async () => {
                       <th>Patient Name</th>
                       <th>Doctor Name</th>
                       <th>Amount</th>
-                      <th>Date</th>
+                      <th> Slot Date</th>
                       <th>Start Time</th>
                       <th>End Time</th>
                       <th>Consultation Type</th>
                       <th>Status</th>
+                      <th> Created At</th>
                       <th> Action</th>
 
                     </tr>
@@ -1791,6 +1792,29 @@ const getAvailability = async () => {
               {consultation.status}
             </span>
           </td>
+     <td>
+  {consultation.created_at ? (
+    <div className="created-at-wrapper">
+      <div className="created-at-date">
+        {new Date(consultation.created_at).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        })}
+      </div>
+
+      <div className="created-at-time">
+        {new Date(consultation.created_at).toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        })}
+      </div>
+    </div>
+  ) : (
+    "-"
+  )}
+</td>
           <td> 
 <button
   type="button"

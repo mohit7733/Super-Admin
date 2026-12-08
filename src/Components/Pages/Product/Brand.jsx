@@ -1337,7 +1337,7 @@ const Brand = () => {
 
             <div className="form-buttons">
               <button
-                type="button"
+                
                 className="otp-btn verify-btn"
                 onClick={async () => {
                   const id = BrandId;

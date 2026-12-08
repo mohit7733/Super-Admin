@@ -19,7 +19,7 @@ import "./AddDiet.css";
 import BASE_URL from "../../../Base";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-
+import { useNavigate } from "react-router-dom";
 
 
 const mealTypes = [
@@ -61,6 +61,9 @@ const initialForm = {
   notes: "",
    guidance: [],
 };
+
+
+
 const createEmptyMeal = (dayNumber, index) => {
   const meal = mealTypes[index % mealTypes.length];
 
@@ -123,7 +126,7 @@ const [formData, setFormData] = useState(initialForm);
   const [days, setDays] = useState([1]);
 
 
-
+const navigate = useNavigate();
    
     const[DiseaseData,setDiseaseData]=useState([]);
     const[PrakirtiData,setPrakirtiData]=useState([]);
@@ -476,60 +479,63 @@ const addDietPlan = async () => {
     }
 
   
-    const schedule = {};
-
-    Object.keys(dayMeals).forEach((dayNumber) => {
-      const meals = dayMeals[dayNumber] || [];
-
-      const dayKey = `day_${dayNumber}`;
-
-      schedule[dayKey] = {};
-
-      meals.forEach((meal) => {
-        // Convert "Morning" -> "morning"
-        const mealKey = meal.name.toLowerCase();
-
-        schedule[dayKey][mealKey] = {
-    diet: (meal.diet || []).map((item) => ({
-  name: item.name,
-  quantity: item.quantity,
-  notes: item.notes,
-
-  preparation_steps: meal.steps
-    ? meal.steps
-        .split("\n")
-        .map((step) => step.trim())
-        .filter(Boolean)
-    : [],
-})),
-
-recipe: (meal.recipe || []).filter(Boolean),
+    
 
 
-          nutrition: {
-            total_calories: {
-              value: Number(meal.calories) || 0,
-              unit: "kcal",
-            },
 
-            carbs: {
-              value: Number(meal.carbs) || 0,
-              unit: "g",
-            },
+const schedule = {};
 
-            protein: {
-              value: Number(meal.protein) || 0,
-              unit: "g",
-            },
+Object.keys(dayMeals).forEach((dayNumber) => {
+  const meals = dayMeals[dayNumber] || [];
+  const dayKey = `day_${dayNumber}`;
 
-            fat: {
-              value: Number(meal.fat) || 0,
-              unit: "g",
-            },
-          },
-        };
-      });
-    });
+  schedule[dayKey] = {};
+
+  meals.forEach((meal) => {
+    const mealKey = meal.name.toLowerCase();
+
+    const nutrition = {
+      total_calories: {
+        value: Number(meal.calories) || 0,
+        unit: "kcal",
+      },
+      carbs: {
+        value: Number(meal.carbs) || 0,
+        unit: "g",
+      },
+      protein: {
+        value: Number(meal.protein) || 0,
+        unit: "g",
+      },
+      fat: {
+        value: Number(meal.fat) || 0,
+        unit: "g",
+      },
+    };
+
+    const preparationSteps = meal.steps
+      ? meal.steps
+          .split("\n")
+          .map((step) => step.trim())
+          .filter(Boolean)
+      : [];
+
+    schedule[dayKey][mealKey] = {
+      diet: (meal.diet || []).map((item) => ({
+        name: item.name,
+        quantity: item.quantity,
+        notes: item.notes,
+
+        nutrition: { ...nutrition },
+
+        preparation_steps: [...preparationSteps],
+      })),
+
+      recipe: (meal.recipe || []).filter(Boolean),
+    };
+  });
+});
+
 
   
     const dietPlanGallery = [];
@@ -602,28 +608,32 @@ recipe: (meal.recipe || []).filter(Boolean),
 
     console.log("ADD DIET RESPONSE:", data);
 
-    if (response.ok) {
-      toast.success(
-        data?.message || "Diet plan created successfully!"
-      );
+    if (response.ok && data?.success !== false) {
+  toast.success(
+    data?.message || "Diet plan created successfully!"
+  );
 
-      // Optional reset
-      setFormData(initialForm);
-      setSelectedDiseases([]);
-      setDietImage(null);
-      setImagePreview(null);
-      setDays([1]);
-      setDayMeals({
-        1: createMealsForDay(1),
-      });
-      setIsActive(true);
-    } else {
-      toast.error(
-        data?.message ||
-          data?.detail ||
-          "Failed to create diet plan."
-      );
-    }
+  setFormData(initialForm);
+  setSelectedDiseases([]);
+  setDietImage(null);
+  setImagePreview(null);
+  setDays([1]);
+
+  setDayMeals({
+    1: createMealsForDay(1),
+  });
+
+  setIsActive(true);
+
+  setTimeout(() => {
+    navigate("/diet/all");
+  }, 1000);
+
+} else {
+  toast.error(
+    data?.message || "Failed to create diet plan."
+  );
+}
   } catch (error) {
     console.error("ADD DIET ERROR:", error);
 
