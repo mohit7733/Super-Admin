@@ -20,8 +20,6 @@ import "react-toastify/dist/ReactToastify.css";
 import { useNavigate } from "react-router-dom";
 
 import BASE_URL from "../../../Base";
-
-
 const OrderRefundRequest = () => {
   const navigate = useNavigate();
 
@@ -383,9 +381,6 @@ const handleRetryRefund = async (item) => {
       setIsRejecting(false);
     }
   };
-
-  
-
   const getStatusClass = (status) => {
     switch (status?.toLowerCase()) {
       case "approved":
@@ -1251,9 +1246,7 @@ const handleRetryRefund = async (item) => {
         </div>
       )}
 
-      {/* =====================================================
-          VIEW REFUND DETAILS - RIGHT DRAWER
-      ===================================================== */}
+    
 
       {viewModal && (
         <div
@@ -1598,7 +1591,81 @@ const handleRetryRefund = async (item) => {
                 )}
               </div>
 
-              {/* FAILED REASON */}
+         
+{/* ORDER HISTORY */}
+<div className="refund-drawer-section refund-order-history-section">
+  <h3>
+    <span className="refund-section-icon">
+      <FaClock />
+    </span>
+    Order History
+    <span className="refund-product-count">
+      {viewModal.order?.order_history?.length || 0}
+    </span>
+  </h3>
+
+  {Array.isArray(viewModal.order?.order_history) &&
+  viewModal.order.order_history.length > 0 ? (
+    <div className="refund-order-history-list">
+      {viewModal.order.order_history.map((history, index) => {
+        const dateTime = formatDate(history.created_at);
+
+        return (
+          <div
+            className="refund-order-history-item"
+            key={history.id || index}
+          >
+            <div className="refund-history-indicator">
+              <span
+                className={`refund-history-dot status-${String(
+                  history.status || ""
+                ).toLowerCase()}`}
+              ></span>
+
+              {index !== viewModal.order.order_history.length - 1 && (
+                <span className="refund-history-line"></span>
+              )}
+            </div>
+
+            <div className="refund-history-content">
+              <div className="refund-history-top">
+                <strong>
+                  {formatReason(history.status)}
+                </strong>
+
+                <span className="refund-history-source">
+                  {formatReason(history.source)}
+                </span>
+              </div>
+
+              {history.note && (
+                <p className="refund-history-note">
+                  {history.note}
+                </p>
+              )}
+
+              {dateTime ? (
+                <div className="refund-history-date">
+                  <span>{dateTime.date}</span>
+                  <span>{dateTime.time}</span>
+                </div>
+              ) : (
+                <span className="refund-history-date">
+                  Not Available
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  ) : (
+    <div className="refund-no-bank">
+      <span>No order history available</span>
+    </div>
+  )}
+</div>
+
 
               {viewModal.failed_reason && (
                 <div className="refund-failed-reason">
@@ -1607,7 +1674,7 @@ const handleRetryRefund = async (item) => {
                 </div>
               )}
 
-              {/* TIMELINE */}
+          
 
               <div className="refund-drawer-section">
                 <h3>

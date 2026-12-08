@@ -13010,3 +13010,114 @@ flex-direction:column;
     font-size: 16px;
   }
 }
+/* ORDER HISTORY TIMELINE */
+
+.refund-order-history-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 18px;
+}
+
+.refund-order-history-item {
+  display: flex;
+  gap: 14px;
+  position: relative;
+  min-height: 90px;
+}
+
+.refund-history-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 18px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.refund-history-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #0D614E;
+  border: 3px solid #d9eee8;
+  margin-top: 4px;
+  z-index: 1;
+  box-sizing: content-box;
+}
+
+.refund-history-line {
+  width: 2px;
+  flex: 1;
+  background: #dce5e1;
+  min-height: 55px;
+}
+
+.refund-history-content {
+  flex: 1;
+  padding-bottom: 22px;
+}
+
+.refund-history-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.refund-history-top strong {
+  font-size: 14px;
+  color: #263c35;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.refund-history-source {
+  font-size: 11px;
+  background: #eef5f2;
+  color: #0D614E;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+
+.refund-history-note {
+  font-size: 12px;
+  color: #68766f;
+  margin: 7px 0;
+  line-height: 1.5;
+}
+
+.refund-history-date {
+  display: flex;
+  gap: 10px;
+  font-size: 11px;
+  color: #929c96;
+  margin-top: 5px;
+}
+
+/* STATUS COLORS */
+
+.refund-history-dot.status-confirmed {
+  background: #0D614E;
+}
+
+.refund-history-dot.status-processing,
+.refund-history-dot.status-packed {
+  background: #d99b00;
+}
+
+.refund-history-dot.status-dispatched,
+.refund-history-dot.status-shipped {
+  background: #3182ce;
+}
+
+.refund-history-dot.status-delivered,
+.refund-history-dot.status-returned {
+  background: #198754;
+}
+
+.refund-history-dot.status-cancelled {
+  background: #dc3545;
+}
+

@@ -219,10 +219,12 @@ const Category = () => {
   newErrors.redirectUrl = "Please select a redirect screen .if redirect screen  is not service-related. Please contact the developer to add a new redirect screen";
 }
 
+const sequenceValue = String(Sequence ?? "").trim();
+
 if (
-  Sequence.trim() === "" ||
-  !Number.isInteger(Number(Sequence)) ||
-  Number(Sequence) <= 0
+  sequenceValue === "" ||
+  !Number.isInteger(Number(sequenceValue)) ||
+  Number(sequenceValue) <= 0
 ) {
   newErrors.Sequence = "Please enter a valid integer for sequence";
 }
@@ -262,7 +264,7 @@ if (
         is_active: isActive,
         code: CategoryCode.toUpperCase().trim(),
         redirect_url: redirectUrl,
-       sequence: Number(Sequence),
+   sequence: Number(String(Sequence ?? "").trim()),
         is_product_sale: Boolean(isProductSale)
 
 
@@ -299,6 +301,7 @@ if (
         setCategoryCode("");
         setCategoryImage(null);
         setSequence("");
+        setRedirectUrl("");
         setIsActive(false);
         setIsProductSale(false);
         setErrors({});
@@ -331,7 +334,7 @@ if (
 
           setErrors((prev) => ({ ...prev, ...apiErrors }));
         } else {
-          toast.error(data.message || "Failed to add category");
+          toast.error( "Failed to add category");
         }
       }
     } catch (error) {
@@ -362,10 +365,12 @@ if (!redirectUrl) {
   newErrors.redirectUrl = "Please select a redirect screen .if redirect screen  is not service-related. Please contact the developer to add a new redirect scr ";
 }
 
+const editSequenceValue = String(EditSequence ?? "").trim();
+
 if (
-  EditSequence.trim() === "" ||
-  !Number.isInteger(Number(EditSequence)) ||
-  Number(EditSequence) <= 0
+  editSequenceValue === "" ||
+  !Number.isInteger(Number(editSequenceValue)) ||
+  Number(editSequenceValue) <= 0
 ) {
   newErrors.EditSequence = "Please enter a valid integer for sequence";
 }
@@ -396,7 +401,7 @@ if (
         image_url: imageUrl,
         is_active: isActive,
         redirect_url: redirectUrl,
-      sequence: Number(EditSequence),
+      sequence: Number(String(EditSequence ?? "").trim()),
         is_product_sale: Boolean(isProductSale),
       };
 
@@ -431,6 +436,9 @@ if (
         setEditCategoryId(null);
         setExistingImage("");
         setEditErrors({});
+        setEditSequence("");
+        setRedirectUrl("");
+        setIsActive(false);
         setIsProductSale(false);
         getCategoryList();
       } else {
@@ -444,7 +452,7 @@ if (
 
         if (data.errors && typeof data.errors === "object" && Object.keys(data.errors).length > 0) {
           // Show the general backend message as well as field-level errors.
-          if (data.message) toast.error(data.message);
+          // if (data.message) toast.error(data.message);
           Object.entries(data.errors).forEach(([key, value]) => {
             const message = Array.isArray(value)
               ? value.join(", ")
@@ -785,6 +793,8 @@ if (
               setIsActive(false);
               setIsProductSale(false);
               setSequence("");
+              setRedirectUrl("");
+              if (addFileRef.current) addFileRef.current.value = "";
             }}
           >
             <BiPlus />
@@ -935,8 +945,8 @@ if (
                           setEditModal(true);
                           setEditCategoryCode(item.code || "");
                           setEditErrors({});
-                          setRedirectUrl(item.redirect_url ||"");
-                          setEditSequence(item.sequence||"-");
+                          setRedirectUrl(item.redirect_url ?? "");
+                    setEditSequence(String(item.sequence ?? ""));
                           setIsProductSale(item.is_product_sale === true || item.is_product_sale === "true" || item.is_product_sale === 1)
                         }}
                       >
@@ -1032,6 +1042,9 @@ if (
             setErrors({});
             setRedirectUrl("");
             setSequence("");
+            setIsActive(false);
+            setIsProductSale(false);
+            if (addFileRef.current) addFileRef.current.value = "";
           }}
         >
           <div
@@ -1046,7 +1059,13 @@ if (
                 setCategoryCode("");
                 setCategoryImage(null);
                 setErrors({});
+                setRedirectUrl("");
                 setSequence("");
+                setIsActive(false);
+                setRedirectUrl("");
+                setSequence("");
+                setIsProductSale(false);
+                if (addFileRef.current) addFileRef.current.value = "";
               }}>
                 <FaTimes />
               </button>
@@ -1134,12 +1153,12 @@ if (
                 <div className="form-group">
                 <label>Sequence  <span className="required">*</span></label>
                 <div className="checkbox-row">
-                  <input
-                    type="number"      
-                    onChange={(e) => setSequence(e.target.value)}
-                    placeholder='Enter Sequence for the Service Category'
-
-                  />
+               <input
+  type="number"
+  value={Sequence}
+  onChange={(e) => setSequence(e.target.value)}
+  placeholder="Enter Sequence for the Service Category"
+/>
                
                 </div>
                    {errors.Sequence && (
@@ -1253,6 +1272,9 @@ if (
                     setErrors({});
                     setRedirectUrl("");
                     setSequence("");
+                    setIsActive(false);
+                    setIsProductSale(false);
+                    if (addFileRef.current) addFileRef.current.value = "";
                   }}
                 >
                   Cancel
@@ -1283,6 +1305,8 @@ if (
             setEditCategoryId(null);
             setEditErrors({});
             setEditSequence("");
+            setRedirectUrl("");
+            setIsActive(false);
             setIsProductSale(false);
           }}
         >
@@ -1292,7 +1316,19 @@ if (
           >
             <div className="prakriti-modal-header">
               <h2>Edit Category</h2>
-              <button className="modal-close-btn" onClick={() => setEditModal(false)}>
+              <button className="modal-close-btn" onClick={() => {
+                setEditModal(false);
+                setEditCategoryName("");
+                setEditCategoryCode("");
+                setEditCategoryImage(null);
+                setExistingImage("");
+                setEditCategoryId(null);
+                setEditErrors({});
+                setEditSequence("");
+                setRedirectUrl("");
+                setIsActive(false);
+                setIsProductSale(false);
+              }}>
                 <FaTimes />
               </button>
             </div>
@@ -1360,7 +1396,10 @@ if (
                   <input
                     type="number"  
                     value={EditSequence}    
-                    onChange={(e) => setEditSequence(e.target.value)}
+                    onChange={(e) => {
+                      setEditSequence(e.target.value);
+                      setEditErrors((prev) => ({ ...prev, EditSequence: "" }));
+                    }}
                     placeholder='Enter Sequence for the Service Category'
 
                   />
@@ -1482,7 +1521,19 @@ if (
               
 
               <div className="modal-footer">
-                <button type="button" className="cancel-btn" onClick={() => setEditModal(false)}>
+                <button type="button" className="cancel-btn" onClick={() => {
+                  setEditModal(false);
+                  setEditCategoryName("");
+                  setEditCategoryCode("");
+                  setEditCategoryImage(null);
+                  setExistingImage("");
+                  setEditCategoryId(null);
+                  setEditErrors({});
+                  setEditSequence("");
+                  setRedirectUrl("");
+                  setIsActive(false);
+                  setIsProductSale(false);
+                }}>
                   Cancel
                 </button>
                 <button type="submit" className="save-btn" disabled={submitLoading}>

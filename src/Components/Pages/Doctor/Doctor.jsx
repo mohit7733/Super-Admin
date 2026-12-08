@@ -337,7 +337,6 @@ const [showAddSlotModal, setShowAddSlotModal] = useState(false);
     return `${firstInitial}${lastInitial}` || "?";
   };
 
-  // Get doctor list
   const getdoctorlist = async (
     page = 1,
     searchValue = doctorsearch,
@@ -482,7 +481,7 @@ const handleSaveDoctorSlots = async (payload) => {
 };
 
 
-  // Search and status filter - single debounced API effect
+  
   useEffect(() => {
     if (searchDebounceRef.current) {
       clearTimeout(searchDebounceRef.current);
@@ -499,7 +498,6 @@ const handleSaveDoctorSlots = async (payload) => {
     };
   }, [doctorsearch, statusFilter]);
 
-  // Dietician toggle
   const handleDieticianToggle = async (doctor) => {
     const token = sessionStorage.getItem("superadmin_token");
 
@@ -562,7 +560,7 @@ const handleSaveDoctorSlots = async (payload) => {
     }
   };
 
-  // Update sequence
+
   const handleUpdateSequence = async () => {
     if (newSequence === "" || Number(newSequence) < 0) {
       toast.error("Please enter a valid sequence");
