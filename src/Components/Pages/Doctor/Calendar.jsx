@@ -41,6 +41,16 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December",
 ];
 
+const LEGEND = [
+  "available",
+  "booked",
+  "completed",
+  "confirmed",
+  "missed",
+  "rescheduled",
+  "expired",
+];
+
 const getApiErrorMessage = (result, fallback = "Something went wrong") => {
   if (!result) return fallback;
 
@@ -75,6 +85,14 @@ const parseApiResponse = async (response) => {
   } catch {
     return { message: text || "Invalid server response" };
   }
+};
+
+// API kabhi  data: [ ... ]  deta hai, kabhi  data: { availability: [ ... ] }
+const extractAvailabilityList = (result) => {
+  const data = result?.data;
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.availability)) return data.availability;
+  return [];
 };
 
 const getLocalDate = (date = new Date()) => {
@@ -130,6 +148,25 @@ const prettyDate = (date) =>
       })
     : "";
 
+const prettyLongDate = (date) =>
+  date
+    ? new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })
+    : "";
+
+const prettyDateTime = (iso) =>
+  iso
+    ? new Date(iso).toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
+
 const prettyTime = (time) => {
   if (!time) return "--:--";
   const [h, m] = time.split(":").map(Number);
@@ -145,7 +182,21 @@ const sortSlots = (slots = []) =>
     hhmm(a.start_time).localeCompare(hhmm(b.start_time))
   );
 
-// only "available" slots can be edited / deleted / toggled
+// slot booked hai ya nahi (patient attached)
+const isBookedSlot = (slot) => !!(slot?.is_booked && slot?.booked_by);
+
+// slot ki real state:
+// booked  -> booked_by.appointment_status (completed / confirmed / missed ...)
+// warna   -> expired (status expired ya past date) / available
+const getSlotState = (slot, isPastDate) => {
+  if (isBookedSlot(slot)) {
+    return slot.booked_by.appointment_status || "booked";
+  }
+  if (slot.status === "expired" || isPastDate) return "expired";
+  return slot.status || "available";
+};
+
+// drawer me: sirf "available" slot edit / delete ho sakta hai
 const isLockedSlot = (slot) => !!slot.status && slot.status !== "available";
 
 // =====================================
@@ -175,7 +226,7 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerDate, setDrawerDate] = useState("");
   const [drawerLoading, setDrawerLoading] = useState(false);
-  const [drawerSlots, setDrawerSlots] = useState([]); // existing slots of the date
+  const [drawerSlots, setDrawerSlots] = useState([]);
 
   // NEW SLOTS (inside drawer)
   const [addSlots, setAddSlots] = useState([]);
@@ -191,12 +242,12 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
   const [editManualFee, setEditManualFee] = useState("");
   const [editSaving, setEditSaving] = useState(false);
 
-  // TOGGLE
-  const [togglingId, setTogglingId] = useState(null);
-
   // DELETE
   const [deletingSlot, setDeletingSlot] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  // SLOT / APPOINTMENT DETAILS MODAL (har slot pe click)
+  const [detailSlot, setDetailSlot] = useState(null);
 
   // API URLS
   const API_URL = `${BASE_URL}/doctors/admin/availability/?doctor_id=${DoctorId}`;
@@ -328,7 +379,7 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
 
   // =====================================
   // GET ALL AVAILABILITY (calendar)
-  // silent = true -> no full-page loader, no view reset
+  // silent = true -> no full-page loader
   // =====================================
 
   const fetchAvailability = useCallback(
@@ -368,7 +419,7 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
           );
         }
 
-        setAvailabilityData(result?.data?.availability || []);
+        setAvailabilityData(extractAvailabilityList(result));
       } catch (error) {
         console.error("Availability Fetch Error:", error);
         toast.error(error.message || "Failed to fetch availability");
@@ -388,7 +439,7 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
 
   // =====================================
   // GET SLOTS BY DATE (drawer)
-  // NOTE: assumes  GET availability/?doctor_id=X&date=YYYY-MM-DD
+  // assumes  GET availability/?doctor_id=X&date=YYYY-MM-DD
   // =====================================
 
   const fetchSlotsByDate = useCallback(
@@ -422,18 +473,16 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
           throw new Error(getApiErrorMessage(result, "Failed to fetch slots"));
         }
 
-        const data = result?.data;
-
         const slots =
-          data?.availability?.find((item) => item.date === date)?.slots ??
-          data?.slots ??
+          extractAvailabilityList(result).find((item) => item.date === date)
+            ?.slots ??
+          result?.data?.slots ??
           [];
 
         setDrawerSlots(sortSlots(slots));
       } catch (error) {
         console.error("Slots By Date Error:", error);
         toast.error(error.message || "Failed to fetch slots");
-        // fallback to what the calendar already has
         setDrawerSlots(sortSlots(localSlots));
       } finally {
         setDrawerLoading(false);
@@ -445,8 +494,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
 
   // =====================================
   // OPEN / CLOSE DRAWER
-  // empty date  -> "Add Time Slots"
-  // date has slots -> "Edit Time Slots" (existing slots via get-by-date API)
   // =====================================
 
   const handleCellClick = (date) => {
@@ -484,6 +531,12 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
     setEditingId(null);
   };
 
+  // HAR slot pe click -> details modal (past / expired / available / booked sab)
+  const handleSlotClick = (e, date, slot) => {
+    e.stopPropagation();
+    setDetailSlot({ ...slot, date });
+  };
+
   const hasExisting = drawerSlots.length > 0;
 
   // =====================================
@@ -504,7 +557,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
   const removeAddSlot = (id) =>
     setAddSlots((prev) => prev.filter((s) => s.id !== id));
 
-  // repeat fields show only after the checkbox is ticked
   const handleRepeatToggle = (checked) => {
     setRepeatEnabled(checked);
 
@@ -625,7 +677,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
         return false;
       }
 
-      // past time on today's date
       if (day.date === todayStr) {
         for (const slot of day.slots) {
           const [h, m] = slot.start_time.split(":").map(Number);
@@ -641,7 +692,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
         }
       }
 
-      // overlap between new slots
       for (let i = 1; i < day.slots.length; i++) {
         if (
           toMinutes(day.slots[i].start_time) <
@@ -652,7 +702,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
         }
       }
 
-      // overlap with existing slots
       const existing =
         day.date === drawerDate
           ? drawerSlots
@@ -698,8 +747,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
       })),
     };
 
-    console.log("FINAL DOCTOR SLOT PAYLOAD:", payload);
-
     try {
       setAddSaving(true);
 
@@ -720,7 +767,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
       }
 
       const result = await parseApiResponse(response);
-      console.log("ADD SLOT API RESPONSE:", result);
 
       if (!response.ok || result.success === false) {
         throw new Error(
@@ -795,7 +841,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
 
     const endTime = addMinutes(editStart, slotDuration);
 
-    // clash with the other slots of this date
     const clash = drawerSlots.some(
       (ex) =>
         ex.id !== slot.id &&
@@ -840,7 +885,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
       }
 
       const result = await parseApiResponse(response);
-      console.log("UPDATE SLOT API RESPONSE:", result);
 
       if (!response.ok || result.success === false) {
         throw new Error(
@@ -860,62 +904,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
       toast.error(error.message || "Failed to update slot");
     } finally {
       setEditSaving(false);
-    }
-  };
-
-  // =====================================
-  // ACTIVE / INACTIVE TOGGLE
-  // NOTE: assumes PUT availability/?id=  with  { is_active: boolean }
-  // Change the body here if your backend uses another field.
-  // =====================================
-
-  const handleToggleSlot = async (slot) => {
-    if (!slot?.id || togglingId) return;
-
-    const token = getToken();
-    if (!token) return;
-
-    const nextValue = slot.is_active === false;
-
-    try {
-      setTogglingId(slot.id);
-
-      const response = await fetch(
-        `${SLOT_API_URL}?id=${encodeURIComponent(slot.id)}`,
-        {
-          method: "PUT",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-            "ngrok-skip-browser-warning": "true",
-          },
-          body: JSON.stringify({ is_active: nextValue }),
-        }
-      );
-
-      if (response.status === 401 || response.status === 403) {
-        authFail();
-        return;
-      }
-
-      const result = await parseApiResponse(response);
-
-      if (!response.ok || result.success === false) {
-        throw new Error(getApiErrorMessage(result, "Unable to update slot"));
-      }
-
-      setDrawerSlots((prev) =>
-        prev.map((s) => (s.id === slot.id ? { ...s, is_active: nextValue } : s))
-      );
-
-      toast.success(result.message || "Slot updated successfully");
-      fetchAvailability(true);
-    } catch (error) {
-      console.error("Toggle Slot Error:", error);
-      toast.error(error.message || "Failed to update slot");
-    } finally {
-      setTogglingId(null);
     }
   };
 
@@ -966,7 +954,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
       }
 
       const result = await parseApiResponse(response);
-      console.log("DELETE SLOT API RESPONSE:", result);
 
       if (!response.ok || result.success === false) {
         throw new Error(
@@ -1087,22 +1074,24 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
                   onClick={() => handleCellClick(date)}
                 >
                   <div className="cal-cell-top">
-  <div className={`cal-day ${isToday ? "today" : ""}`}>{day}</div>
+                    <div className={`cal-day ${isToday ? "today" : ""}`}>
+                      {day}
+                    </div>
 
-  {!isPast && (
-    <button
-      type="button"
-      className="cal-add-btn"
-      title="Add slot"
-      onClick={(e) => {
-        e.stopPropagation();
-        handleCellClick(date);
-      }}
-    >
-      <FaPlus />
-    </button>
-  )}
-</div>
+                    {!isPast && (
+                      <button
+                        type="button"
+                        className="cal-add-btn"
+                        title="Add slot"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCellClick(date);
+                        }}
+                      >
+                        <FaPlus />
+                      </button>
+                    )}
+                  </div>
 
                   {slots.length === 0 ? (
                     !isPast && (
@@ -1111,23 +1100,30 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
                   ) : (
                     <>
                       {visible.map((slot, index) => {
-                        const expired = isPast || slot.status === "expired";
+                        const state = getSlotState(slot, isPast);
+                        const booked = isBookedSlot(slot);
 
                         return (
                           <div
                             key={slot.id || `${date}-${index}`}
-                            className={`cal-chip ${
-                              expired ? "expired" : slot.status || "available"
-                            }`}
+                            className={`cal-chip ${state} clickable`}
+                            onClick={(e) => handleSlotClick(e, date, slot)}
+                            title="Click to view details"
                           >
                             <div className="cal-chip-time">
                               <FaVideo />
                               {hhmm(slot.start_time)} - {hhmm(slot.end_time)}
                             </div>
 
-                            {expired && (
-                              <div className="cal-chip-expired">
-                                <FaClock /> Expired
+                            <div className="cal-chip-state">
+                              {state === "completed" ? <FaCheck /> : <FaClock />}
+                              <span>{state}</span>
+                            </div>
+
+                            {booked && (
+                              <div className="cal-chip-patient">
+                                <FaUserCircle />
+                                <span>{slot.booked_by.patient_name}</span>
                               </div>
                             )}
                           </div>
@@ -1159,14 +1155,7 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
           </div>
 
           <div className="cal-legend">
-            {[
-              "available",
-              "booked",
-              "completed",
-              "confirmed",
-              "rescheduled",
-              "expired",
-            ].map((status) => (
+            {LEGEND.map((status) => (
               <div className="legend-item" key={status}>
                 <span className={`legend-dot ${status}`} />
                 {status.charAt(0).toUpperCase() + status.slice(1)}
@@ -1228,6 +1217,7 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
                     const isEditing = editingId === slot.id;
                     const active = slot.is_active !== false;
                     const fee = slot.amount ?? slot.consultation_fee;
+                    const lockedState = getSlotState(slot, false);
 
                     return (
                       <div
@@ -1238,15 +1228,13 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
                       >
                         <div className="ex-slot-head">
                           <div className="ex-slot-head-left">
-                          
-
                             <span className="ex-slot-name">
                               Slot {index + 1}
                             </span>
 
                             {locked && (
-                              <span className={`status ${slot.status}`}>
-                                {slot.status}
+                              <span className={`status ${lockedState}`}>
+                                {lockedState}
                               </span>
                             )}
                           </div>
@@ -1365,7 +1353,7 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
                               ) : null}
                             </div>
 
-                            {locked && slot.booked_by?.patient_name && (
+                            {isBookedSlot(slot) && (
                               <div className="slot-card-patient">
                                 <FaUserCircle className="patient-icon" />
                                 <span>{slot.booked_by.patient_name}</span>
@@ -1475,7 +1463,10 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
                     className="add-drawer-add-another"
                     onClick={addAnotherSlot}
                   >
-                    <FaPlus /> {hasExisting || addSlots.length ? "Add Another Slot" : "Add Slot"}
+                    <FaPlus />{" "}
+                    {hasExisting || addSlots.length
+                      ? "Add Another Slot"
+                      : "Add Slot"}
                   </button>
 
                   {/* ---------- REPEAT ---------- */}
@@ -1585,6 +1576,149 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
       )}
 
       {/* =====================================
+          SLOT / APPOINTMENT DETAILS MODAL
+      ===================================== */}
+
+      {detailSlot &&
+        (() => {
+          const b = detailSlot.booked_by;
+          const state = getSlotState(detailSlot, detailSlot.date < todayStr);
+          const canManage =
+            !b && state === "available" && detailSlot.date >= todayStr;
+
+          return (
+            <div
+              className="appt-overlay"
+              onMouseDown={(e) =>
+                e.target === e.currentTarget && setDetailSlot(null)
+              }
+            >
+              <div className="appt-modal">
+                <div className="appt-head">
+                  <div>
+                    <h2>{b ? "Appointment Details" : "Slot Details"}</h2>
+                    <p>
+                      {b
+                        ? "View and manage appointment information"
+                        : "This slot has no appointment"}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="add-drawer-close"
+                    onClick={() => setDetailSlot(null)}
+                  >
+                    <FaTimes />
+                  </button>
+                </div>
+
+                <div className="appt-summary">
+                  <div>
+                    <small>Date</small>
+                    <strong>{prettyLongDate(detailSlot.date)}</strong>
+                  </div>
+
+                  <div>
+                    <small>Time</small>
+                    <strong>
+                      {hhmm(detailSlot.start_time)} -{" "}
+                      {hhmm(detailSlot.end_time)}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <small>Consultation Type</small>
+                    <strong className="appt-cap">
+                      <FaVideo /> {detailSlot.consultation_type}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <small>Amount</small>
+                    <strong>₹{detailSlot.amount}</strong>
+                  </div>
+
+                  <div>
+                    <small>Status</small>
+                    <strong className="appt-cap">
+                      <span className={`appt-dot ${state}`} />
+                      {state}
+                    </strong>
+                  </div>
+                </div>
+
+                {b ? (
+                  <>
+                    <h3 className="appt-sub">
+                      <FaUserCircle /> Patient Information
+                    </h3>
+
+                    <div className="appt-patient">
+                      <div className="appt-patient-name">{b.patient_name}</div>
+                      <div className="appt-row">
+                        Phone: {b.phone_number || "-"}
+                      </div>
+                      <div className="appt-row">Email: {b.email || "-"}</div>
+                      <div className="appt-row">
+                        Concern: {b.concern || "-"}
+                      </div>
+                      <div className="appt-row">
+                        Appointment ID: {b.appointment_id}
+                      </div>
+                      <div className="appt-row">
+                        Status:{" "}
+                        <span className={`status ${state}`}>{state}</span>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="appt-empty">
+                    <FaInfoCircle /> No patient has booked this slot.
+                  </div>
+                )}
+
+                {detailSlot.status_history?.length > 0 && (
+                  <>
+                    <h3 className="appt-sub">
+                      <FaClock /> Timeline
+                    </h3>
+
+                    <ul className="appt-timeline">
+                      {detailSlot.status_history.map((h, i) => (
+                        <li key={i}>
+                          <strong>{h.event}</strong>
+                          <span>
+                            {h.done_by} • {prettyDateTime(h.at)}
+                          </span>
+                          {h.reason && <em>{h.reason}</em>}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+
+                {canManage && (
+                  <div className="appt-actions">
+                    <button
+                      type="button"
+                      className="add-drawer-save"
+                      onClick={() => {
+                        const d = detailSlot.date;
+                        setDetailSlot(null);
+                        handleCellClick(d);
+                      }}
+                    >
+                      <FaEdit /> Edit / Delete Slot
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+      {/* =====================================
           DELETE CONFIRMATION MODAL
       ===================================== */}
 
@@ -1618,7 +1752,6 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
           </div>
         </div>
       )}
-
     </div>
   );
 };

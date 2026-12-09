@@ -765,3 +765,43 @@
     justify-self: center;
   }
 }
+
+/* AUDIT LOG TABS */
+
+.audit-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.audit-tabs button {
+  padding: 12px 24px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.audit-tabs button:hover {
+  color: #0D614E;
+}
+
+.audit-tabs button.active {
+  color: #0D614E;
+  border-bottom-color: #0D614E;
+}
+
+.inventory-audit-content {
+  width: 100%;
+}
+
+.audit-filter-field input {
+  width: 100%;
+  box-sizing: border-box;
+}
