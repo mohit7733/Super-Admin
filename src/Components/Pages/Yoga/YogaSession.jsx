@@ -1292,9 +1292,24 @@ const YogaSession = () => {
 
       {showYogaVideoModal && (
 
-        <div className="prakriti-modal-overlay">
+        <div
+          className="prakriti-modal-overlay"
+          onClick={(e) => {
+            e.preventDefault();
 
-          <div className="prakriti-modal">
+            if (
+              e.target === e.currentTarget &&
+              !addSessionLoading
+            ) {
+              resetVideoModal();
+            }
+          }}
+        >
+
+          <div
+            className="prakriti-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
 
             <div className="prakriti-modal-header">
 

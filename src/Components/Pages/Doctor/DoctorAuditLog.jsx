@@ -265,7 +265,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
     }
   };
 
-  // RENDER DYNAMIC OBJECT VALUES
+ 
   const renderObject = (obj) => {
     if (obj === null || obj === undefined) {
       return <span className="audit-muted">N/A</span>;
@@ -351,8 +351,6 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
       </div>
     );
   };
-
-  // CLOSE DRAWER
   const closeDrawer = () => {
     setSelectedAuditLog(null);
   };
@@ -360,7 +358,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
   return (
     <div className="consultation-main-card">
 
-      {/* HEADER */}
+   
 
       <div className="doctor-audit-header">
         <div>

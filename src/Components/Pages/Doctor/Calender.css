@@ -5,19 +5,25 @@
   --primary-light: #eefaf6;
   --primary-soft: #dcf3ea;
 
-  /* Status */
+  /* Slot status colours */
   --available: #16a34a;
   --available-bg: #e9f9ef;
-  --booked: #dc2626;
-  --booked-bg: #fdecec;
-  --completed: #2563eb;
-  --completed-bg: #eaf1fe;
+  --booked: #2563eb;
+  --booked-bg: #eaf1fe;
+  --completed: #16a34a;
+  --completed-bg: #e3f9ea;
   --confirmed: #d97706;
   --confirmed-bg: #fef3e2;
+  --missed: #6b7280;
+  --missed-bg: #f1f2f4;
   --rescheduled: #7c3aed;
   --rescheduled-bg: #f3ecfe;
-  --expired: #6b7280;
+  --expired: #9ca3af;
   --expired-bg: #f1f2f4;
+
+  /* Danger (delete etc.) */
+  --danger: #dc2626;
+  --danger-bg: #fdecec;
 
   /* Neutrals */
   --surface: #ffffff;
@@ -195,6 +201,7 @@
   border-radius: 14px;
   background: var(--surface);
   cursor: pointer;
+  min-width: 0;
   transition: border-color 0.15s ease, box-shadow 0.15s ease,
     transform 0.15s ease;
 }
@@ -217,6 +224,11 @@
   pointer-events: none;
 }
 
+.cal-cell.today {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
 .cal-cell.past {
   background: #f4f7f6;
   cursor: default;
@@ -232,13 +244,22 @@
   color: var(--text-muted);
 }
 
+/* top row: date number + add button */
+
+.cal-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  margin-bottom: 8px;
+}
+
 .cal-day {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 26px;
   height: 26px;
-  margin-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
   color: var(--text);
@@ -252,6 +273,26 @@
   color: #fff;
 }
 
+.cal-add-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cal-add-btn:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
 .cal-empty-text {
   margin-top: 12px;
   text-align: center;
@@ -259,14 +300,29 @@
   color: var(--text-muted);
 }
 
-/* Slot chips inside a date card */
+/* ==============================
+   SLOT CHIPS (inside a date card)
+============================== */
 
 .cal-chip {
   margin-bottom: 6px;
   padding: 7px 9px;
   border-radius: 8px;
-  background: #e3efec;
-  color: var(--primary-dark);
+  background: var(--available-bg);
+  color: var(--available);
+  transition: filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* har chip clickable, past date me bhi */
+.cal-chip.clickable,
+.cal-cell.past .cal-chip {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.cal-chip.clickable:hover {
+  filter: brightness(0.96);
+  box-shadow: var(--shadow-sm);
 }
 
 .cal-chip-time {
@@ -282,42 +338,35 @@
   flex-shrink: 0;
 }
 
-.cal-chip.booked {
-  background: var(--booked-bg);
-  color: var(--booked);
-}
-
-.cal-chip.completed {
-  background: var(--completed-bg);
-  color: var(--completed);
-}
-
-.cal-chip.confirmed {
-  background: var(--confirmed-bg);
-  color: var(--confirmed);
-}
-
-.cal-chip.rescheduled {
-  background: var(--rescheduled-bg);
-  color: var(--rescheduled);
-}
-
-.cal-chip.expired {
-  background: var(--expired-bg);
-  color: var(--text-muted);
-}
-
-.cal-chip-expired {
+.cal-chip-state,
+.cal-chip-patient {
   display: flex;
   align-items: center;
   gap: 5px;
   margin-top: 3px;
   font-size: 11.5px;
+  text-transform: capitalize;
 }
 
-.cal-chip-expired svg {
+.cal-chip-state svg,
+.cal-chip-patient svg {
   font-size: 10px;
+  flex-shrink: 0;
 }
+
+.cal-chip-patient span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-chip.available   { background: var(--available-bg);   color: var(--available); }
+.cal-chip.booked      { background: var(--booked-bg);      color: var(--booked); }
+.cal-chip.completed   { background: var(--completed-bg);   color: var(--completed); }
+.cal-chip.confirmed   { background: var(--confirmed-bg);   color: var(--confirmed); }
+.cal-chip.missed      { background: var(--missed-bg);      color: var(--missed); }
+.cal-chip.rescheduled { background: var(--rescheduled-bg); color: var(--rescheduled); }
+.cal-chip.expired     { background: var(--expired-bg);     color: var(--expired); }
 
 .cal-more {
   display: block;
@@ -357,36 +406,44 @@
   color: var(--text-secondary);
 }
 
-.legend-dot {
+.legend-dot,
+.appt-dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
 }
 
-.legend-dot.available { background: var(--available); }
-.legend-dot.booked { background: var(--booked); }
-.legend-dot.completed { background: var(--completed); }
-.legend-dot.confirmed { background: var(--confirmed); }
-.legend-dot.rescheduled { background: var(--rescheduled); }
-.legend-dot.expired { background: var(--expired); }
+.legend-dot.available,   .appt-dot.available   { background: var(--available); }
+.legend-dot.booked,      .appt-dot.booked      { background: var(--booked); }
+.legend-dot.completed,   .appt-dot.completed   { background: var(--completed); }
+.legend-dot.confirmed,   .appt-dot.confirmed   { background: var(--confirmed); }
+.legend-dot.missed,      .appt-dot.missed      { background: var(--missed); }
+.legend-dot.rescheduled, .appt-dot.rescheduled { background: var(--rescheduled); }
+.legend-dot.expired,     .appt-dot.expired     { background: var(--expired); }
 
-/* Status pill (used in drawer) */
+/* Status pill (drawer + modal) */
 
 .status {
+  display: inline-block;
   padding: 4px 11px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
   text-transform: capitalize;
   white-space: nowrap;
+  background: var(--available-bg);
+  color: var(--available);
 }
 
-.status.booked { background: var(--booked-bg); color: var(--booked); }
-.status.available { background: var(--available-bg); color: var(--available); }
-.status.completed { background: var(--completed-bg); color: var(--completed); }
+.status.booked      { background: var(--booked-bg);      color: var(--booked); }
+.status.available   { background: var(--available-bg);   color: var(--available); }
+.status.completed   { background: var(--completed-bg);   color: var(--completed); }
 .status.rescheduled { background: var(--rescheduled-bg); color: var(--rescheduled); }
-.status.confirmed { background: var(--confirmed-bg); color: var(--confirmed); }
-.status.expired { background: var(--expired-bg); color: var(--expired); }
+.status.confirmed   { background: var(--confirmed-bg);   color: var(--confirmed); }
+.status.missed      { background: var(--missed-bg);      color: var(--missed); }
+.status.expired     { background: var(--expired-bg);     color: var(--expired); }
 
 /* ==============================
    LOADERS
@@ -430,9 +487,11 @@
   to { transform: rotate(360deg); }
 }
 
-/* ==============================
-   RIGHT DRAWER
-============================== */
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
 
 .add-drawer-overlay {
   position: fixed;
@@ -482,6 +541,7 @@
 .add-drawer-close {
   width: 34px;
   height: 34px;
+  flex-shrink: 0;
   border: none;
   border-radius: 8px;
   background: #f1f5f4;
@@ -493,8 +553,8 @@
 }
 
 .add-drawer-close:hover {
-  background: var(--booked-bg);
-  color: var(--booked);
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 .add-drawer-body {
@@ -558,10 +618,10 @@
 }
 
 .ex-edit { color: var(--primary); }
-.ex-delete { color: var(--booked); }
+.ex-delete { color: var(--danger); }
 
 .ex-edit:hover { background: var(--primary-light); }
-.ex-delete:hover { background: var(--booked-bg); }
+.ex-delete:hover { background: var(--danger-bg); }
 
 .ex-slot-time {
   display: flex;
@@ -643,56 +703,6 @@
 .patient-icon {
   font-size: 13px;
   color: var(--primary);
-}
-
-/* ---- toggle switch ---- */
-
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 44px;
-  height: 24px;
-  flex-shrink: 0;
-}
-
-.switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.switch-slider {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: #cfd8d5;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.switch-slider::before {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 0.2s ease;
-}
-
-.switch input:checked + .switch-slider {
-  background: var(--primary);
-}
-
-.switch input:checked + .switch-slider::before {
-  transform: translateX(20px);
-}
-
-.switch input:disabled + .switch-slider {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 /* ---- form pieces ---- */
@@ -785,7 +795,7 @@
 .add-drawer-slot-delete {
   border: none;
   background: transparent;
-  color: var(--booked);
+  color: var(--danger);
   cursor: pointer;
   font-size: 13px;
 }
@@ -856,11 +866,6 @@
   background: var(--bg);
   border: 1px solid var(--border);
   animation: popIn 0.15s ease;
-}
-
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.97); }
-  to { opacity: 1; transform: scale(1); }
 }
 
 .add-drawer-weekdays {
@@ -954,6 +959,173 @@
 }
 
 /* ==============================
+   SLOT / APPOINTMENT DETAILS MODAL
+============================== */
+
+.appt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.appt-modal {
+  width: 100%;
+  max-width: 780px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: var(--shadow-lg);
+  animation: popIn 0.2s ease;
+}
+
+.appt-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.appt-head h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.appt-head p {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.appt-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px 16px;
+  padding: 20px;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(135deg, #0d614e, #094a3b);
+}
+
+.appt-summary small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.appt-summary strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.appt-cap {
+  text-transform: capitalize;
+}
+
+.appt-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 22px 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.appt-patient {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.appt-patient-name {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.appt-row {
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+
+.appt-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+
+.appt-timeline {
+  list-style: none;
+  margin-left: 6px;
+  border-left: 2px solid var(--primary-soft);
+}
+
+.appt-timeline li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 14px 16px;
+  font-size: 13px;
+}
+
+.appt-timeline li::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.appt-timeline span {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.appt-timeline em {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.appt-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.appt-actions .add-drawer-save {
+  flex: 0 0 auto;
+  padding: 0 22px;
+}
+
+/* ==============================
    DELETE CONFIRMATION MODAL
    (z-index above the drawer)
 ============================== */
@@ -961,7 +1133,7 @@
 .calendar-delete-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000000;
+  z-index: 1000001;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1026,6 +1198,7 @@
   .cal-weekdays { gap: 6px; }
   .cal-cell { min-height: 110px; padding: 8px; }
   .cal-chip-time { font-size: 10.5px; }
+  .appt-summary { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 768px) {
@@ -1042,56 +1215,5 @@
   .add-drawer-footer { padding-left: 16px; padding-right: 16px; }
   .calendar-delete-modal { padding: 24px 18px; }
   .calendar-delete-modal h2 { font-size: 18px; }
-}.cal-cell-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 34px;          /* fixed, taaki today ka circle layout na hilaye */
-  margin-bottom: 8px;
-}
-
-.cal-day {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 26px;
-  height: 26px;
-  margin-bottom: 0;      /* pehle 8px tha, ab row handle karti hai */
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.cal-day.today {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: #fff;
-}
-
-.cal-add-btn {
-  width: 24px;
-  height: 24px;
-  border: none;
-  border-radius: 50%;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 10px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.cal-add-btn:hover {
-  background: var(--primary);
-  color: #fff;
-}
-
-/* optional: aaj ka cell halka highlight */
-.cal-cell.today {
-  border-color: var(--primary);
-  background: var(--primary-light);
+  .appt-modal { padding: 18px; }
 }

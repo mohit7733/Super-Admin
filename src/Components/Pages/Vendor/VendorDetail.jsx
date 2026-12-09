@@ -6,7 +6,7 @@ import { FaArrowLeft } from "react-icons/fa";
 import VendorProducts from "./VendorProducts";
 import VendorOrder from './VendorOrder';
 import VendorAuditlogs from './VendorAuditlogs';
-
+import Auditlogs from "./Auditlogs";
 
 import BASE_URL from "../../../Base";
         import { FaStore, FaEnvelope, FaPhone, FaCalendarAlt, FaCheckCircle, FaTimesCircle, FaHourglassHalf, FaUser, FaVenusMars, FaMapMarkerAlt, FaBox, FaShoppingCart, FaDollarSign, FaWallet, FaPercent, FaBan, FaEye, FaDownload, FaCheck, FaRedoAlt, FaBuilding, FaIdCard, FaCogs, FaSearch } from 'react-icons/fa';
@@ -692,10 +692,10 @@ const handleVendorReasonSubmit = async () => {
   <VendorOrder vendorId={vendorId} />
 )}
 {activeTab === "Audit Log" && (
-  <VendorAuditlogs
-    vendorId={vendorId}
-    BASE_URL={BASE_URL}
-  />
+  <Auditlogs
+  vendorId={vendorId}
+  BASE_URL={BASE_URL}
+/>
 )}
 
 

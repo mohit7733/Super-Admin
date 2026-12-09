@@ -304,46 +304,6 @@ export const SidebarData = () => [
     ],
   },
 
-{
-  title: "Management",
-  icon: <FaBriefcaseMedical size={18} />,
-  path: "#",
-  permission: "view_mangement",
-  children: [
-    {
-      title: "Consultation History",
-      path: "/Mangement/History",
-      permission: "view_cancellation_request",
-     icon: <FaSyncAlt size={12} />,
-    },
-    {
-      title: "Cancellation Request",
-      path: "/Magement/Appointment",
-      permission: "view_cancellation_request",
-      icon: <FaCalendarCheck size={12} />,
-    },
-    {
-    title: "Reschedule Request",
-      path: "/Management/Reschedule",
-      permission: "view_reschudle_request",
-     icon: <FaSyncAlt size={12} />,
-    },
-      {
-      title: "Consultation Refund Requests",
-      path: "/Order/ConsultationRefundRequests",
-      permission: "view_consultation_refund",
-      icon: <FaMoneyBillWave size={18} />
-    },
-    
-    {
-  title: "Medicine Approval",
-  path: "/Magement/MedicineApproval",
-  permission: "view_medicine_approval",
-  icon: <FaCapsules size={18} />,
-},
-
-  ],
-},
 
 
 {
@@ -539,6 +499,46 @@ icon: <AdminPanelSettingsIcon sx={{ fontSize: 20 }} />,
       icon: <FaShoppingBag size={18} />
     }
   ]
+},
+{
+  title: " Consultation Management",
+  icon: <FaBriefcaseMedical size={18} />,
+  path: "#",
+  permission: "view_mangement",
+  children: [
+    {
+      title: "Consultation History",
+      path: "/Mangement/History",
+      permission: "view_cancellation_request",
+     icon: <FaSyncAlt size={12} />,
+    },
+    {
+      title: "Cancellation Request",
+      path: "/Magement/Appointment",
+      permission: "view_cancellation_request",
+      icon: <FaCalendarCheck size={12} />,
+    },
+    {
+    title: "Reschedule Request",
+      path: "/Management/Reschedule",
+      permission: "view_reschudle_request",
+     icon: <FaSyncAlt size={12} />,
+    },
+      {
+      title: "Consultation Refund Requests",
+      path: "/Order/ConsultationRefundRequests",
+      permission: "view_consultation_refund",
+      icon: <FaMoneyBillWave size={18} />
+    },
+    
+    {
+  title: "Medicine Approval",
+  path: "/Magement/MedicineApproval",
+  permission: "view_medicine_approval",
+  icon: <FaCapsules size={18} />,
+},
+
+  ],
 },
 
   

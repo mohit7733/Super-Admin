@@ -13,6 +13,14 @@ import { useLocation } from "react-router-dom";
 import DoctorDietplans from "./DoctorDietplans";
 import DoctorAuditLog from "./DoctorAuditLog";
 
+import {
+ 
+ 
+  FaFilter,
+  FaChevronLeft,
+  FaChevronRight,
+ 
+} from "react-icons/fa";
 
 import {
   FaWallet,
@@ -32,7 +40,7 @@ import {
   FaVideo,
   FaQrcode,
   FaRegCreditCard,
-
+FaCalendarAlt,
   
   
 } from "react-icons/fa";
@@ -175,6 +183,10 @@ const emptyBankForm = {
   payment_terms: "weekly",
   is_verified: false,
 };
+const [slotSearch, setSlotSearch] = useState("");
+const [slotStatusFilter, setSlotStatusFilter] = useState("All");
+const [slotPage, setSlotPage] = useState(1);
+const [slotPageSize, setSlotPageSize] = useState(10);
 
 const [bankModal, setBankModal] = useState(false);
 const [editingBank, setEditingBank] = useState(null);
@@ -185,7 +197,7 @@ const [openMenuId, setOpenMenuId] = useState(null);
 const [deleteBank, setDeleteBank] = useState(null);
 const [bankActionId, setBankActionId] = useState(null);
 
-
+const [slotDateFilter, setSlotDateFilter] = useState("");
 
 const doctortransactionList = Array.isArray(TransactionData)
   ? TransactionData
@@ -262,6 +274,63 @@ const [availabilityData, setAvailabilityData] = useState([]);
 });
 const [dieticianLoading, setDieticianLoading] = useState(false);
 const [showDieticianModal, setShowDieticianModal] = useState(false);
+
+// Flatten all slots
+const allSlots = (availabilityData || []).flatMap((day) =>
+  (day.slots || []).map((slot) => ({
+    ...slot,
+    date: slot.date || day.date,
+  }))
+);
+
+// Search, date and status filter
+const filteredSlots = allSlots.filter((slot) => {
+  const search = slotSearch.toLowerCase().trim();
+
+  const matchesSearch =
+    !search ||
+    [
+      slot.id,
+      slot.booked_by?.patient_name,
+      slot.start_time,
+      slot.end_time,
+      slot.consultation_type,
+      slot.status,
+      slot.amount,
+    ].some((value) =>
+      String(value ?? "").toLowerCase().includes(search)
+    );
+
+  const matchesDate =
+    !slotDateFilter || slot.date === slotDateFilter;
+
+  const matchesStatus =
+    slotStatusFilter === "All" ||
+    String(slot.status || "").toLowerCase() ===
+      slotStatusFilter.toLowerCase();
+
+  return matchesSearch && matchesStatus && matchesDate;
+}); // IMPORTANT: This closing was missing!
+
+// Pagination
+const totalSlotPages = Math.ceil(
+  filteredSlots.length / slotPageSize
+);
+
+const paginatedSlots = filteredSlots.slice(
+  (slotPage - 1) * slotPageSize,
+  slotPage * slotPageSize
+);
+
+const slotStartIndex =
+  filteredSlots.length === 0
+    ? 0
+    : (slotPage - 1) * slotPageSize + 1;
+
+const slotEndIndex = Math.min(
+  slotPage * slotPageSize,
+  filteredSlots.length
+);
 
 
 const getStatusStyle = (status) => {
@@ -1653,7 +1722,7 @@ const getAvailability = async () => {
 
 
          <div className="vendors-stats stats2-grid">
-  {/* Total Appointment */}
+
   <div className="stat2-card">
     <div
       className="stat2-icon"
@@ -1913,7 +1982,7 @@ const getAvailability = async () => {
         </span>
       )}
 
-      {/* MIDDLE PAGES */}
+ 
       {Array.from(
         { length: totalPages },
         (_, index) => index + 1
@@ -1942,7 +2011,7 @@ const getAvailability = async () => {
           </button>
         ))}
 
-      {/* RIGHT DOTS */}
+ 
       {currentPage < totalPages - 2 && (
         <span className="order-pagination-dots">
           ...
@@ -2915,10 +2984,12 @@ const getAvailability = async () => {
 )}
 
 
+
 {
   activeTab === "Slot" && (
-    <div className="ltation-main-cardconsu">
+    <div className="consultation-main-card">
 
+      {/* HEADER */}
       <div className="consultation-header">
         <div className="consultation-title-wrap">
           <div className="consultation-line"></div>
@@ -2932,17 +3003,21 @@ const getAvailability = async () => {
         </div>
       </div>
 
+      {/* STATS */}
       <div className="vendors-stats stats2-grid">
+
         <div className="stat2-card">
           <div
             className="stat2-icon"
             style={{ background: "#0D614E20", color: "#0D614E" }}
           >
-            <FaClock size={24} />
+            <FaClock size={12} />
           </div>
           <div className="stat2-info">
             <h3>Pending</h3>
-            <div className="stat2-value">0</div>
+            <div className="stat2-value">
+              {allSlots.filter(s => s.status?.toLowerCase() === "pending").length}
+            </div>
           </div>
         </div>
 
@@ -2951,11 +3026,13 @@ const getAvailability = async () => {
             className="stat2-icon"
             style={{ background: "#0D614E20", color: "#0D614E" }}
           >
-            <FaCheckCircle size={24} />
+            <FaCheckCircle size={12} />
           </div>
           <div className="stat2-info">
             <h3>Booked</h3>
-            <div className="stat2-value">0</div>
+            <div className="stat2-value">
+              {allSlots.filter(s => s.status?.toLowerCase() === "booked").length}
+            </div>
           </div>
         </div>
 
@@ -2964,11 +3041,13 @@ const getAvailability = async () => {
             className="stat2-icon"
             style={{ background: "#0D614E20", color: "#0D614E" }}
           >
-            <FaTimesCircle size={24} />
+            <FaTimesCircle size={12} />
           </div>
           <div className="stat2-info">
             <h3>Expired</h3>
-            <div className="stat2-value">0</div>
+            <div className="stat2-value">
+              {allSlots.filter(s => s.status?.toLowerCase() === "expired").length}
+            </div>
           </div>
         </div>
 
@@ -2977,97 +3056,290 @@ const getAvailability = async () => {
             className="stat2-icon"
             style={{ background: "#0D614E20", color: "#0D614E" }}
           >
-            <FaUndoAlt size={24} />
+            <FaUndoAlt size={12} />
           </div>
           <div className="stat2-info">
             <h3>Rescheduled</h3>
-            <div className="stat2-value">0</div>
+            <div className="stat2-value">
+              {allSlots.filter(s => s.status?.toLowerCase() === "rescheduled").length}
+            </div>
           </div>
         </div>
-      </div>
 
-   
-        <div className="table-wrapper1">
-  <table className="data-table">
-    <thead>
-      <tr>
-        <th>Slot ID</th>
-        <th>Patient</th>
-        <th>Date</th>
-        <th>Time</th>
-        <th>Consultation</th>
-        <th>Amount</th>
-        <th>Status</th>
-      </tr>
-    </thead>
-
-    <tbody>
-      {availabilityLoading ? (
-        Array(5)
-          .fill(0)
-          .map((_, i) => (
-            <tr key={i}>
-              <td colSpan="7">
-                <div className="skeleton-row"></div>
-              </td>
-            </tr>
-          ))
-      ) : availabilityError ? (
-        <tr>
-          <td
-            colSpan="7"
-            style={{ color: "red", textAlign: "center" }}
+        <div className="stat2-card">
+          <div
+            className="stat2-icon"
+            style={{ background: "#FEE2E2", color: "#DC2626" }}
           >
-            {availabilityError}
-          </td>
-        </tr>
-      ) : availabilityData?.length > 0 ? (
-        availabilityData.flatMap((day) =>
-          day.slots.map((slot) => (
-            <tr key={slot.id}>
-              <td>{slot.id.slice(0, 8)}</td>
+            <FaClock size={12} />
+          </div>
+          <div className="stat2-info">
+            <h3>Missed</h3>
+            <div className="stat2-value">
+              {allSlots.filter(s => s.status?.toLowerCase() === "missed").length}
+            </div>
+          </div>
+        </div>
 
-              <td>
-                {slot.booked_by?.patient_name || "-"}
-              </td>
+      </div>
+      {/* TABLE SECTION */}
+      <div className="slot-table-section">
 
-              <td>{slot.date}</td>
+       
+<div className="slot-toolbar">
 
-              <td>
-                {slot.start_time} - {slot.end_time}
-              </td>
+  {/* LEFT: SEARCH */}
+  <div className="slot-search-box">
+    <FaSearch />
 
-              <td style={{ textTransform: "capitalize" }}>
-                {slot.consultation_type}
-              </td>
+    <input
+      type="text"
+      placeholder="Search patient, slot ID..."
+      value={slotSearch}
+      onChange={(e) => {
+        setSlotSearch(e.target.value);
+        setSlotPage(1);
+      }}
+    />
 
-              <td>₹{slot.amount}</td>
+    {slotSearch && (
+      <button
+        type="button"
+        className="slot-search-clear"
+        title="Clear search"
+        onClick={() => {
+          setSlotSearch("");
+          setSlotPage(1);
+        }}
+      >
+        <FaTimes />
+      </button>
+    )}
+  </div>
 
-              <td>
-                <span
-                  className="status-badge"
-                  style={getStatusStyle(slot.status)}
-                >
-                  {slot.status}
-                </span>
-              </td>
-            </tr>
-          ))
-        )
-      ) : (
-        <tr>
-          <td colSpan="7" style={{ textAlign: "center" }}>
-            No Slots Found
-          </td>
-        </tr>
-      )}
-    </tbody>
-  </table>
+  {/* RIGHT: FILTERS */}
+  <div className="slot-toolbar-right">
+
+    {/* STATUS FILTER */}
+    <div className="slot-filter-box">
+      <FaFilter />
+
+      <select
+        value={slotStatusFilter}
+        onChange={(e) => {
+          setSlotStatusFilter(e.target.value);
+          setSlotPage(1);
+        }}
+      >
+        <option value="All">All Status</option>
+        <option value="available">Available</option>
+        <option value="reserved">Reserved</option>
+        <option value="booked">Booked</option>
+        <option value="rescheduled">Rescheduled</option>
+        <option value="cancelled">Cancelled</option>
+        <option value="expired">Expired</option>
+      </select>
+    </div>
+
+    {/* DATE FILTER */}
+    <div className="slot-date-filter">
+      <input
+        type="date"
+        value={slotDateFilter}
+        onChange={(e) => {
+          setSlotDateFilter(e.target.value);
+          setSlotPage(1);
+        }}
+        title="Filter by date"
+      />
+    </div>
+
+    {/* CLEAR FILTERS */}
+    <button
+      type="button"
+      className="slot-clear-filter-btn"
+      disabled={
+        !slotSearch &&
+        slotStatusFilter === "All" &&
+        !slotDateFilter
+      }
+      onClick={() => {
+        setSlotSearch("");
+        setSlotStatusFilter("All");
+        setSlotDateFilter("");
+        setSlotPage(1);
+      }}
+    >
+      <FaTimes />
+      Clear Filters
+    </button>
+
+  </div>
+
 </div>
+
+
+        {/* TABLE */}
+        <div className="table-wrapper1">
+          <table className="data-table">
+
+            <thead>
+              <tr>
+                <th>Slot ID</th>
+                <th>Patient</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Consultation</th>
+                <th>Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              {availabilityLoading ? (
+
+                Array(5).fill(0).map((_, i) => (
+                  <tr key={i}>
+                    <td colSpan="7">
+                      <div className="skeleton-row"></div>
+                    </td>
+                  </tr>
+                ))
+
+              ) : availabilityError ? (
+
+                <tr>
+                  <td
+                    colSpan="7"
+                    style={{
+                      color: "red",
+                      textAlign: "center",
+                      padding: "25px"
+                    }}
+                  >
+                    {availabilityError}
+                  </td>
+                </tr>
+
+              ) : paginatedSlots.length > 0 ? (
+
+                paginatedSlots.map((slot) => (
+                  <tr key={slot.id}>
+
+                    <td>
+                      {slot.id?.slice(0, 8) || "-"}
+                    </td>
+
+                    <td>
+                      {slot.booked_by?.patient_name || "-"}
+                    </td>
+
+                    <td>
+                      {slot.date || "-"}
+                    </td>
+
+                    <td>
+                      {slot.start_time} - {slot.end_time}
+                    </td>
+
+                    <td style={{ textTransform: "capitalize" }}>
+                      {slot.consultation_type || "-"}
+                    </td>
+
+                    <td>
+                      ₹{slot.amount ?? 0}
+                    </td>
+
+                    <td>
+                      <span
+                        className="status-badge"
+                        style={getStatusStyle(slot.status)}
+                      >
+                        {slot.status || "-"}
+                      </span>
+                    </td>
+
+                  </tr>
+                ))
+
+              ) : (
+
+                <tr>
+                  <td colSpan="7" className="slot-empty">
+                    <FaSearch />
+                    <p>No Slots Found</p>
+                    <span>
+                      Try changing your search or status filter.
+                    </span>
+                  </td>
+                </tr>
+
+              )}
+
+            </tbody>
+          </table>
+        </div>
+
+        {/* PAGINATION */}
+        {!availabilityLoading && !availabilityError && (
+          <div className="slot-pagination">
+
+            <div className="slot-pagination-left">
+
+              <span>Rows per page</span>
+
+              <select
+                value={slotPageSize}
+                onChange={(e) => {
+                  setSlotPageSize(Number(e.target.value));
+                  setSlotPage(1);
+                }}
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+
+              <span className="slot-record-count">
+                Showing {slotStartIndex}-{slotEndIndex} of {filteredSlots.length}
+              </span>
+
+            </div>
+
+            <div className="slot-pagination-right">
+
+              <button
+                disabled={slotPage === 1}
+                onClick={() => setSlotPage(prev => prev - 1)}
+              >
+                <FaChevronLeft />
+              </button>
+
+              <span>
+                Page <strong>{slotPage}</strong> of{" "}
+                <strong>{Math.max(totalSlotPages, 1)}</strong>
+              </span>
+
+              <button
+                disabled={slotPage >= totalSlotPages || totalSlotPages === 0}
+                onClick={() => setSlotPage(prev => prev + 1)}
+              >
+                <FaChevronRight />
+              </button>
+
+            </div>
+
+          </div>
+        )}
+
       </div>
 
+    </div>
   )
 }
+
      {
   activeTab === "Availability" && (
     <Calendar setActiveTab={setActiveTab} />
