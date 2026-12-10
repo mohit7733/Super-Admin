@@ -336,7 +336,7 @@ const YogaSession = () => {
     }
   };
 
-  // ================= GET DISEASE LIST =================
+
 
   const getdiseaselist = async () => {
     const token = sessionStorage.getItem("superadmin_token");
@@ -494,7 +494,7 @@ const YogaSession = () => {
     setShowYogaVideoModal(true);
   };
 
-  // ================= ADD / UPDATE YOGA SESSION =================
+
 
   const handleAddYogaSession = async (e) => {
     e.preventDefault();

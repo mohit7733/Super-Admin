@@ -31,9 +31,7 @@ import BASE_URL from "../../../Base";
             const [activeTab, setActiveTab] = useState('basic');
             const navigate = useNavigate();
             const[Loading,setLoading]=useState(false);
-const { vendorId } = useParams();
-        
-//       
+const { vendorId } = useParams();     
 const [vendorData, setVendorData] = useState({});
 const [vendorLoadingAction, setVendorLoadingAction] = useState(false);
 const [vendorActionType, setVendorActionType] = useState(null);
@@ -377,7 +375,7 @@ const handleVendorReasonSubmit = async () => {
     </div>
 
     <div className="info-row-vendor">
-      <span className="label">Phone</span>
+      <span className="label"> Contact person</span>
       <span className="value">
         {vendorData?.contact_person_phone_number || "-"}
       </span>

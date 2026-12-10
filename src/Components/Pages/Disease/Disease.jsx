@@ -337,7 +337,7 @@ const validateDiseaseForm = () => {
 
     try {
       const response = await fetch(
-        `${BASE_URL}/user/admin/service-category/`,
+        `${BASE_URL}/logs/admin/options/`,
         {
           method: "GET",
           headers: {

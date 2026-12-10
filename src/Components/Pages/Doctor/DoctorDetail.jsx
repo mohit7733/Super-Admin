@@ -2863,9 +2863,9 @@ const getAvailability = async () => {
         <FaBuilding size={50} className="empty-icon" />
         <h3>No Bank Details Available</h3>
         <p>This doctor has not added any bank account information yet.</p>
-        <button className="bk-add-btn" onClick={openAddBank}>
+        {/* <button className="bk-add-btn" onClick={openAddBank}>
           <FiPlus size={16} /> Add Bank Account
-        </button>
+        </button> */}
       </div>
     )}
 
@@ -3141,7 +3141,7 @@ const getAvailability = async () => {
       </select>
     </div>
 
-    {/* DATE FILTER */}
+    
     <div className="slot-date-filter">
       <input
         type="date"

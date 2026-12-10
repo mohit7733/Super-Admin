@@ -6,63 +6,45 @@ import {
   FaEye,
   FaChevronLeft,
   FaChevronRight,
-  FaFileAlt,
+  FaCalendarAlt,
   FaUser,
+  FaFileAlt,
   FaFilter,
+  FaBox,
+  FaStore,
 } from "react-icons/fa";
 import { toast } from "react-toastify";
 import "../Doctor/DoctorAuditLog.css";
 
 const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
-  const [auditLogs, setAuditLogs] = useState([]);
+  const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [selectedAuditLog, setSelectedAuditLog] = useState(null);
+  const [selectedLog, setSelectedLog] = useState(null);
 
-  // FILTER STATES
   const [search, setSearch] = useState("");
-  const [action, setAction] = useState("");
-  const [actorRole, setActorRole] = useState("");
-  const [syncStatus, setSyncStatus] = useState("");
-  const [inventoryId, setInventoryId] = useState("");
-  const [variantId, setVariantId] = useState("");
-  const [actorId, setActorId] = useState("");
-  const [createdFrom, setCreatedFrom] = useState("");
-  const [createdTo, setCreatedTo] = useState("");
 
-  // PAGINATION
+  const [filters, setFilters] = useState({
+    action: "",
+    actor_role: "",
+    sync_status: "",
+    created_from: "",
+    created_to: "",
+  });
+
   const [page, setPage] = useState(1);
   const pageSize = 10;
-  const [totalRecords, setTotalRecords] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const totalPages = Math.ceil(totalRecords / pageSize);
-
-  const actionOptions = [
-    "created",
-    "updated",
-    "deleted",
-    "approved",
-    "rejected",
-    "synced",
-    "sync_failed",
-  ];
-
-  const actorRoleOptions = [
-    "admin",
-    "vendor",
-    "system",
-  ];
-
-  const syncStatusOptions = [
-    "success",
-    "pending",
-    "failed",
-  ];
+  const actions = ["set"];
+  const actorRoles = ["system", "vendor"];
+  const syncStatuses = ["success"];
 
   // FETCH INVENTORY AUDIT LOGS
   const fetchAuditLogs = useCallback(async () => {
-    if (!vendorId) {
-      setAuditLogs([]);
-      setTotalRecords(0);
+    if (!vendorId || !BASE_URL) {
+      setLogs([]);
+      setTotalCount(0);
       return;
     }
 
@@ -72,14 +54,13 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
       const token = sessionStorage.getItem("superadmin_token");
 
       if (!token) {
-        toast.error("Session expired. Please login again.");
+        toast.error("Session expired. Please login again");
         window.location.href = "/login";
         return;
       }
 
       const params = new URLSearchParams();
 
-      // REQUIRED VENDOR ID
       params.append("vendor_id", vendorId);
       params.append("page", page);
       params.append("page_size", pageSize);
@@ -88,37 +69,9 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
         params.append("search", search.trim());
       }
 
-      if (action) {
-        params.append("action", action);
-      }
-
-      if (actorRole) {
-        params.append("actor_role", actorRole);
-      }
-
-      if (syncStatus) {
-        params.append("sync_status", syncStatus);
-      }
-
-      if (inventoryId.trim()) {
-        params.append("inventory_id", inventoryId.trim());
-      }
-
-      if (variantId.trim()) {
-        params.append("variant_id", variantId.trim());
-      }
-
-      if (actorId.trim()) {
-        params.append("actor_id", actorId.trim());
-      }
-
-      if (createdFrom) {
-        params.append("created_from", createdFrom);
-      }
-
-      if (createdTo) {
-        params.append("created_to", createdTo);
-      }
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value) params.append(key, value);
+      });
 
       const response = await fetch(
         `${BASE_URL}/logs/admin/inventory/?${params.toString()}`,
@@ -134,7 +87,7 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
 
       if (response.status === 401 || response.status === 403) {
         sessionStorage.removeItem("superadmin_token");
-        toast.error("Session expired. Please login again.");
+        toast.error("Session expired. Please login again");
         window.location.href = "/login";
         return;
       }
@@ -142,75 +95,86 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
       const result = await response.json();
 
       if (response.ok && result.success) {
-        setAuditLogs(result.data?.results || []);
-        setTotalRecords(result.data?.count || 0);
+        const data = result.data || {};
+        const records = data.results || [];
+
+        setLogs(records);
+        setTotalCount(data.count || 0);
+        setTotalPages(
+          Math.max(1, Math.ceil((data.count || 0) / pageSize))
+        );
       } else {
-        setAuditLogs([]);
-        setTotalRecords(0);
+        setLogs([]);
+        setTotalCount(0);
+        setTotalPages(1);
         toast.error(result.message || "Failed to fetch inventory audit logs");
       }
     } catch (error) {
-      console.error("Inventory Audit Log Error:", error);
+      console.error("Inventory audit log error:", error);
       toast.error("Something went wrong while fetching inventory audit logs");
+      setLogs([]);
+      setTotalCount(0);
+      setTotalPages(1);
     } finally {
       setLoading(false);
     }
-  }, [
-    vendorId,
-    BASE_URL,
-    page,
-    search,
-    action,
-    actorRole,
-    syncStatus,
-    inventoryId,
-    variantId,
-    actorId,
-    createdFrom,
-    createdTo,
-  ]);
+  }, [vendorId, BASE_URL, page, search, filters]);
 
   useEffect(() => {
     fetchAuditLogs();
   }, [fetchAuditLogs]);
 
-  // RESET FILTERS
-  const resetFilters = () => {
-    setSearch("");
-    setAction("");
-    setActorRole("");
-    setSyncStatus("");
-    setInventoryId("");
-    setVariantId("");
-    setActorId("");
-    setCreatedFrom("");
-    setCreatedTo("");
+  // FILTER CHANGE
+  const handleFilterChange = (key, value) => {
+    setFilters((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
     setPage(1);
   };
 
-  // FORMAT DATE
+  // RESET FILTERS
+  const clearFilters = () => {
+    setSearch("");
+    setFilters({
+      action: "",
+      actor_role: "",
+      sync_status: "",
+      created_from: "",
+      created_to: "",
+    });
+    setPage(1);
+  };
+
+  // DATE FORMAT
   const formatDate = (date) => {
     if (!date) return "-";
 
-    return new Date(date).toLocaleDateString("en-IN", {
+    const value = new Date(date);
+    if (Number.isNaN(value.getTime())) return "-";
+
+    return value.toLocaleDateString("en-IN", {
       day: "2-digit",
       month: "short",
       year: "numeric",
     });
   };
 
-  // FORMAT TIME
+  // TIME FORMAT
   const formatTime = (date) => {
     if (!date) return "-";
 
-    return new Date(date).toLocaleTimeString("en-IN", {
+    const value = new Date(date);
+    if (Number.isNaN(value.getTime())) return "-";
+
+    return value.toLocaleTimeString("en-IN", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: true,
     });
   };
 
-  // FORMAT LABEL
+  // LABEL FORMAT
   const formatLabel = (value) => {
     if (!value) return "-";
 
@@ -219,21 +183,20 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
       .replace(/\b\w/g, (char) => char.toUpperCase());
   };
 
-  // ACTION CLASS
+  // ACTION BADGE
   const getActionClass = (value) => {
     switch (value) {
       case "created":
       case "approved":
-      case "completed":
-      case "synced":
+      case "success":
         return "audit-success";
 
       case "updated":
+      case "set":
         return "audit-info";
 
       case "deleted":
       case "rejected":
-      case "sync_failed":
         return "audit-danger";
 
       default:
@@ -241,7 +204,7 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
     }
   };
 
-  // ACTOR CLASS
+  // ACTOR BADGE
   const getActorClass = (role) => {
     switch (role) {
       case "admin":
@@ -255,97 +218,60 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
     }
   };
 
-  // DYNAMIC OBJECT RENDER
-  const renderObject = (obj) => {
-    if (obj === null || obj === undefined) {
-      return <span className="audit-muted">N/A</span>;
+  // FORMAT VALUE
+  const formatValue = (value) => {
+    if (value === null || value === undefined || value === "") {
+      return "N/A";
     }
 
-    if (typeof obj !== "object") {
-      return String(obj);
+    if (typeof value === "object") {
+      return JSON.stringify(value);
     }
 
-    if (Array.isArray(obj)) {
-      if (!obj.length) return "No data";
-
-      return (
-        <div className="audit-nested-list">
-          {obj.map((item, index) => (
-            <div key={index} className="audit-nested-item">
-              {typeof item === "object"
-                ? renderObject(item)
-                : String(item)}
-            </div>
-          ))}
-        </div>
-      );
-    }
-
-    const entries = Object.entries(obj);
-
-    if (!entries.length) return "No data";
-
-    return (
-      <div className="audit-change-list">
-        {entries.map(([key, value]) => {
-          const isFromTo =
-            value &&
-            typeof value === "object" &&
-            !Array.isArray(value) &&
-            ("from" in value || "to" in value);
-
-          return (
-            <div className="audit-change-item" key={key}>
-              <div className="audit-change-label">
-                {formatLabel(key)}
-              </div>
-
-              {isFromTo ? (
-                <div className="audit-from-to">
-                  <div className="audit-old-value">
-                    <span>Previous</span>
-                    <strong>
-                      {value.from == null
-                        ? "N/A"
-                        : typeof value.from === "object"
-                        ? JSON.stringify(value.from)
-                        : String(value.from)}
-                    </strong>
-                  </div>
-
-                  <FaChevronRight className="audit-change-arrow" />
-
-                  <div className="audit-new-value">
-                    <span>Updated</span>
-                    <strong>
-                      {value.to == null
-                        ? "N/A"
-                        : typeof value.to === "object"
-                        ? JSON.stringify(value.to)
-                        : String(value.to)}
-                    </strong>
-                  </div>
-                </div>
-              ) : (
-                <div className="audit-change-value">
-                  {typeof value === "object"
-                    ? renderObject(value)
-                    : String(value ?? "N/A")}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    );
+    return String(value);
   };
 
-  const closeDrawer = () => {
-    setSelectedAuditLog(null);
+  // RENDER PREVIOUS -> UPDATED CHANGE
+  const renderQuantityChange = (title, previous, updated) => (
+    <div className="audit-change-item" key={title}>
+      <div className="audit-change-label">{title}</div>
+
+      <div className="audit-from-to">
+        <div className="audit-old-value">
+          <span>Previous</span>
+          <strong>{formatValue(previous)}</strong>
+        </div>
+
+        <FaChevronRight className="audit-change-arrow" />
+
+        <div className="audit-new-value">
+          <span>Updated</span>
+          <strong>{formatValue(updated)}</strong>
+        </div>
+      </div>
+    </div>
+  );
+
+  const closeModal = () => {
+    setSelectedLog(null);
   };
 
   return (
-    <div className="inventory-audit-content">
+    <div className="consultation-main-card">
+
+      {/* HEADER */}
+      <div className="doctor-audit-header">
+        <div>
+          <h2>Inventory Audit Logs</h2>
+          <p>
+            Track all inventory activities, stock updates and actions
+          </p>
+        </div>
+
+        <div className="audit-entity-badge">
+          Total Logs: {totalCount}
+        </div>
+      </div>
 
       {/* FILTER CARD */}
       <div className="audit-filter-card">
@@ -376,18 +302,19 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
 
         <div className="audit-filter-grid">
 
-          {/* ACTION */}
           <div className="audit-filter-field">
-            <label>Action</label>
+            <label>
+              <FaFilter /> Action
+            </label>
+
             <select
-              value={action}
-              onChange={(e) => {
-                setAction(e.target.value);
-                setPage(1);
-              }}
+              value={filters.action}
+              onChange={(e) =>
+                handleFilterChange("action", e.target.value)
+              }
             >
               <option value="">All Actions</option>
-              {actionOptions.map((item) => (
+              {actions.map((item) => (
                 <option key={item} value={item}>
                   {formatLabel(item)}
                 </option>
@@ -395,18 +322,19 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
             </select>
           </div>
 
-          {/* ACTOR ROLE */}
           <div className="audit-filter-field">
-            <label>Actor Role</label>
+            <label>
+              <FaUser /> Actor Role
+            </label>
+
             <select
-              value={actorRole}
-              onChange={(e) => {
-                setActorRole(e.target.value);
-                setPage(1);
-              }}
+              value={filters.actor_role}
+              onChange={(e) =>
+                handleFilterChange("actor_role", e.target.value)
+              }
             >
               <option value="">All Roles</option>
-              {actorRoleOptions.map((item) => (
+              {actorRoles.map((item) => (
                 <option key={item} value={item}>
                   {formatLabel(item)}
                 </option>
@@ -414,18 +342,17 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
             </select>
           </div>
 
-          {/* SYNC STATUS */}
           <div className="audit-filter-field">
             <label>Sync Status</label>
+
             <select
-              value={syncStatus}
-              onChange={(e) => {
-                setSyncStatus(e.target.value);
-                setPage(1);
-              }}
+              value={filters.sync_status}
+              onChange={(e) =>
+                handleFilterChange("sync_status", e.target.value)
+              }
             >
               <option value="">All Status</option>
-              {syncStatusOptions.map((item) => (
+              {syncStatuses.map((item) => (
                 <option key={item} value={item}>
                   {formatLabel(item)}
                 </option>
@@ -433,113 +360,70 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
             </select>
           </div>
 
-          {/* INVENTORY ID */}
           <div className="audit-filter-field">
-            <label>Inventory ID</label>
-            <input
-              type="text"
-              placeholder="Enter inventory ID"
-              value={inventoryId}
-              onChange={(e) => {
-                setInventoryId(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
+            <label>
+              <FaCalendarAlt /> Created From
+            </label>
 
-          {/* VARIANT ID */}
-          <div className="audit-filter-field">
-            <label>Variant ID</label>
-            <input
-              type="text"
-              placeholder="Enter variant ID"
-              value={variantId}
-              onChange={(e) => {
-                setVariantId(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-
-          {/* ACTOR ID */}
-          <div className="audit-filter-field">
-            <label>Actor ID</label>
-            <input
-              type="text"
-              placeholder="Enter actor ID"
-              value={actorId}
-              onChange={(e) => {
-                setActorId(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-
-          {/* FROM DATE */}
-          <div className="audit-filter-field">
-            <label>From Date</label>
             <input
               type="date"
-              value={createdFrom}
-              onChange={(e) => {
-                setCreatedFrom(e.target.value);
-                setPage(1);
-              }}
+              value={filters.created_from}
+              onChange={(e) =>
+                handleFilterChange("created_from", e.target.value)
+              }
             />
           </div>
 
-          {/* TO DATE */}
           <div className="audit-filter-field">
-            <label>To Date</label>
+            <label>
+              <FaCalendarAlt /> Created To
+            </label>
+
             <input
               type="date"
-              value={createdTo}
-              min={createdFrom || undefined}
-              onChange={(e) => {
-                setCreatedTo(e.target.value);
-                setPage(1);
-              }}
+              min={filters.created_from || undefined}
+              value={filters.created_to}
+              onChange={(e) =>
+                handleFilterChange("created_to", e.target.value)
+              }
             />
-          </div>
-
-          {/* RESET */}
-          <div className="audit-reset-wrap">
-            <button
-              type="button"
-              className="audit-reset-btn"
-              onClick={resetFilters}
-            >
-              <FaFilter />
-              Clear Filters
-            </button>
           </div>
 
         </div>
+
+        <div className="audit-reset-wrap">
+          <button
+            type="button"
+            className="audit-reset-btn"
+            onClick={clearFilters}
+          >
+            <FaFilter />
+            Reset Filters
+          </button>
+        </div>
       </div>
 
-      {/* TABLE CARD */}
+      {/* TABLE */}
       <div className="audit-table-card">
 
         <div className="audit-table-heading">
           <div>
-            <h3>Inventory Activity History</h3>
+            <h3>Activity History</h3>
             <p>
-              Showing {auditLogs.length} of {totalRecords} records
+              Showing {logs.length} of {totalCount} records
             </p>
           </div>
         </div>
 
         <div className="audit-table-responsive">
           <table className="audit-table">
-
             <thead>
               <tr>
-                <th>Id</th>
+                <th>S.No.</th>
                 <th>Date & Time</th>
                 <th>Entity Type</th>
                 <th>Activity</th>
                 <th>Actor Role</th>
-                <th>Description</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -547,23 +431,20 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="audit-table-message">
+                  <td colSpan="6" className="audit-table-message">
                     Loading inventory audit logs...
                   </td>
                 </tr>
-              ) : auditLogs.length === 0 ? (
+              ) : logs.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="audit-table-message">
+                  <td colSpan="6" className="audit-table-message">
                     No inventory audit logs found
                   </td>
                 </tr>
               ) : (
-                auditLogs.map((log, index) => (
-                  <tr key={log.id}>
-
-                    <td>
-                      {(page - 1) * pageSize + index + 1}
-                    </td>
+                logs.map((log, index) => (
+                  <tr key={log.id || index}>
+                    <td>{(page - 1) * pageSize + index + 1}</td>
 
                     <td>
                       <div className="audit-date-cell">
@@ -574,7 +455,7 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
 
                     <td>
                       <span className="audit-entity-badge">
-                        {formatLabel(log.entity_type)}
+                        Inventory
                       </span>
                     </td>
 
@@ -599,58 +480,44 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
                     </td>
 
                     <td>
-                      <div className="audit-note-cell">
-                        {log.note || "-"}
-                      </div>
-                    </td>
-
-                    <td>
                       <button
                         type="button"
                         className="audit-view-btn"
                         title="View Details"
-                        onClick={() => setSelectedAuditLog(log)}
+                        onClick={() => setSelectedLog(log)}
                       >
                         <FaEye />
                       </button>
                     </td>
-
                   </tr>
                 ))
               )}
             </tbody>
-
           </table>
         </div>
 
         {/* PAGINATION */}
         <div className="audit-pagination">
-
           <span>
             Showing{" "}
-            {totalRecords === 0
-              ? 0
-              : (page - 1) * pageSize + 1}
+            {totalCount === 0 ? 0 : (page - 1) * pageSize + 1}
             {" - "}
-            {Math.min(page * pageSize, totalRecords)}
+            {Math.min(page * pageSize, totalCount)}
             {" of "}
-            {totalRecords}
+            {totalCount}
           </span>
 
           <div className="audit-pagination-controls">
-
             <button
               type="button"
-              disabled={page === 1 || loading}
-              onClick={() =>
-                setPage((prev) => Math.max(1, prev - 1))
-              }
+              disabled={page <= 1 || loading}
+              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
             >
               <FaChevronLeft />
             </button>
 
             <span>
-              Page {page} of {Math.max(totalPages, 1)}
+              Page {page} of {totalPages}
             </span>
 
             <button
@@ -660,39 +527,146 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
             >
               <FaChevronRight />
             </button>
-
           </div>
         </div>
-
       </div>
 
-      {/* ACTION DETAILS DRAWER */}
-      {selectedAuditLog && (
+      {/* DETAILS MODAL / RIGHT DRAWER */}
+      {selectedLog && (
         <div
           className="audit-drawer-overlay"
-          onClick={closeDrawer}
+          onClick={closeModal}
         >
           <div
             className="audit-right-drawer"
             onClick={(e) => e.stopPropagation()}
           >
 
+            {/* MODAL HEADER */}
             <div className="audit-drawer-header">
               <div>
                 <h2>Inventory Audit Log Details</h2>
-                <p>Complete inventory activity information</p>
+                <p>Complete activity information</p>
               </div>
 
               <button
                 type="button"
                 className="audit-drawer-close"
-                onClick={closeDrawer}
+                onClick={closeModal}
               >
                 <FaTimes />
               </button>
             </div>
 
             <div className="audit-drawer-body">
+
+              {/* INVENTORY INFORMATION */}
+              <div className="audit-detail-section">
+                <h3>
+                  <FaBox />
+                  Inventory Information
+                </h3>
+
+                <div className="audit-detail-grid">
+                  <div className="audit-detail-item">
+                    <label>Inventory ID</label>
+                    <strong className="audit-break-text">
+                      {selectedLog.inventory?.id || "N/A"}
+                    </strong>
+                  </div>
+
+                  <div className="audit-detail-item">
+                    <label>Current Inventory Quantity</label>
+                    <strong>
+                      {formatValue(selectedLog.inventory?.quantity)}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* VENDOR INFORMATION */}
+              <div className="audit-detail-section">
+                <h3>
+                  <FaStore />
+                  Vendor Information
+                </h3>
+
+                <div className="audit-detail-grid">
+                  <div className="audit-detail-item">
+                    <label>Vendor Name</label>
+                    <strong>
+                      {selectedLog.vendor?.business_name || "N/A"}
+                    </strong>
+                  </div>
+
+                  <div className="audit-detail-item">
+                    <label>Vendor Code</label>
+                    <strong>
+                      {selectedLog.vendor?.code || "N/A"}
+                    </strong>
+                  </div>
+
+                  <div className="audit-detail-item">
+                    <label>Vendor ID</label>
+                    <strong className="audit-break-text">
+                      {selectedLog.vendor?.id || "N/A"}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* VARIANT INFORMATION */}
+              <div className="audit-detail-section">
+                <h3>
+                  <FaBox />
+                  Variant Information
+                </h3>
+
+                <div className="audit-detail-grid">
+                  <div className="audit-detail-item">
+                    <label>Variant ID</label>
+                    <strong className="audit-break-text">
+                      {selectedLog.variant?.id || "N/A"}
+                    </strong>
+                  </div>
+
+                  <div className="audit-detail-item">
+                    <label>SKU Code</label>
+                    <strong>
+                      {selectedLog.variant?.sku_code || "N/A"}
+                    </strong>
+                  </div>
+
+                  <div className="audit-detail-item">
+                    <label>Vendor SKU Code</label>
+                    <strong>
+                      {selectedLog.variant?.vendor_sku_code || "N/A"}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* CHANGES / ACTIVITY DATA */}
+              <div className="audit-detail-section">
+                <h3>
+                  <FaFileAlt />
+                  Changes / Activity Data
+                </h3>
+
+                <div className="audit-change-list">
+                  {renderQuantityChange(
+                    "Inventory Quantity",
+                    selectedLog.previous_quantity,
+                    selectedLog.new_quantity
+                  )}
+
+                  {renderQuantityChange(
+                    "Added Quantity",
+                    selectedLog.previous_quantity,
+                    selectedLog.added_quantity
+                  )}
+                </div>
+              </div>
 
               {/* ACTIVITY INFORMATION */}
               <div className="audit-detail-section">
@@ -702,49 +676,42 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
                 </h3>
 
                 <div className="audit-detail-grid">
-
                   <div className="audit-detail-item">
                     <label>Entity Type</label>
-                    <strong>
-                      {formatLabel(selectedAuditLog.entity_type)}
-                    </strong>
+                    <strong>Inventory</strong>
                   </div>
 
                   <div className="audit-detail-item">
                     <label>Action</label>
-                    <strong>
-                      {formatLabel(selectedAuditLog.action)}
-                    </strong>
+                    <strong>{formatLabel(selectedLog.action)}</strong>
+                  </div>
+
+                  <div className="audit-detail-item">
+                    <label>Sync Status</label>
+                    <strong>{formatLabel(selectedLog.sync_status)}</strong>
                   </div>
 
                   <div className="audit-detail-item">
                     <label>Actor Role</label>
-                    <strong>
-                      {formatLabel(selectedAuditLog.actor_role)}
-                    </strong>
+                    <strong>{formatLabel(selectedLog.actor_role)}</strong>
                   </div>
 
                   <div className="audit-detail-item">
                     <label>Date</label>
-                    <strong>
-                      {formatDate(selectedAuditLog.created_at)}
-                    </strong>
+                    <strong>{formatDate(selectedLog.created_at)}</strong>
                   </div>
 
                   <div className="audit-detail-item">
                     <label>Time</label>
-                    <strong>
-                      {formatTime(selectedAuditLog.created_at)}
-                    </strong>
+                    <strong>{formatTime(selectedLog.created_at)}</strong>
                   </div>
 
                   <div className="audit-detail-item">
-                    <label>Entity ID</label>
+                    <label>Audit Log ID</label>
                     <strong className="audit-break-text">
-                      {selectedAuditLog.entity_id || "N/A"}
+                      {selectedLog.id || "N/A"}
                     </strong>
                   </div>
-
                 </div>
               </div>
 
@@ -756,97 +723,55 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
                 </h3>
 
                 <div className="audit-detail-grid">
-
                   <div className="audit-detail-item">
-                    <label>Role</label>
-                    <strong>
-                      {formatLabel(selectedAuditLog.actor_role)}
-                    </strong>
+                    <label>Actor Role</label>
+                    <strong>{formatLabel(selectedLog.actor_role)}</strong>
                   </div>
 
                   <div className="audit-detail-item">
                     <label>Actor ID</label>
                     <strong className="audit-break-text">
-                      {selectedAuditLog.actor?.id || "N/A"}
+                      {selectedLog.actor?.id || "N/A"}
                     </strong>
                   </div>
 
                   <div className="audit-detail-item">
                     <label>Phone Number</label>
                     <strong>
-                      {selectedAuditLog.actor?.phone_number || "N/A"}
+                      {selectedLog.actor?.phone_number || "N/A"}
                     </strong>
                   </div>
 
                   <div className="audit-detail-item">
                     <label>Email</label>
                     <strong>
-                      {selectedAuditLog.actor?.email || "N/A"}
+                      {selectedLog.actor?.email || "N/A"}
                     </strong>
                   </div>
-
                 </div>
 
-                {selectedAuditLog.actor === null && (
+                {!selectedLog.actor && (
                   <p className="audit-system-note">
                     This activity was performed automatically by the system.
                   </p>
                 )}
               </div>
 
-              {/* VENDOR INFORMATION */}
-              <div className="audit-detail-section">
-                <h3>
-                  <FaUser />
-                  Vendor Information
-                </h3>
-
-                <div className="audit-detail-grid">
-
-                  <div className="audit-detail-item">
-                    <label>Vendor ID</label>
-                    <strong className="audit-break-text">
-                      {selectedAuditLog.vendor?.id || vendorId || "N/A"}
-                    </strong>
-                  </div>
-
-                  <div className="audit-detail-item">
-                    <label>Vendor Name</label>
-                    <strong>
-                      {selectedAuditLog.vendor?.name || "N/A"}
-                    </strong>
-                  </div>
-
-                </div>
-              </div>
-
-              {/* CHANGES */}
+              {/* DOCUMENTS */}
               <div className="audit-detail-section">
                 <h3>
                   <FaFileAlt />
-                  Changes / Activity Data
+                  Documents
                 </h3>
 
-                {selectedAuditLog.changes &&
-                Object.keys(selectedAuditLog.changes).length > 0 ? (
-                  renderObject(selectedAuditLog.changes)
+                {selectedLog.documents &&
+                Object.keys(selectedLog.documents).length > 0 ? (
+                  <pre className="audit-note-box">
+                    {JSON.stringify(selectedLog.documents, null, 2)}
+                  </pre>
                 ) : (
                   <p className="audit-no-data">
-                    No changes available
-                  </p>
-                )}
-              </div>
-
-              {/* METADATA */}
-              <div className="audit-detail-section">
-                <h3>Additional Metadata</h3>
-
-                {selectedAuditLog.metadata &&
-                Object.keys(selectedAuditLog.metadata).length > 0 ? (
-                  renderObject(selectedAuditLog.metadata)
-                ) : (
-                  <p className="audit-no-data">
-                    No additional metadata available
+                    No documents available
                   </p>
                 )}
               </div>
@@ -856,22 +781,20 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
                 <h3>Activity Note</h3>
 
                 <div className="audit-note-box">
-                  {selectedAuditLog.note || "No note available"}
+                  {selectedLog.note || "No note available"}
                 </div>
               </div>
-
             </div>
 
+            {/* FOOTER */}
             <div className="audit-drawer-footer">
-              <button type="button" onClick={closeDrawer}>
+              <button type="button" onClick={closeModal}>
                 Close
               </button>
             </div>
-
           </div>
         </div>
       )}
-
     </div>
   );
 };

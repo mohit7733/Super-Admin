@@ -183,6 +183,7 @@ export default function OrderTracking() {
     ? order.status_history
     : [];
 
+
 const buildTimeline = () => {
   const timeline = [];
 
@@ -197,7 +198,7 @@ const buildTimeline = () => {
     });
   }
 
-  // Status History
+  // Order Status History
   statusHistory.forEach((history, index) => {
     if (!history?.created_at) return;
 
@@ -210,22 +211,24 @@ const buildTimeline = () => {
     });
   });
 
-  // Refunded Event
-  if (
-    order.refund?.is_refunded &&
-    order.refund?.processed_at
-  ) {
-    timeline.push({
-      id: "refund-event",
-      status: "refunded",
-      source: "payment",
-      note: `Refund of ${formatAmount(
-        order.refund.amount
-      )} has been successfully processed.`,
-      created_at: order.refund.processed_at,
-    });
-  }
+  
+  const refundHistory = Array.isArray(order.refund?.status_history)
+    ? order.refund.status_history
+    : [];
 
+  refundHistory.forEach((history, index) => {
+    if (!history?.created_at) return;
+
+    timeline.push({
+      id: `refund-${index}`,
+      status: history.status || "refund_update",
+      source: "payment",
+      note: `Refund amount: ${formatAmount(order.refund?.amount)}`,
+      created_at: history.created_at,
+    });
+  });
+
+  
   timeline.sort(
     (a, b) =>
       new Date(a.created_at).getTime() -
@@ -234,6 +237,7 @@ const buildTimeline = () => {
 
   return timeline;
 };
+
 
 const timelineData = buildTimeline();
 
