@@ -1427,10 +1427,26 @@ if (payload?.stats) {
 
             {/* DRAWER FOOTER */}
 
-            <div className="return-view-footer">
+            <div className="refund-drawer-footer">
+              <button
+                    type="button"
+              className="refund-drawer-reject-btn"
+                    onClick={() => openRejectModal(selectedReturn)}
+                  >
+                    <FaCircleXmark />
+                    Reject Return
+                  </button>
+                     <button
+                    type="button"
+                   className="refund-drawer-approve-btn"
+                    onClick={() => openApproveModal(selectedReturn)}
+                  >
+                    <FaCircleCheck />
+                    Approve Return
+                  </button>
               <button
                 type="button"
-                className="return-view-cancel"
+             className="refund-drawer-done-btn"
                 onClick={closeViewModal}
               >
                 Close
@@ -1438,23 +1454,9 @@ if (payload?.stats) {
 
               {getStatus(selectedReturn) === "pending" && (
                 <>
-                  <button
-                    type="button"
-                    className="return-view-primary"
-                    onClick={() => openRejectModal(selectedReturn)}
-                  >
-                    <FaCircleXmark />
-                    Reject Return
-                  </button>
+                  
 
-                  <button
-                    type="button"
-                    className="return-approve-confirm-btn"
-                    onClick={() => openApproveModal(selectedReturn)}
-                  >
-                    <FaCircleCheck />
-                    Approve Return
-                  </button>
+               
                 </>
               )}
             </div>
@@ -1674,123 +1676,119 @@ if (payload?.stats) {
           REJECT RETURN REQUEST MODAL
       ========================================== */}
 
-      {showRejectModal && (
-        <div
-          className="return-request-confirm-overlay"
+
+{showRejectModal && (
+  <div
+    className="confirm-overlay"
+    onClick={() => {
+      if (actionLoading) return;
+      closeRejectModal();
+    }}
+  >
+    <div
+      className="reason-modal modern-reason-modal"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* HEADER - FIXED */}
+      <div className="reject-modal-header">
+        <button
+          type="button"
+          className="closes-modal"
+          disabled={actionLoading}
+          aria-label="Close modal"
           onClick={closeRejectModal}
         >
-          <div
-            className="return-request-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="return-request-modal-header">
-              <button
-                type="button"
-                className="return-request-modal-close"
-                disabled={actionLoading}
-                aria-label="Close modal"
-                onClick={closeRejectModal}
-              >
-                <IoClose />
-              </button>
+          <IoClose />
+        </button>
 
-              <div className="return-request-reason-icon">
-                <FaTimes />
-              </div>
+        <div className="reason-icon reject-bg">✕</div>
 
-              <h2>Reject Return Request</h2>
+        <h2>Reject Return Request</h2>
 
-              <p className="return-request-reason-subtitle">
-                Please provide a reason for rejecting this return
-                request.
-              </p>
-            </div>
+        <p className="reason-subtitle">
+          Please provide a reason for rejecting this return request.
+        </p>
+      </div>
 
-            <div className="return-request-scroll-content">
-              <div className="return-request-info-card">
-                <div className="return-request-info-row">
-                  <span className="return-request-label">
-                    Return ID
-                  </span>
+      {/* CONTENT - SCROLLABLE */}
+      <div className="reject-modal-body">
+        <div className="vendor-info-card reject-card">
+          <div className="vendor-row">
+            <span className="label">Return ID</span>
+            <span className="value reject-text">
+              {String(selectedReturnId || "—")}
+            </span>
+          </div>
 
-                  <span className="return-request-value return-request-reject-text">
-                    {String(selectedReturnId || "—")}
-                  </span>
-                </div>
+          <div className="vendor-row">
+            <span className="label">Order ID</span>
+            <span className="value">
+              {String(getOrderId(selectedReturn || {}))}
+            </span>
+          </div>
 
-                <div className="return-request-info-row">
-                  <span className="return-request-label">
-                    Order ID
-                  </span>
-
-                  <span className="return-request-value">
-                    {String(getOrderId(selectedReturn || {}))}
-                  </span>
-                </div>
-
-                <div className="return-request-info-row">
-                  <span className="return-request-label">
-                    Customer
-                  </span>
-
-                  <span className="return-request-value">
-                    {getCustomerName(selectedReturn || {})}
-                  </span>
-                </div>
-              </div>
-
-              <div className="return-request-reason-field">
-                <label>
-                  Rejection Reason <span>*</span>
-                </label>
-
-                <textarea
-                  className="return-request-reason-box"
-                  value={rejectNote}
-                  onChange={(e) => setRejectNote(e.target.value)}
-                  placeholder="Enter reason for rejecting this return..."
-                  rows={5}
-                  maxLength={1000}
-                  disabled={actionLoading}
-                />
-
-                <small>{rejectNote.length}/1000 characters</small>
-              </div>
-
-              <div className="return-request-info-box">
-                <span className="return-request-info-icon">
-                  <FaTimes />
-                </span>
-
-                <span>
-                  The rejection reason will be submitted with the
-                  return request response.
-                </span>
-              </div>
-            </div>
-
-            <div className="return-request-confirm-buttons">
-              <button
-                type="button"
-                className="return-request-cancel-btn"
-                disabled={actionLoading}
-                onClick={closeRejectModal}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                className="return-request-reject-btn"
-                disabled={actionLoading || !rejectNote.trim()}
-                onClick={handleRejectReturn}
-              >
-                {actionLoading ? "Rejecting..." : "Reject Return"}
-              </button>
-            </div>
+          <div className="vendor-row">
+            <span className="label">Customer</span>
+            <span className="value">
+              {getCustomerName(selectedReturn || {})}
+            </span>
           </div>
         </div>
-      )}
+
+        <div className="reason-field">
+          <label>
+            Rejection Reason <span>*</span>
+          </label>
+
+          <textarea
+            className="reason-box reject-reason-box"
+            value={rejectNote}
+            onChange={(e) => setRejectNote(e.target.value)}
+            placeholder="Enter reason for rejecting this return..."
+            rows={5}
+            maxLength={1000}
+            disabled={actionLoading}
+          />
+
+          <small>{rejectNote.length}/1000 characters</small>
+        </div>
+
+        <div className="info-box reject-info-box">
+          <span className="infos-icon reject-infos-icon">✕</span>
+
+          <span>
+            The rejection reason will be submitted with the
+            return request response.
+          </span>
+        </div>
+      </div>
+
+      {/* FOOTER - FIXED */}
+      <div className="confirm-buttons reject-modal-footer">
+        <button
+          type="button"
+          className="cancels-btn"
+          disabled={actionLoading}
+          onClick={closeRejectModal}
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          className={`approve-btn rejects-btn ${
+            actionLoading ? "approve-btn-disabled" : ""
+          }`}
+          disabled={actionLoading || !rejectNote.trim()}
+          onClick={handleRejectReturn}
+        >
+          {actionLoading ? "Rejecting..." : "Reject Return"}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
 
       <ToastContainer position="top-center" autoClose={2000} />
     </>

@@ -478,10 +478,6 @@ const addDietPlan = async () => {
       return;
     }
 
-  
-    
-
-
 
 const schedule = {};
 
@@ -839,58 +835,63 @@ useEffect(()=>{
   </select>
 </label>
 
-<label className="disease-dropdown-wrapper">
-Select Disease<em>*</em>
-<div className="multi-select">
+<div className="disease-dropdown-wrapper">
+  <label>Select Disease <em>*</em></label>
 
-  <div
-    className="multi-select-header"
-    onClick={() =>
-      setDiseaseDropdownOpen(!diseaseDropdownOpen)
-    }
-  >
-    {selectedDiseases.length > 0
-      ? DiseaseData
-          .filter((item) =>
-            selectedDiseases.includes(item.id)
-          )
-          .map((item) => item.name)
-          .join(", ")
-      : "Select Diseases"}
-  </div>
+  <div className="multi-select">
+    <div
+      className="multi-select-header"
+      onClick={() =>
+        setDiseaseDropdownOpen((prev) => !prev)
+      }
+    >
+      <span>
+        {selectedDiseases.length === 0
+          ? "Select Diseases"
+          : DiseaseData
+              .filter((item) =>
+                selectedDiseases.includes(item.id)
+              )
+              .map((item) => item.name)
+              .join(", ")}
+      </span>
 
-  {diseaseDropdownOpen && (
-    <div className="multi-select-dropdown">
-
-      {DiseaseLoading ? (
-        <div>Loading diseases...</div>
-      ) : (
-        DiseaseData
-          .filter((item) => item.is_active)
-          .map((item) => (
-            <label
-              key={item.id}
-              className="checkbox-option"
-            >
-              <input
-                type="checkbox"
-                checked={selectedDiseases.includes(item.id)}
-                onChange={() =>
-                  handleDiseaseChange(item.id)
-                }
-              />
-
-              <span>{item.name}</span>
-            </label>
-          ))
-      )}
-
+      <ChevronDown
+        size={16}
+        className={diseaseDropdownOpen ? "rotate" : ""}
+      />
     </div>
-  )}
 
+    {diseaseDropdownOpen && (
+      <div className="multi-select-dropdown">
+        {DiseaseLoading ? (
+          <div className="dropdown-message">
+            Loading diseases...
+          </div>
+        ) : (
+          DiseaseData
+            .filter((item) => item.is_active)
+            .map((item) => (
+              <div
+                key={item.id}
+                className="checkbox-option"
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedDiseases.includes(item.id)}
+                  onChange={() =>
+                    handleDiseaseChange(item.id)
+                  }
+                />
+
+                <span>{item.name}</span>
+              </div>
+            ))
+        )}
+      </div>
+    )}
+  </div>
 </div>
-</label>
-
 
     <fieldset>
   <legend>
