@@ -856,7 +856,7 @@ const handleAvailabilityChange = async () => {
                 <th>Status</th>
               <th>Created At</th>
               <th>Created By</th>
-              <th>Action</th>
+              {/* <th>Action</th> */}
             </tr>
           </thead>
 
@@ -1003,7 +1003,7 @@ const handleAvailabilityChange = async () => {
                       <p>{item.created_by_name || "-"}</p>
                     </td>
 
-                 <td>
+                 {/* <td>
   <div className="diet-action-wrapper">
     <button
       type="button"
@@ -1060,7 +1060,7 @@ const handleAvailabilityChange = async () => {
       </div>
     )}
   </div>
-</td>
+</td> */}
                   </tr>
                 );
               })

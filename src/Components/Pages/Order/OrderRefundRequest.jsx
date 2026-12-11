@@ -1130,121 +1130,125 @@ const handleRetryRefund = async (item) => {
       )}
 
      
-      {rejectModal && (
-        <div
-          className="confirm-overlay"
+     {rejectModal && (
+  <div
+    className="confirm-overlay"
+    onClick={() => {
+      if (isRejecting) return;
+      setRejectModal(null);
+      setRejectReason("");
+    }}
+  >
+    <div
+      className="reason-modal modern-reason-modal"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* HEADER - FIXED */}
+      <div className="reject-modal-header">
+        <button
+          type="button"
+          className="closes-modal"
+          disabled={isRejecting}
           onClick={() => {
-            if (isRejecting) return;
             setRejectModal(null);
             setRejectReason("");
           }}
         >
-          <div
-            className="reason-modal modern-reason-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="closes-modal"
-              disabled={isRejecting}
-              onClick={() => {
-                if (isRejecting) return;
-                setRejectModal(null);
-                setRejectReason("");
-              }}
-            >
-              <IoClose />
-            </button>
+          <IoClose />
+        </button>
 
-            <div className="reason-icon reject-bg">✕</div>
+        <div className="reason-icon reject-bg">✕</div>
+        <h2>Reject Refund</h2>
 
-            <h2>Reject Refund</h2>
+        <p className="reason-subtitle">
+          Please provide a reason for rejecting this order refund request.
+        </p>
+      </div>
 
-            <p className="reason-subtitle">
-              Please provide a reason for rejecting this order refund request.
-            </p>
+      {/* CONTENT - SCROLLABLE */}
+      <div className="reject-modal-body">
+        <div className="vendor-info-card reject-card">
+          <div className="vendor-row">
+            <span className="label">Customer Name</span>
+            <span className="value reject-text">
+              {rejectModal?.customer?.name || "N/A"}
+            </span>
+          </div>
 
-            <div className="vendor-info-card reject-card">
-              <div className="vendor-row">
-                <span className="label">Customer Name</span>
-                <span className="value reject-text">
-                  {rejectModal?.customer?.name || "N/A"}
-                </span>
-              </div>
+          <div className="vendor-row">
+            <span className="label">Customer Phone</span>
+            <span className="value">
+              {rejectModal?.customer?.phone || "N/A"}
+            </span>
+          </div>
 
-              <div className="vendor-row">
-                <span className="label">Customer Phone</span>
-                <span className="value">
-                  {rejectModal?.customer?.phone || "N/A"}
-                </span>
-              </div>
+          <div className="vendor-row">
+            <span className="label">Order ID</span>
+            <span className="value">
+              {rejectModal?.order_id ||
+                rejectModal?.appointment_id || "N/A"}
+            </span>
+          </div>
 
-              <div className="vendor-row">
-                <span className="label">Order ID</span>
-                <span className="value">
-                  {rejectModal?.order_id ||
-                    rejectModal?.appointment_id ||
-                    "N/A"}
-                </span>
-              </div>
-
-              <div className="vendor-row">
-                <span className="label">Refund Amount</span>
-                <span className="value">
-                  ₹{Number(rejectModal?.amount || 0).toFixed(2)}
-                </span>
-              </div>
-            </div>
-
-            <div className="reason-field">
-              <label>
-                Reason <span>*</span>
-              </label>
-
-              <textarea
-                className="reason-box reject-reason-box"
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-                placeholder="Enter reason for rejection..."
-                disabled={isRejecting}
-              />
-            </div>
-
-            <div className="info-box reject-info-box">
-              <span className="infos-icon reject-infos-icon">✕</span>
-              <span>
-                The customer will be notified that the refund request
-                has been rejected.
-              </span>
-            </div>
-
-            <div className="confirm-buttons">
-              <button
-                type="button"
-                className="cancels-btn"
-                disabled={isRejecting}
-                onClick={() => {
-                  setRejectModal(null);
-                  setRejectReason("");
-                }}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                className={`approve-btn rejects-btn ${
-                  isRejecting ? "approve-btn-disabled" : ""
-                }`}
-                disabled={isRejecting}
-                onClick={handleRejectRefund}
-              >
-                {isRejecting ? "Rejecting..." : "Reject"}
-              </button>
-            </div>
+          <div className="vendor-row">
+            <span className="label">Refund Amount</span>
+            <span className="value">
+              ₹{Number(rejectModal?.amount || 0).toFixed(2)}
+            </span>
           </div>
         </div>
-      )}
+
+        <div className="reason-field">
+          <label>
+            Reason <span>*</span>
+          </label>
+
+          <textarea
+            className="reason-box reject-reason-box"
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            placeholder="Enter reason for rejection..."
+            disabled={isRejecting}
+          />
+        </div>
+
+        <div className="info-box reject-info-box">
+          <span className="infos-icon reject-infos-icon">✕</span>
+          <span>
+            The customer will be notified that the refund request
+            has been rejected.
+          </span>
+        </div>
+      </div>
+
+      {/* FOOTER - FIXED */}
+      <div className="confirm-buttons reject-modal-footer">
+        <button
+          type="button"
+          className="cancels-btn"
+          disabled={isRejecting}
+          onClick={() => {
+            setRejectModal(null);
+            setRejectReason("");
+          }}
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          className={`approve-btn rejects-btn ${
+            isRejecting ? "approve-btn-disabled" : ""
+          }`}
+          disabled={isRejecting}
+          onClick={handleRejectRefund}
+        >
+          {isRejecting ? "Rejecting..." : "Reject"}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
 
     
 

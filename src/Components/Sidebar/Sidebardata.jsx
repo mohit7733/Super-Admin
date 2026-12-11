@@ -501,7 +501,7 @@ icon: <AdminPanelSettingsIcon sx={{ fontSize: 20 }} />,
   ]
 },
 {
-  title: " Consultation Management",
+  title: " Consult Management",
   icon: <FaBriefcaseMedical size={18} />,
   path: "#",
   permission: "view_mangement",
@@ -568,6 +568,20 @@ icon: <AdminPanelSettingsIcon sx={{ fontSize: 20 }} />,
       icon: <FaMoneyBillWave size={18} />
     },
     
+  ],
+},
+{
+  title: "Audit Logs",
+  icon: <FaClipboardList size={20} />,
+  path: "#",
+  permission: "view_audit_logs",
+  children: [
+    {
+      title: "Audit Logs",
+      icon: <FaFileAlt size={16} />,
+      path: "/AuditLogs",
+      permission: "view_audit_logs",
+    },
   ],
 },
 

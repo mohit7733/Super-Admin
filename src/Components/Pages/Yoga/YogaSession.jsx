@@ -8,6 +8,7 @@ import {
   FaChartLine,
   FaCalendarAlt,
   FaSearch,
+  FaEdit,
 } from "react-icons/fa";
 
 import {
@@ -1166,6 +1167,7 @@ const YogaSession = () => {
 
                         </div>
                       </td>
+                      
 
                       <td className="yoga-created-date">
                         {item.created_at
@@ -1183,14 +1185,14 @@ const YogaSession = () => {
                           {/* EDIT */}
 
                           <button
-                            type="button"
-                            className="yoga-action-edit"
-                            title="Edit Yoga Session"
+                            className="action-btn edit"
+                                              title="Edit"
+                           
                             onClick={() =>
                               handleEditYogaSession(item)
                             }
                           >
-                            <FiEdit2 />
+                           <FaEdit />
                           </button>
 
                           {/* DELETE */}

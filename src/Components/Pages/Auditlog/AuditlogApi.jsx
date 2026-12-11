@@ -1,8 +1,6 @@
-import BASE_URL from "../../../Base"; // same import as Disease.jsx - adjust the ../ depth to where this file lives
-import { STATIC_AUDIT_CONFIG } from "./auditConfig";
+import BASE_URL from "../../../Base"; 
+import { STATIC_AUDIT_CONFIG } from "./Auditconfi";
 
-// GET {{base_url}}/logs/admin/options/  (confirmed in the API docs).
-// If it ever fails, the page falls back to the built-in config from auditConfig.js.
 const FILTERS_PATH = "/logs/admin/options/";
 
 const getHeaders = () => ({

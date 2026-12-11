@@ -5,6 +5,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import AllNotification from './Components/Pages/Header/AllNotification';
 
+
 import Sidebar from './Components/Sidebar/Sidebar';
 
 import Header from './Components/Pages/Header/Header'
@@ -43,7 +44,7 @@ import StarRating from './Components/Pages/Wellnesscenter/StarRating';
 
 import Dashboard from './Components/Pages/Dashboard/Dashboard'
 import Support from './Components/Pages/Support/Support';
-import Auditlogs from './Components/Pages/AuditLogs/Auditlogs';
+
 import ForgotPassword from './Components/Pages/Auth/ForgotPassword';
 
 import ResetPassword from './Components/Pages/Auth/ResetPassword';
@@ -110,8 +111,7 @@ import AllActivities from './Components/Pages/AllActivities/AllActivities'
 import FaqCategory from './Components/Pages/Faq/FaqCategory';
 import DietPlanPurchase from './Components/Pages/Diet/DietPlanPurchase';
 import DoctorEditprofile from './Components/Pages/Doctor/DoctorEditprofile';
-
-
+import Log from './Components/Pages/Auditlog/Log';
 const Layout = ({ children }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -1055,7 +1055,16 @@ function App() {
           }
         />
 
-
+   <Route
+          path="/AuditLogs"
+          element={
+            <ProtectedRoute>
+              <Layout>
+            <Log/>
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/DoctorDetail/:DoctorId"
           element={
@@ -1106,16 +1115,7 @@ function App() {
         />
 
 
-        <Route
-          path="/Auditlogs"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <Auditlogs />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
+      
 
       </Routes>
     </Router>

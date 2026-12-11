@@ -543,7 +543,9 @@ const Healthcategory = () => {
     if (!categoryForm.name.trim()) {
       newErrors.name = "Health category name is required";
     }
-
+if (!categoryForm.sequence.trim()) {
+      newErrors.sequence = "Please Enter a valid integer";
+    }
     const code = categoryForm.code.trim();
 
     if (!code) {
@@ -551,6 +553,7 @@ const Healthcategory = () => {
     } else if (!/^[A-Z]{5}$/.test(code)) {
       newErrors.code = "Code must be exactly 5 uppercase letters (A-Z)";
     }
+    
 
     if (!SubCategoryImage) {
       newErrors.image_url = "Please upload an image";
@@ -676,6 +679,9 @@ if (symptoms.length === 0) {
 
     if (!editForm.service_category_id) {
       newErrors.service_category_id = "Please select a service category";
+    }
+     if (!editForm.sequence) {
+      newErrors.sequence= "Please enter a valid interger";
     }
 
     if (!EditImage && !editForm.image_url) {
@@ -1398,7 +1404,7 @@ const removeSymptomField = (index) => {
   )}
 </div>
   <div className="form-group">
-                <label> Sequence </label>
+                <label> Sequence<span className="required">*</span> </label>
                 <input
                   type="number"
                   name="sequence"
@@ -1653,7 +1659,7 @@ const removeSymptomField = (index) => {
   )}
 </div>
 <div className="form-group">
-                <label>Sequence  </label>
+                <label>Sequence<span className="required">*</span>  </label>
                 <input
                   type="number"
                   name="sequence"
@@ -1662,7 +1668,9 @@ const removeSymptomField = (index) => {
                   placeholder="Enter Sequence for the health Category"
                  
                 />
-                
+                 {editErrors.sequence && (
+    <p className="error-text">{editErrors.sequence}</p>
+  )}
               </div>
 
 
