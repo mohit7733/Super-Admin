@@ -335,7 +335,7 @@ const YogaCategory = () => {
     getCategoryList();
   }, []);
 
-  // ================= IMAGE UPLOAD =================
+ 
 
   const uploadImage = async (file) => {
     const token = sessionStorage.getItem("superadmin_token");
@@ -669,7 +669,7 @@ const YogaCategory = () => {
     }
   };
 
-  // ================= DELETE CATEGORY =================
+ 
 
   const handleDelete = async () => {
       if (isDeleting) return;

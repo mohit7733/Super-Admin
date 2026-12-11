@@ -342,7 +342,7 @@ const validateDoctorProfile = (data) => {
     }
   }
 
-  // SECONDARY NUMBER - OPTIONAL
+ 
   if (data.secondary_number) {
     if (!isValidIndianPhone(String(data.secondary_number))) {
       errors.secondary_number =
@@ -350,7 +350,7 @@ const validateDoctorProfile = (data) => {
     }
   }
 
-  // EMERGENCY CONTACT
+ 
   const emergencyName = String(data.emergency_contact_name || "").trim();
   const emergencyRelation = String(data.emergency_contact_relation || "").trim();
   const emergencyPhone = String(data.emergency_contact_phone || "").trim();

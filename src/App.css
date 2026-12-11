@@ -13120,4 +13120,19 @@ flex-direction:column;
 .refund-history-dot.status-cancelled {
   background: #dc3545;
 }
+.single-doctor-table {
+  max-height: none !important;
+  overflow: visible !important;
+}
 
+.actions-td {
+  position: relative;
+  overflow: visible;
+}
+
+.actions-buttons-modal {
+  position: absolute;
+  right: 10px;
+  top: calc(100% + 5px);
+  z-index: 9999;
+}

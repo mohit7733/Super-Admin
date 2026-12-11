@@ -497,6 +497,17 @@ const handleSaveDoctorSlots = async (payload) => {
       }
     };
   }, [doctorsearch, statusFilter]);
+  useEffect(() => {
+  const handleOutsideClick = () => {
+    setOpenthreedotId(null);
+  };
+
+  document.addEventListener("click", handleOutsideClick);
+
+  return () => {
+    document.removeEventListener("click", handleOutsideClick);
+  };
+}, []);
 
   const handleDieticianToggle = async (doctor) => {
     const token = sessionStorage.getItem("superadmin_token");
@@ -867,7 +878,11 @@ const handleSaveDoctorSlots = async (payload) => {
       </div>
 
       {/* Doctor Table */}
-      <div className="table-wrapper">
+     <div
+  className={`table-wrapper ${
+    Doctordata.length <= 1 ? "single-doctor-table" : ""
+  }`}
+>
         <table className="data-table" ref={doctortableRef}>
           <thead>
             <tr>
@@ -971,14 +986,10 @@ const handleSaveDoctorSlots = async (payload) => {
                   <td>{item.experience_years || 0} years</td>
                   <td>{item.sequence ?? 0}</td>
 
-                  <td
-                    className={
-                      index === Doctordata.length - 1
-                        ? "action-td action-td-up"
-                        : "action-td"
-                    }
-                    onClick={(e) => e.stopPropagation()}
-                  >
+                 <td
+  className="actions-td"
+  onClick={(e) => e.stopPropagation()}
+>
                     <button
                       className="action-menu-toggle"
                       onClick={() =>

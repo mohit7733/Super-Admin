@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import "./CustomerDetailpage.css";
 import { FaFileMedical } from "react-icons/fa";
 import { FaCalendarAlt } from "react-icons/fa";
+import CustomerAuditLog from "./CustomerAuditlog";
 import {
   FaSpa, FaHeart,FaLeaf,FaRunning,FaUtensils
 } from "react-icons/fa";
@@ -359,11 +360,18 @@ if (Error) {
   Transaction
 </button>
 <button
+    className={activeTab === "Audit log" ? "active-tab" : ""}
+    onClick={() => setActiveTab("Audit log")}
+  >
+ Audit log
+  </button>
+
+{/* <button
   className={activeTab === "Patient" ? "active-tab" : ""}
   onClick={() => setActiveTab("Patient")}
 >
   Patient
-</button>
+</button> */}
 
  
 
@@ -917,7 +925,14 @@ if (Error) {
       )
     }
 
-   
+   {
+    activeTab==="Audit log" &&(
+       <CustomerAuditLog
+    customerId={customerId}
+    BASE_URL={BASE_URL}
+  />
+    )
+   }
 
     {
       activeTab==="activity" &&(
