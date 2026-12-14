@@ -58,12 +58,8 @@ const apiPaymentType =
     : paymentTypeFilter;
 
 
-    const getOrderStatus = (order) => {
-  if (order?.refund?.is_refunded === true) {
-    return "refunded";
-  }
-
-  return order?.status || "pending";
+   const getOrderStatus = (order) => {
+  return String(order?.status || "pending").toLowerCase();
 };
 
 const getOrderList = async (
@@ -339,6 +335,7 @@ useEffect(() => {
       <th>Items</th>
       <th>Order Date</th>
         <th>Status</th>
+        <th>Refund status</th>
       <th>Payment</th>
       
       <th>Amount</th>
@@ -453,7 +450,7 @@ useEffect(() => {
               </span>
             </td>
 
-            {/* ITEMS */}
+          
             <td>
               <span className="order-items">
                 {order?.items_count || 0}{" "}
@@ -486,6 +483,25 @@ useEffect(() => {
       .replace(/\b\w/g, (char) => char.toUpperCase())}
   </span>
 </td>
+<td>
+  {["returned", "cancelled"].includes(
+    String(order.status || "").toLowerCase()
+  ) ? (
+    <span
+      className={`refund-status-badge ${
+        order.refund?.is_refunded
+          ? "refund-completed"
+          : "refund-not-completed"
+      }`}
+    >
+      {order.refund?.is_refunded
+        ? "Refunded"
+        : "Not Refunded"}
+    </span>
+  ) : (
+    <span className="refund-status-na">—</span>
+  )}
+</td>
          
             <td>
               <div className="order-payment-info">
@@ -515,6 +531,7 @@ useEffect(() => {
                 )}
               </span>
             </td>
+
 
         
 <td className="order-action-cell">

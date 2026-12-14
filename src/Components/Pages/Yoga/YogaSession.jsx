@@ -563,7 +563,7 @@ const YogaSession = () => {
       const payload = {
         yoga_category: videoForm.yoga_category,
         title: videoForm.title.trim(),
-        duration_minutes: Number(videoForm.duration_minutes),
+        duration_minutes:videoForm.duration_minutes,
         difficulty: videoForm.difficulty,
         video_url: videoUrl,
         thumbnail_url: thumbnailUrl,
@@ -1463,7 +1463,7 @@ const YogaSession = () => {
                 </label>
 
                 <input
-                  type="number"
+                  type="text"
                   name="duration_minutes"
                   min="1"
                   value={videoForm.duration_minutes}

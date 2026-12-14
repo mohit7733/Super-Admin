@@ -999,7 +999,7 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
           </div>
         </div>
 
-        <div className="cal-header-right">
+        {/* <div className="cal-header-right">
           {typeof setActiveTab === "function" && (
             <button
               type="button"
@@ -1031,7 +1031,7 @@ const BookedSlotsCalendar = ({ setActiveTab }) => {
           >
             <FaChevronRight />
           </button>
-        </div>
+        </div> */}
       </div>
 
       {loading ? (
