@@ -250,7 +250,7 @@ const YogaSession = () => {
           active: sessions.filter(
             (item) => item.status === "active"
           ).length,
-          inactive: sessions.filter(
+      nactive: sessions.filter(
             (item) => item.status === "inactive"
           ).length,
         });
@@ -281,61 +281,64 @@ const YogaSession = () => {
 
   // ================= GET YOGA CATEGORY =================
 
-  const getYogaCategoryList = async () => {
-    const token = sessionStorage.getItem("superadmin_token");
+ const getYogaCategoryList = async () => {
+  const token = sessionStorage.getItem("superadmin_token");
 
-    if (!token) {
+  if (!token) {
+    toast.error("Session expired. Please login again");
+    navigate("/login");
+    return;
+  }
+
+  setYogaCategoryLoading(true);
+
+  try {
+    const response = await fetch(
+      `${BASE_URL}/yoga/admin/categories/`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem("superadmin_token");
       toast.error("Session expired. Please login again");
       navigate("/login");
       return;
     }
 
-    setYogaCategoryLoading(true);
+    const data = await response.json();
 
-    try {
-      const response = await fetch(
-        `${BASE_URL}/yoga/admin/categories/`,
-        {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-            "ngrok-skip-browser-warning": "true",
-          },
-        }
+    if (response.ok && data.success === true) {
+      setYogaCategoryData(data.data || []);
+      setYogaCategoryError("");
+    } else {
+      toast.error(
+        data.message || "Failed to fetch yoga categories"
       );
-
-      if (response.status === 401 || response.status === 403) {
-        sessionStorage.removeItem("superadmin_token");
-        toast.error("Session expired. Please login again");
-        navigate("/login");
-        return;
-      }
-
-      const data = await response.json();
-
-      if (data.status === "success") {
-        setYogaCategoryData(data.data || []);
-      } else {
-        toast.error(
-          data.message || "Failed to fetch yoga categories"
-        );
-
-        setYogaCategoryError(data.message);
-      }
-    } catch (error) {
-      console.error("Category Fetch Error:", error);
 
       setYogaCategoryError(
-        "Something went wrong while fetching categories."
+        data.message || "Failed to fetch yoga categories"
       );
-
-      toast.error("Failed to fetch yoga category data");
-    } finally {
-      setYogaCategoryLoading(false);
     }
-  };
+  } catch (error) {
+    console.error("Category Fetch Error:", error);
+
+    setYogaCategoryError(
+      "Something went wrong while fetching categories."
+    );
+
+    toast.error("Failed to fetch yoga category data");
+  } finally {
+    setYogaCategoryLoading(false);
+  }
+};
 
 
 
