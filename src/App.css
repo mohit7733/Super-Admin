@@ -12892,7 +12892,6 @@ flex-direction:column;
   font-weight: 600;
 }
 
-/* PRODUCT INFORMATION GRID */
 
 .refund-product-details-grid {
   display: grid;
@@ -12915,6 +12914,57 @@ flex-direction:column;
   text-transform: uppercase;
   letter-spacing: 0.4px;
 }
+/* Consultation table */
+.consultation-table {
+  min-width: 1450px;
+}
+
+.consultation-table th,
+.consultation-table td {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* Joining Status */
+.consultation-joining-badge,
+.consultation-call-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+/* Call Status */
+.consultation-call-badge.call-ended {
+  background: #E0E7FF;
+  color: #4338CA;
+}
+
+.consultation-call-badge.call-ongoing {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.consultation-call-badge.call-na {
+  background: #F1F5F9;
+  color: #64748B;
+}
+
+.table-wrapper1 {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+}
+
+.consultation-table tbody td {
+  padding: 13px 12px;
+}
+
 
 .refund-product-details-grid p {
   margin: 0;
@@ -13135,4 +13185,29 @@ flex-direction:column;
   right: 10px;
   top: calc(100% + 5px);
   z-index: 9999;
+}
+.refund-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 13px;
+  border-radius: 20px;
+ font-size: 10px;
+    font-weight: 600;
+  white-space: nowrap;
+}
+
+.refund-completed {
+background: #e7f6ed;
+    color: #0f6b3b;
+}
+
+.refund-not-completed {
+ background: #ffe8e8;
+    color: #d64545;
+}
+
+.refund-status-na {
+  color: #9ca3af;
+  font-size: 15px;
 }

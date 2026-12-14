@@ -1247,12 +1247,12 @@ const getAvailability = async () => {
           </button>      
 
           
- <button
+ {/* <button
             className={activeTab === "Slot" ? "active-tab" : ""}
             onClick={() => setActiveTab("Slot")}
           >
  Slot
-          </button>
+          </button> */}
            <button
             className={activeTab === "Audit Log" ? "active-tab" : ""}
             onClick={() => setActiveTab("Audit Log")}
@@ -1693,371 +1693,373 @@ const getAvailability = async () => {
         )}
 
 
-        {
-          activeTab === "Consultation" && (
-            <div className="consultation-main-card">
+{
+  activeTab === "Consultation" && (
+    <div className="consultation-main-card">
 
-
-              <div className="consultation-header">
-
-                <div className="consultation-title-wrap">
-
-                  <div className="consultation-line"></div>
-
-                  <div>
-                    <h2>Consultation History</h2>
-
-                    <p>
-                      Track all consultation activities,
-                      approvals, rejections and pending requests
-                    </p>
-                  </div>
-
-
-
-
-                </div>
-
-              </div>
-
-
-         <div className="vendors-stats stats2-grid">
-
-  <div className="stat2-card">
-    <div
-      className="stat2-icon"
-      style={{ background: "#0D614E20", color: "#0D614E" }}
-    >
-      <FaCalendarCheck size={12} />
-    </div>
-    <div className="stat2-info">
-      <h3>Appointment</h3>
-      <div className="stat2-value">{AppointmentStats?.total || 0}</div>
-    </div>
-  </div>
-
-  {/* Confirmed */}
-  <div className="stat2-card">
-    <div
-      className="stat2-icon"
-     style={{ background: "#0D614E20", color: "#0D614E" }}
-    >
-      <FaCheckCircle size={12} />
-    </div>
-    <div className="stat2-info">
-      <h3>Confirmed</h3>
-      <div className="stat2-value">{AppointmentStats?.confirmed || 0}</div>
-    </div>
-  </div>
-
- 
-  <div className="stat2-card">
-    <div
-      className="stat2-icon"
-  style={{ background: "#0D614E20", color: "#0D614E" }}
-    >
-      <FaSyncAlt size={12} />
-    </div>
-    <div className="stat2-info">
-      <h3>Rescheduled</h3>
-      <div className="stat2-value">{AppointmentStats?.rescheduled || 0}</div>
-    </div>
-  </div>
-  <div className="stat2-card">
-    <div
-      className="stat2-icon"
-     style={{ background: "#0D614E20", color: "#0D614E" }}
-    >
-      <FaCheckCircle size={12} />
-    </div>
-    <div className="stat2-info">
-      <h3>Compelted</h3>
-      <div className="stat2-value">
-             {AppointmentStats?.completed || 0}
+      {/* HEADER */}
+      <div className="consultation-header">
+        <div className="consultation-title-wrap">
+          <div className="consultation-line"></div>
+          <div>
+            <h2>Consultation History</h2>
+            <p>
+              Track consultation activities, call status and participant joining details.
+            </p>
+          </div>
+        </div>
       </div>
-    </div>
-  </div>
-  <div className="stat2-card">
-    <div
-      className="stat2-icon"
-      style={{ background: "#0D614E20", color: "#0D614E" }}
-    >
-      <FaExclamationTriangle size={12} />
-    </div>
-    <div className="stat2-info">
-      <h3>Missed</h3>
-      <div className="stat2-value">{AppointmentStats?.missed || 0}</div>
-    </div>
-  </div>
 
-  <div className="stat2-card">
-    <div
-      className="stat2-icon"
-     style={{ background: "#0D614E20", color: "#0D614E" }}
-    >
-      <FaTimesCircle size={12} />
-    </div>
-    <div className="stat2-info">
-      <h3>Cancelled</h3>
-      <div className="stat2-value">{AppointmentStats?.cancelled || 0}</div>
-    </div>
-  </div>
+      {/* STATS */}
+      <div className="vendors-stats stats2-grid">
 
-  
+        <div className="stat2-card">
+          <div className="stat2-icon" style={{ background: "#0D614E20", color: "#0D614E" }}>
+            <FaCalendarCheck size={12} />
+          </div>
+          <div className="stat2-info">
+            <h3>Appointment</h3>
+            <div className="stat2-value">{AppointmentStats?.total || 0}</div>
+          </div>
+        </div>
 
-</div>
-              <div classsName="table-wrapper1">
-                <table className="data-table" >
-                  <thead>
-                    <tr>
-                      <th>Id</th>
-                      <th>Patient Name</th>
-                      <th>Doctor Name</th>
-                      <th>Amount</th>
-                      <th> Slot Date</th>
-                      <th>Start Time</th>
-                      <th>End Time</th>
-                      <th>Consultation Type</th>
-                      <th>Status</th>
-                      <th> Created At</th>
-                      <th> Action</th>
+        <div className="stat2-card">
+          <div className="stat2-icon" style={{ background: "#0D614E20", color: "#0D614E" }}>
+            <FaCheckCircle size={12} />
+          </div>
+          <div className="stat2-info">
+            <h3>Confirmed</h3>
+            <div className="stat2-value">{AppointmentStats?.confirmed || 0}</div>
+          </div>
+        </div>
+
+        <div className="stat2-card">
+          <div className="stat2-icon" style={{ background: "#0D614E20", color: "#0D614E" }}>
+            <FaSyncAlt size={12} />
+          </div>
+          <div className="stat2-info">
+            <h3>Rescheduled</h3>
+            <div className="stat2-value">{AppointmentStats?.rescheduled || 0}</div>
+          </div>
+        </div>
+
+        <div className="stat2-card">
+          <div className="stat2-icon" style={{ background: "#0D614E20", color: "#0D614E" }}>
+            <FaCheckCircle size={12} />
+          </div>
+          <div className="stat2-info">
+            <h3>Completed</h3>
+            <div className="stat2-value">{AppointmentStats?.completed || 0}</div>
+          </div>
+        </div>
+
+        <div className="stat2-card">
+          <div className="stat2-icon" style={{ background: "#0D614E20", color: "#0D614E" }}>
+            <FaExclamationTriangle size={12} />
+          </div>
+          <div className="stat2-info">
+            <h3>Missed</h3>
+            <div className="stat2-value">{AppointmentStats?.missed || 0}</div>
+          </div>
+        </div>
+
+        <div className="stat2-card">
+          <div className="stat2-icon" style={{ background: "#0D614E20", color: "#0D614E" }}>
+            <FaTimesCircle size={12} />
+          </div>
+          <div className="stat2-info">
+            <h3>Cancelled</h3>
+            <div className="stat2-value">{AppointmentStats?.cancelled || 0}</div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* TABLE */}
+      <div className="table-wrapper1">
+        <table className="data-table consultation-table">
+
+          <thead>
+            <tr>
+              <th>Id</th>
+              <th>Patient Name</th>
+              <th>Doctor Name</th>
+              <th>Amount</th>
+              <th>Slot Date</th>
+              <th>Start Time</th>
+              <th>End Time</th>
+              {/* <th>Consultation Type</th> */}
+              <th>Appointment Status</th>
+             
+              <th>Doctor Joining</th>
+              <th>Patient Joining</th>
+              <th>Created At</th>
+            </tr>
+          </thead>
+
+          {ConsultationLoading ? (
+            <tbody>
+              {Array(3).fill(0).map((_, i) => (
+                <tr key={i}>
+                  <td colSpan="13">
+                    <div className="skeleton-row"></div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ) : ConsultationError ? (
+            <tbody>
+              <tr>
+                <td colSpan="13" style={{ color: "red", textAlign: "center" }}>
+                  {ConsultationError}
+                </td>
+              </tr>
+            </tbody>
+          ) : (
+            <tbody>
+              {Data && Data.length > 0 ? (
+                Data.map((consultation, index) => {
+
+                  const slot =
+                    consultation.slot?.[0] ||
+                    consultation.status_history?.find(
+                      (item) => item.new_slot
+                    )?.new_slot ||
+                    consultation.status_history?.[
+                      consultation.status_history.length - 1
+                    ]?.slot || {};
+
+                  const callJoining = consultation.call_joining;
+
+                  const doctorJoined = callJoining?.doctor?.joined;
+                  const patientJoined = callJoining?.patient?.joined;
+
+                  const getJoiningStatus = (joined) => {
+                    if (joined === true) return "Joined";
+                    if (joined === false) return "Not Joined";
+                    return "N/A";
+                  };
+
+                  const getJoiningStyle = (joined) => {
+                    if (joined === true) {
+                      return {
+                        background: "#DCFCE7",
+                        color: "#15803D"
+                      };
+                    }
+
+                    if (joined === false) {
+                      return {
+                        background: "#FEE2E2",
+                        color: "#DC2626"
+                      };
+                    }
+
+                    return {
+                      background: "#F1F5F9",
+                      color: "#64748B"
+                    };
+                  };
+
+                  const callStatus = callJoining?.call_status;
+
+                  return (
+                    <tr key={consultation.id}>
+
+                      <td className="id1">{index + 1}</td>
+
+                      <td>{consultation.patient_name || "-"}</td>
+
+                      <td>{consultation.doctor_name || "-"}</td>
+
+                      <td>
+                        ₹{Number(consultation.amount || 0).toLocaleString("en-IN")}
+                      </td>
+
+                      <td>{slot.date || "-"}</td>
+
+                      <td>{slot.start_time || "-"}</td>
+
+                      <td>{slot.end_time || "-"}</td>
+
+                      {/* <td>
+                        <span className="category-code-badge">
+                          {consultation.consultation_type || "N/A"}
+                        </span>
+                      </td> */}
+
+                      {/* APPOINTMENT STATUS */}
+                      <td>
+                        <span
+                          className="status-badge"
+                          style={getStatusStyle(consultation.status)}
+                        >
+                          {consultation.status || "N/A"}
+                        </span>
+                      </td>
+
+                    
+                      {/* DOCTOR JOINING STATUS */}
+                      <td>
+                        <span
+                          className="consultation-joining-badge"
+                          style={getJoiningStyle(doctorJoined)}
+                        >
+                          {getJoiningStatus(doctorJoined)}
+                        </span>
+                      </td>
+
+                      {/* PATIENT JOINING STATUS */}
+                      <td>
+                        <span
+                          className="consultation-joining-badge"
+                          style={getJoiningStyle(patientJoined)}
+                        >
+                          {getJoiningStatus(patientJoined)}
+                        </span>
+                      </td>
+
+                      {/* CREATED AT */}
+                      <td>
+                        {consultation.created_at ? (
+                          <div className="created-at-wrapper">
+                            <div className="created-at-date">
+                              {new Date(
+                                consultation.created_at
+                              ).toLocaleDateString("en-GB", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </div>
+
+                            <div className="created-at-time">
+                              {new Date(
+                                consultation.created_at
+                              ).toLocaleTimeString("en-IN", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                hour12: true,
+                              })}
+                            </div>
+                          </div>
+                        ) : (
+                          "-"
+                        )}
+                      </td>
 
                     </tr>
-                  </thead>
-                  {ConsultationLoading ? (
-                    Array(3).fill(0).map((_, i) => (
-                      <tr key={i}>
-                        <td colSpan="10"><div className="skeleton-row"></div></td>
-                      </tr>
-                    ))
-                  ) : ConsultationError ? (
-                    <p colSpan="6" style={{ color: "red" }}>{ConsultationError}</p>
-                  ) : (
-                   <tbody>
-  {Data && Data.length > 0 ? (
-    Data.map((consultation, index) => {
-      const slot =
-        consultation.slot?.[0] ||
-        consultation.status_history?.find(
-          (item) => item.new_slot
-        )?.new_slot ||
-        consultation.status_history?.[
-          consultation.status_history.length - 1
-        ]?.slot || {};
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan="13" style={{ textAlign: "center" }}>
+                    No Data Found
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          )}
 
-      return (
-        <tr key={consultation.id}>
-          <td className="id1">{index + 1}</td>
-          <td>{consultation.patient_name}</td>
-          <td>{consultation.doctor_name}</td>
-      <td>{consultation.amount ? `₹${consultation.amount}` : "₹0"}</td>
-
-          <td>{slot.date || "-"}</td>
-          <td>{slot.start_time || "-"}</td>
-          <td>{slot.end_time || "-"}</td>
-
-          <td>
-            <span className="category-code-badge">
-              {consultation.consultation_type || "N/A"}
-            </span>
-          </td>
-
-          <td>
-            <span
-              className="status-badge"
-              style={getStatusStyle(consultation.status)}
-            >
-              {consultation.status}
-            </span>
-          </td>
-     <td>
-  {consultation.created_at ? (
-    <div className="created-at-wrapper">
-      <div className="created-at-date">
-        {new Date(consultation.created_at).toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        })}
+        </table>
       </div>
 
-      <div className="created-at-time">
-        {new Date(consultation.created_at).toLocaleTimeString("en-IN", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: true,
-        })}
-      </div>
-    </div>
-  ) : (
-    "-"
-  )}
-</td>
-          <td> 
-<button
-  type="button"
-  className="faq-action-btn faq-edit-btn"
-  title="View Patient History"
-  onClick={() => navigate(`/PatientHistory/${consultation.id}`)}
->
-  <FaEye />
-</button>
-          </td>
-        </tr>
-      );
-    })
-  ) : (
-    <tr>
-      <td colSpan="10" style={{ textAlign: "center" }}>
-        No Data Found
-      </td>
-    </tr>
-  )}
-</tbody>
-                  )}
-                </table>
-
-
-
-
-              </div>
-
-           {totalPages > 1 && (
-  <div className="order-pagination-container">
-
-    <div className="order-pagination-info">
-      Showing{" "}
-      <strong>
-        {totalCount === 0
-          ? 0
-          : (currentPage - 1) * pageSize + 1}
-      </strong>{" "}
-      to{" "}
-      <strong>
-        {Math.min(
-          currentPage * pageSize,
-          totalCount
-        )}
-      </strong>{" "}
-      of{" "}
-      <strong>{totalCount}</strong>{" "}
-      consultations
-    </div>
-
-    <div className="order-pagination-buttons">
-
-      {/* PREVIOUS */}
-      <button
-        className="order-pagination-btn order-pagination-arrow"
-        disabled={
-          currentPage === 1 ||
-          ConsultationLoading
-        }
-        onClick={() =>
-          getConsultationhistory(currentPage - 1)
-        }
-      >
-        ‹
-      </button>
-
-      {/* FIRST PAGE */}
-      <button
-        className={`order-pagination-btn ${
-          currentPage === 1
-            ? "order-pagination-active"
-            : ""
-        }`}
-        disabled={ConsultationLoading}
-        onClick={() =>
-          getConsultationhistory(1)
-        }
-      >
-        1
-      </button>
-
-      {/* LEFT DOTS */}
-      {currentPage > 3 && (
-        <span className="order-pagination-dots">
-          ...
-        </span>
-      )}
-
- 
-      {Array.from(
-        { length: totalPages },
-        (_, index) => index + 1
-      )
-        .filter(
-          (page) =>
-            page !== 1 &&
-            page !== totalPages &&
-            page >= currentPage - 1 &&
-            page <= currentPage + 1
-        )
-        .map((page) => (
-          <button
-            key={page}
-            className={`order-pagination-btn ${
-              currentPage === page
-                ? "order-pagination-active"
-                : ""
-            }`}
-            disabled={ConsultationLoading}
-            onClick={() =>
-              getConsultationhistory(page)
-            }
-          >
-            {page}
-          </button>
-        ))}
-
- 
-      {currentPage < totalPages - 2 && (
-        <span className="order-pagination-dots">
-          ...
-        </span>
-      )}
-
-      {/* LAST PAGE */}
+      {/* PAGINATION */}
       {totalPages > 1 && (
-        <button
-          className={`order-pagination-btn ${
-            currentPage === totalPages
-              ? "order-pagination-active"
-              : ""
-          }`}
-          disabled={ConsultationLoading}
-          onClick={() =>
-            getConsultationhistory(totalPages)
-          }
-        >
-          {totalPages}
-        </button>
+        <div className="order-pagination-container">
+
+          <div className="order-pagination-info">
+            Showing{" "}
+            <strong>
+              {totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1}
+            </strong>{" "}
+            to{" "}
+            <strong>
+              {Math.min(currentPage * pageSize, totalCount)}
+            </strong>{" "}
+            of <strong>{totalCount}</strong> consultations
+          </div>
+
+          <div className="order-pagination-buttons">
+
+            <button
+              className="order-pagination-btn order-pagination-arrow"
+              disabled={currentPage === 1 || ConsultationLoading}
+              onClick={() => getConsultationhistory(currentPage - 1)}
+            >
+              ‹
+            </button>
+
+            <button
+              className={`order-pagination-btn ${
+                currentPage === 1 ? "order-pagination-active" : ""
+              }`}
+              disabled={ConsultationLoading}
+              onClick={() => getConsultationhistory(1)}
+            >
+              1
+            </button>
+
+            {currentPage > 3 && (
+              <span className="order-pagination-dots">...</span>
+            )}
+
+            {Array.from(
+              { length: totalPages },
+              (_, index) => index + 1
+            )
+              .filter(
+                (page) =>
+                  page !== 1 &&
+                  page !== totalPages &&
+                  page >= currentPage - 1 &&
+                  page <= currentPage + 1
+              )
+              .map((page) => (
+                <button
+                  key={page}
+                  className={`order-pagination-btn ${
+                    currentPage === page ? "order-pagination-active" : ""
+                  }`}
+                  disabled={ConsultationLoading}
+                  onClick={() => getConsultationhistory(page)}
+                >
+                  {page}
+                </button>
+              ))}
+
+            {currentPage < totalPages - 2 && (
+              <span className="order-pagination-dots">...</span>
+            )}
+
+            {totalPages > 1 && (
+              <button
+                className={`order-pagination-btn ${
+                  currentPage === totalPages ? "order-pagination-active" : ""
+                }`}
+                disabled={ConsultationLoading}
+                onClick={() => getConsultationhistory(totalPages)}
+              >
+                {totalPages}
+              </button>
+            )}
+
+            <button
+              className="order-pagination-btn order-pagination-arrow"
+              disabled={currentPage === totalPages || ConsultationLoading}
+              onClick={() => getConsultationhistory(currentPage + 1)}
+            >
+              ›
+            </button>
+
+          </div>
+        </div>
       )}
 
-      {/* NEXT */}
-      <button
-        className="order-pagination-btn order-pagination-arrow"
-        disabled={
-          currentPage === totalPages ||
-          ConsultationLoading
-        }
-        onClick={() =>
-          getConsultationhistory(currentPage + 1)
-        }
-      >
-        ›
-      </button>
-
     </div>
-  </div>
-)}
+  )
+}
 
-
-            </div>
-          )
-        }
-      
 {activeTab === "Transaction" && (
   <div className="consultation-main-card">
 

@@ -1,6 +1,4 @@
-// Built-in copy of the audit log filters response.
-// Used when the filters API is unavailable, so every tab always works.
-// Each tab calls: GET {BASE_URL}/logs/admin/<key>/?page=1&page_size=10&entity_type=...&action=...
+
 const roles = ["admin", "doctor", "patient", "system", "vendor"];
 const base = ["id", "search", "created_from", "created_to", "ordering", "page", "page_size"];
 const ent = ["entity_type", "action", "actor_role", "entity_id", "actor_id"];
