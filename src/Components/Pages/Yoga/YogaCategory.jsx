@@ -6,6 +6,7 @@ import {
   FaTimesCircle,
   FaEdit,
   FaTimes,
+  FaCopy,
 } from "react-icons/fa";
 import { FiTrash2, FiEye, FiUpload, FiSearch } from "react-icons/fi";
 import { BiPlus } from "react-icons/bi";
@@ -264,71 +265,72 @@ const YogaCategory = () => {
     }
   };
 
-  // ================= GET YOGA CATEGORIES =================
-
   const getYogaCategoryList = async () => {
-    const token = sessionStorage.getItem("superadmin_token");
+  const token = sessionStorage.getItem("superadmin_token");
 
-    if (!token) {
+  if (!token) {
+    toast.error("Session expired. Please login again");
+    navigate("/login");
+    return;
+  }
+
+  setLoading(true);
+  setError(null);
+
+  try {
+    const response = await fetch(
+      `${BASE_URL}/yoga/admin/categories/`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem("superadmin_token");
       toast.error("Session expired. Please login again");
       navigate("/login");
       return;
     }
 
-    setLoading(true);
-    setError(null);
+    const data = await response.json();
 
-    try {
-      const response = await fetch(
-        `${BASE_URL}/yoga/admin/categories/`,
-        {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-            Authorization: `Bearer ${token}`,
-            "ngrok-skip-browser-warning": "true",
-          },
-        }
-      );
+    if (response.ok && data.success === true) {
+      const categories = data.data || [];
 
-      if (response.status === 401 || response.status === 403) {
-        sessionStorage.removeItem("superadmin_token");
-        toast.error("Session expired. Please login again");
-        navigate("/login");
-        return;
-      }
+      setYogaCategoryData(categories);
 
-      const data = await response.json();
+      const activeCount = categories.filter(
+        (item) => item.is_active === true
+      ).length;
 
-      if (response.ok && data.status === "success") {
-        setYogaCategoryData(data.data || []);
+      setCategoryStats({
+        total_categories:
+          data.stats?.total_categories ?? data.count ?? categories.length,
 
-        const categories = data.data || [];
-        const activeCount = categories.filter(
-          (item) => item.is_active === true
-        ).length;
+        active_categories:
+          data.stats?.active_categories ?? activeCount,
 
-        setCategoryStats({
-          total_categories:
-            data.stats?.total_categories ?? data.count ?? categories.length,
-          active_categories:
-            data.stats?.active_categories ?? activeCount,
-          inactive_categories:
-            data.stats?.inactive_categories ??
-            categories.length - activeCount,
-        });
-      } else {
-        setError(data.message || "Failed to fetch categories");
-        toast.error(data.message || "Failed to fetch categories");
-      }
-    } catch (error) {
-      console.error("Yoga Category Error:", error);
-      setError("Something went wrong while fetching data.");
-      toast.error("Failed to fetch yoga category data");
-    } finally {
-      setLoading(false);
+        inactive_categories:
+          data.stats?.inactive_categories ??
+          categories.length - activeCount,
+      });
+    } else {
+      setError(data.message || "Failed to fetch categories");
+      toast.error(data.message || "Failed to fetch categories");
     }
-  };
+  } catch (error) {
+    console.error("Yoga Category Error:", error);
+    setError("Something went wrong while fetching data.");
+    toast.error("Failed to fetch yoga category data");
+  } finally {
+    setLoading(false);
+  }
+};
 
   useEffect(() => {
     getYogaCategoryList();
@@ -897,8 +899,7 @@ const YogaCategory = () => {
 
       </div>
 
-      {/* CATEGORY TABLE */}
-
+    
       <div className="table-wrapper">
         <table className="data-table">
 
@@ -909,7 +910,9 @@ const YogaCategory = () => {
               <th>Service Category</th>
               <th>Code</th>
               <th>Image</th>
+                 <th>Created At</th>
               <th>Status</th>
+           
               <th>Actions</th>
             </tr>
           </thead>
@@ -941,20 +944,29 @@ const YogaCategory = () => {
                   <td>{index + 1}</td>
 
                   <td>
-                    <strong>{item.name}</strong>
+                    <strong>{item.name||"N/A"}</strong>
+{item.id && (
+                      <div className="category-id-wrapper">
+                        <span className="category-id-text">
+                          {item.id}
+                        </span>
 
-                    {item.description && (
-                      <div
-                        style={{
-                          fontSize: "12px",
-                          color: "#666",
-                          marginTop: "2px",
-                        }}
-                      >
-                        {item.description.substring(0, 30)}
-                        {item.description.length > 30 && "..."}
+                        <button
+                          type="button"
+                          className="copy-id-btn"
+                          onClick={() => {
+                            navigator.clipboard.writeText(item.id);
+                            toast.success("Category ID copied!");
+                          }}
+                          title="Copy Category ID"
+                        >
+                          <FaCopy size={12} />
+                        </button>
                       </div>
                     )}
+                      
+                      
+                  
                   </td>
 
                   <td>{item.service_category_name || "N/A"}</td>
@@ -991,6 +1003,15 @@ const YogaCategory = () => {
                       </span>
                     )}
                   </td>
+                   <td
+                    style={{
+                      color: "#6b7280",
+                      fontSize: "14px",
+                    }}
+                  >
+                    {new Date(item.created_at).toLocaleDateString()}
+                  </td>
+
 
                   <td>
                     <span
@@ -1797,10 +1818,17 @@ const YogaCategory = () => {
         </div>
       )}
 
-      <ToastContainer
-        position="top-center"
-        autoClose={2000}
-      />
+       <ToastContainer
+             position="top-center"
+             autoClose={5000}
+             newestOnTop
+             closeOnClick
+             pauseOnHover
+             draggable
+             theme="colored"
+             style={{ zIndex: 999999 }}
+           />
+   
     </>
   );
 };

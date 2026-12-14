@@ -506,6 +506,7 @@ icon: <AdminPanelSettingsIcon sx={{ fontSize: 20 }} />,
   path: "#",
   permission: "view_mangement",
   children: [
+    
     {
       title: "Consultation History",
       path: "/Mangement/History",
