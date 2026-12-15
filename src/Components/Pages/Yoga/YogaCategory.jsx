@@ -47,18 +47,16 @@ const YogaCategory = () => {
   const [SelectedYogaCategory, setSelectedYogacategory] = useState(null);
   const [YogaCategoryId, setYogaCategoryId] = useState("");
 
-  // Search and filter
+  
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  // Dynamic statistics
   const [categoryStats, setCategoryStats] = useState({
     total_categories: 0,
     active_categories: 0,
     inactive_categories: 0,
   });
 
-  // Forms
   const [YogaCategoryForm, setYogaCategoryForm] = useState({
     name: "",
     description: "",
@@ -101,7 +99,7 @@ const YogaCategory = () => {
     }
   };
 
-  // ================= RESET EDIT FORM =================
+  
 
   const resetEditForm = () => {
     setEditYogaForm({
@@ -122,7 +120,7 @@ const YogaCategory = () => {
     }
   };
 
-  // ================= ADD FORM CHANGE =================
+ 
 
   const handleCategoryChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -138,7 +136,7 @@ const YogaCategory = () => {
     }));
   };
 
-  // ================= EDIT FORM CHANGE =================
+ 
 
   const handleEditChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -774,67 +772,7 @@ const YogaCategory = () => {
 
       {/* SEARCH AND FILTER */}
 
-      <div className="filter-category">
-        <div className="filter-controls">
-          <div className="search-wrapper">
-            <FiSearch className="search-icon" />
-
-            <input
-              type="text"
-              placeholder="Search by name or code..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="search-input"
-            />
-
-            {searchTerm && (
-              <button
-                type="button"
-                className="clear-search"
-                onClick={() => setSearchTerm("")}
-                title="Clear search"
-              >
-                <FaTimes />
-              </button>
-            )}
-          </div>
-
-          <select
-            className="status-filter-select"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-
-          {(searchTerm || statusFilter !== "all") && (
-            <button
-              type="button"
-              className="clear-filters-btn"
-              onClick={clearFilters}
-              title="Clear filters"
-            >
-              <FiTrash2 />
-            </button>
-          )}
-        </div>
-
-        <div className="category-action-buttons">
-          <button
-            type="button"
-            className="add-customer-btn"
-            onClick={() => {
-              resetForm();
-              setShowYogaCategoryModal(true);
-            }}
-          >
-            <BiPlus />
-            Add Yoga Category
-          </button>
-        </div>
-      </div>
+     
 
       {/* DYNAMIC STATS */}
 
@@ -897,6 +835,67 @@ const YogaCategory = () => {
           </div>
         </div>
 
+      </div>
+       <div className="filter-category">
+        <div className="filter-controls">
+          <div className="search-wrapper">
+            <FiSearch className="search-icon" />
+
+            <input
+              type="text"
+              placeholder="Search by name or code..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="search-input"
+            />
+
+            {searchTerm && (
+              <button
+                type="button"
+                className="clear-search"
+                onClick={() => setSearchTerm("")}
+                title="Clear search"
+              >
+                <FaTimes />
+              </button>
+            )}
+          </div>
+
+          <select
+            className="status-filter-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+
+          {(searchTerm || statusFilter !== "all") && (
+            <button
+              type="button"
+              className="clear-filters-btn"
+              onClick={clearFilters}
+              title="Clear filters"
+            >
+              <FiTrash2 />
+            </button>
+          )}
+        </div>
+
+        <div className="category-action-buttons">
+          <button
+            type="button"
+            className="add-customer-btn"
+            onClick={() => {
+              resetForm();
+              setShowYogaCategoryModal(true);
+            }}
+          >
+            <BiPlus />
+            Add Yoga Category
+          </button>
+        </div>
       </div>
 
     

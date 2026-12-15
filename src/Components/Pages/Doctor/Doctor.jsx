@@ -393,7 +393,7 @@ const [showAddSlotModal, setShowAddSlotModal] = useState(false);
       }
 
       setDoctorData(data?.data?.results || []);
-      setTotalCount(data?.data?.count || 0);
+      setTotalCount(data?.data?.count || 0); 
       setCurrentPage(page);
 
       setNextpage(data?.data?.next || null);
@@ -527,7 +527,8 @@ const handleSaveDoctorSlots = async (payload) => {
           method: "PATCH",
           headers: {
             Accept: "application/json",
-            "Content-Type": "application/json",
+       
+          "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
             "ngrok-skip-browser-warning": "true",
           },

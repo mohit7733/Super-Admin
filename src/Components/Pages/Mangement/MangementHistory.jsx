@@ -45,11 +45,6 @@ const ManagementHistory = () => {
   const [totalCount, setTotalCount] = useState(0);
 
   const totalPages = Math.ceil(totalCount / pageSize);
-
-  // =====================================
-  // STATUS OPTIONS
-  // =====================================
-
   const statusOptions = [
     { label: "Pending", value: "pending" },
     { label: "Confirmed", value: "confirmed" },
@@ -64,9 +59,7 @@ const ManagementHistory = () => {
     { label: "Missed", value: "missed" },
   ];
 
-  // =====================================
-  // FORMAT DATE
-  // =====================================
+ 
 
   const formatDate = (date) => {
     if (!date) return "-";
@@ -78,9 +71,7 @@ const ManagementHistory = () => {
     });
   };
 
-  // =====================================
-  // FORMAT TIME
-  // =====================================
+ 
 
   const formatTime = (time) => {
     if (!time) return "-";
@@ -92,10 +83,7 @@ const ManagementHistory = () => {
     });
   };
 
-  // =====================================
-  // FORMAT STATUS
-  // =====================================
-
+ 
   const formatStatus = (status) => {
     if (!status) return "-";
 
@@ -104,9 +92,7 @@ const ManagementHistory = () => {
       .replace(/\b\w/g, (char) => char.toUpperCase());
   };
 
-  // =====================================
-  // STATUS STYLE
-  // =====================================
+
 
   const getStatusStyle = (status) => {
     switch (status) {
@@ -166,9 +152,7 @@ const ManagementHistory = () => {
     }
   };
 
-  // =====================================
-  // GET CURRENT SLOT
-  // =====================================
+  
 
   const getCurrentSlot = (item) => {
     if (item?.slot?.length > 0) {
@@ -187,9 +171,7 @@ const ManagementHistory = () => {
     return null;
   };
 
-  // =====================================
-  // GET LATEST HISTORY
-  // =====================================
+ 
 
   const getLatestHistory = (item) => {
     if (!item?.status_history?.length) return null;
@@ -197,9 +179,7 @@ const ManagementHistory = () => {
     return item.status_history[item.status_history.length - 1];
   };
 
-  // =====================================
-  // GET CONSULTATION HISTORY API
-  // =====================================
+ 
 
   const getConsultationHistory = async (
     page = 1,
@@ -301,10 +281,7 @@ const ManagementHistory = () => {
     }
   };
 
-  // =====================================
-  // DEBOUNCE SEARCH + FILTERS
-  // API CALL AFTER 500ms
-  // =====================================
+  
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -324,17 +301,12 @@ const ManagementHistory = () => {
     selectedStatus,
   ]);
 
-  // =====================================
-  // CLEAR SEARCH
-  // =====================================
-
+ 
   const handleClearSearch = () => {
     setAppointmentSearch("");
   };
 
-  // =====================================
-  // CLEAR ALL FILTERS
-  // =====================================
+ 
 
   const handleClearFilters = () => {
     setAppointmentSearch("");
@@ -343,9 +315,6 @@ const ManagementHistory = () => {
     setSelectedStatus("");
   };
 
-  // =====================================
-  // PAGINATION
-  // =====================================
 
   const handlePageChange = (page) => {
     if (
@@ -364,13 +333,11 @@ const ManagementHistory = () => {
     });
   };
 
-  // =====================================
-  // RENDER
-  // =====================================
+
 
   return (
     <>
-      {/* PAGE HEADER */}
+ 
 
       <div className="page-header">
         <h1>Appointment Management</h1>
@@ -381,10 +348,7 @@ const ManagementHistory = () => {
         </p>
       </div>
 
-      {/* =====================================
-          STATS
-      ===================================== */}
-
+     
       <div className="vendors-stats stats2-grid">
         <div className="stat2-card">
           <div
