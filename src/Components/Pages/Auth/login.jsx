@@ -8,6 +8,8 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 import BASE_URL from "../../../Base";
 import Ayurmunilogo from "../../Assests/ayurmunilogo1.png"
 import Ayurmuniimages from "../../Assests/Ayurvedicimages.jpg"
+import { SidebarData } from "../../Sidebar/Sidebardata";
+import { getPathByPermission } from "./permissionUtils";
 
 
 const PHONE_PREFIX = "+91";
@@ -26,9 +28,10 @@ const STORAGE_KEYS = {
 };
 
 const Login = () => {
+
   const navigate = useNavigate();
 
- 
+
   const [formData, setFormData] = useState({
     phone_number: "",
     password: "",
@@ -38,7 +41,7 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
 
- 
+
   const formatPhoneNumber = (phone) => {
     const cleaned = phone.replace(/\D/g, "");
     return cleaned.startsWith("+91") ? cleaned : `${PHONE_PREFIX}${cleaned}`;
@@ -67,14 +70,14 @@ const Login = () => {
     const { name, value } = e.target;
 
     if (name === "phone_number") {
-     
+
       const numericValue = value.replace(/\D/g, "").slice(0, MAX_PHONE_LENGTH);
       setFormData(prev => ({ ...prev, [name]: numericValue }));
     } else {
       setFormData(prev => ({ ...prev, [name]: value }));
     }
 
-    
+
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: "" }));
     }
@@ -85,7 +88,7 @@ const Login = () => {
     setRememberMe(checked);
 
     if (!checked) {
-      
+
       Object.values(STORAGE_KEYS).forEach(key => {
         localStorage.removeItem(key);
       });
@@ -116,46 +119,50 @@ const Login = () => {
         }),
       });
 
-  
 
-     const result = await response.json();
-     console.log("")
-if (!response.ok || result.success === false) {
-  throw new Error(
-    result?.message || 
-    result?.error?.message || 
-    "Invalid credentials."
-  );
-}
 
-const data = result.data;
+      const result = await response.json();
+      console.log("")
+      if (!response.ok || result.success === false) {
+        throw new Error(
+          result?.message ||
+          result?.error?.message ||
+          "Invalid credentials."
+        );
+      }
 
-const userRole = data.is_super_admin
-  ? "SUPERADMIN"
-  : data.role?.name;
+      const data = result.data;
 
-sessionStorage.setItem(STORAGE_KEYS.TOKEN, data.access);
+      const userRole = data.is_super_admin
+        ? "SUPERADMIN"
+        : data.role?.name;
 
-sessionStorage.setItem(
-  STORAGE_KEYS.ROLE,
-  userRole
-);
+      sessionStorage.setItem(STORAGE_KEYS.TOKEN, data.access);
 
-sessionStorage.setItem(
-  STORAGE_KEYS.PERMISSIONS,
-  JSON.stringify(data.permissions || [])
-);
+      sessionStorage.setItem(
+        STORAGE_KEYS.ROLE,
+        userRole
+      );
 
-toast.success("Login Successful!");
+      sessionStorage.setItem(
+        STORAGE_KEYS.PERMISSIONS,
+        JSON.stringify(data.permissions || [])
+      );
 
-const route = getRouteByRole(userRole);
-console.log("userRole", userRole);
-console.log("route", route);
+      toast.success("Login Successful!");
+      let route = data.is_super_admin
+      ? getRouteByRole(userRole)
+      : getPathByPermission(data.permissions?.[0]);
+      
+      console.log("route", route);
 
-setTimeout(() => {
-  navigate(route);
-}, 1000);
-} catch (err) {
+
+      setTimeout(() => {
+        navigate(route);
+        // console.log(route);
+
+      }, 1000);
+    } catch (err) {
       console.error("Login error:", err);
       toast.error(err.message || "Something went wrong. Please try again.");
     } finally {
@@ -177,12 +184,11 @@ setTimeout(() => {
   // };
 
   const getRouteByRole = (role) => {
-  if (role === "SUPERADMIN") {
-    return "/dashboard";
-  }
-
-  return "/vendor";
-};
+    if (role === "SUPERADMIN") {
+      return "/dashboard";
+    }
+    return "/vendor";
+  };
 
   const checkExistingSession = useCallback(() => {
     const token = sessionStorage.getItem(STORAGE_KEYS.TOKEN);
@@ -209,7 +215,7 @@ setTimeout(() => {
     }
   }, []);
 
-  
+
   useEffect(() => {
     checkExistingSession();
     loadSavedCredentials();
@@ -218,19 +224,19 @@ setTimeout(() => {
   return (
     <>
       <div
-  className="login-content"
-  style={{
-    backgroundImage: `linear-gradient(
+        className="login-content"
+        style={{
+          backgroundImage: `linear-gradient(
       rgba(114, 123, 121, 0.55),
       rgba(141, 207, 192, 0.55)
     ), url(${Ayurmuniimages})`,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    backgroundRepeat: "no-repeat",
-    minHeight: "100vh",
-    width: "100%",
-  }}
->
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+          minHeight: "100vh",
+          width: "100%",
+        }}
+      >
         <div className="login-card">
           <div className="login-header">
             <div className="logo1">
@@ -365,8 +371,8 @@ setTimeout(() => {
           </form>
         </div>
       </div>
-    <ToastContainer position="top-center" autoClose={2000} />
-   </>
+      <ToastContainer position="top-center" autoClose={2000} />
+    </>
   );
 };
 

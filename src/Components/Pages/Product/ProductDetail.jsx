@@ -197,6 +197,63 @@ const fetchTaxClasses = async () => {
   }
 };
 
+
+
+// Get existing GST from variant API response
+const getExistingGst = (variant) => {
+  return getVariantTaxes(variant).find(
+    (tax) => tax.tax_type === "GST"
+  ) || null;
+};
+const getVariantTaxes = (variant) => {
+  if (Array.isArray(variant?.taxes)) {
+    return variant.taxes;
+  }
+
+  if (variant?.taxes && typeof variant.taxes === "object") {
+    return [variant.taxes];
+  }
+
+  return [];
+};
+const getMatchingTaxClass = (variant) => {
+  const existingGst = getExistingGst(variant);
+
+  if (!existingGst || !taxClasses.length) return "";
+
+  const existingPercentage = Number(
+    existingGst.percent ?? existingGst.rate ?? existingGst.percentage
+  );
+
+  const matchingTax = taxClasses.find((tax) => {
+    const taxPercentage = Number(
+      tax.percentage ?? tax.rate ?? tax.gst_percentage
+    );
+
+    return taxPercentage === existingPercentage;
+  });
+
+  return matchingTax ? String(matchingTax.id) : "";
+};
+
+// Open approval modal with existing HSN and GST values
+const openApprovalModal = (variant) => {
+  setSelectedVariantForAction(variant);
+
+  // HSN prefill
+  setHsnCode(variant?.hsn_code || "");
+
+  // GST Tax Class prefill
+  const matchingTaxClass = getMatchingTaxClass(variant);
+  setTaxClass(matchingTaxClass);
+
+  setHsnError("");
+  setTaxClassError("");
+  setReason("");
+
+  setActionType("approve");
+  setShowActionModal(true);
+};
  
   const applyFilters = () => {
     let filtered = [...variants];
@@ -257,7 +314,6 @@ const handleVariantAction = async (
       return;
     }
 
-    // Payload mein variant_id nahi bhejna hai
     const payload = {
       status:
         action === "approve"
@@ -286,7 +342,6 @@ const handleVariantAction = async (
       payload.reason = reasonText.trim();
     }
 
-    // Variant ID endpoint URL mein jayegi
     const response = await fetch(
       `${BASE_URL}/vendors/admin/variant/${variantId}/review-status/`,
       {
@@ -317,14 +372,19 @@ const handleVariantAction = async (
             ...item,
             approval_status: newStatus,
             status: newStatus,
+
+            // Update HSN after approval
             hsn_code:
               action === "approve"
                 ? hsnCode.trim()
                 : item.hsn_code,
+
+            // Update selected Tax Class ID
             tax_class:
               action === "approve"
                 ? taxClass
                 : item.tax_class,
+
             reason:
               action === "reject" || action === "suspend"
                 ? reasonText.trim()
@@ -347,9 +407,7 @@ const handleVariantAction = async (
     setReason("");
     setOpenMenuId(null);
 
-    toast.success(
-      `Variant ${newStatus} successfully`
-    );
+    toast.success(`Variant ${newStatus} successfully`);
   } catch (error) {
     console.error("Variant action error:", error);
     toast.error(
@@ -357,6 +415,7 @@ const handleVariantAction = async (
     );
   }
 };
+
 
 
   const handleBulkAction = async (action) => {
@@ -959,9 +1018,11 @@ const handleVariantAction = async (
                       <div className="detail-row">
                         <span className="detail-label">Taxes</span>
                         <span className="detail-value">
-                          {selectedVariant.taxes?.map((tax, idx) => (
-                            <span key={idx} className="tax-tag">{tax.name}: {tax.rate}%</span>
-                          ))}
+{getVariantTaxes(selectedVariant).map((tax, idx) => (
+  <span key={tax.id || idx} className="tax-tag">
+    {tax.name}: {tax.percent ?? tax.rate ?? 0}%
+  </span>
+))}
                         </span>
                       </div>
                     </div>
@@ -1029,28 +1090,14 @@ const handleVariantAction = async (
                     <div className="variant-detail-section actions-section">
                       <h5 className="detail-section-title">Actions</h5>
                       <div className="action-buttons-group horizontal">
-                        <button 
-                          className="actionss-btn approves-btn"
-                onClick={() => {
-  setSelectedVariantForAction(selectedVariant);
+                      
+<button
+  className="actionss-btn approves-btn"
+  onClick={() => openApprovalModal(selectedVariant)}
+>
+  <FaCheckCircle /> Approve
+</button>
 
-  setHsnCode(selectedVariant?.hsn_code || "");
-
-  const existingTaxClass = taxClasses.find(
-    (tax) =>
-      tax.id === selectedVariant?.tax_class ||
-      tax.code === selectedVariant?.tax_class ||
-      tax.name === selectedVariant?.tax_class
-  );
-
-  setTaxClass(existingTaxClass?.id || "");
-
-  setShowActionModal(true);
-  setActionType("approve");
-}}
-                        >
-                          <FaCheckCircle /> Approve
-                        </button>
                         <button 
                           className="actionss-btn rejectss-btn"
                           onClick={() => {
@@ -1373,84 +1420,49 @@ const handleVariantAction = async (
        
 {/* HSN Code */}
 {actionType === "approve" && (
-  <div className="hsn-tax-field">
-    <label className="label" htmlFor="approval-hsn-code">
-      HSN Code <span>*</span>
-    </label>
+ <div className="form-group">
+  <label>HSN Code *</label>
 
-    <div className="hsn-input-wrap">
-      <input
-        id="approval-hsn-code"
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={8}
-        value={hsnCode}
-        placeholder="Enter 8-digit HSN Code"
-        className={`approval-input ${
-          hsnError ? "approval-input-error" : ""
-        }`}
-        onChange={(e) => {
-          const rawValue = e.target.value;
-          const numericValue = rawValue.replace(/\D/g, "").slice(0, 8);
+  <input
+    type="text"
+    value={hsnCode}
+    onChange={(e) => {
+      const value = e.target.value.replace(/\D/g, "").slice(0, 8);
+      setHsnCode(value);
+      setHsnError("");
+    }}
+    placeholder="Enter 8 digit HSN Code"
+    maxLength={8}
+  />
 
-          setHsnCode(numericValue);
-
-          if (/\D/.test(rawValue)) {
-            setHsnError("Only numbers are allowed.");
-          } else if (
-            numericValue.length > 0 &&
-            numericValue.length !== 8
-          ) {
-            setHsnError("HSN Code must be exactly 8 digits.");
-          } else {
-            setHsnError("");
-          }
-        }}
-      />
-
-      {hsnError && (
-        <small className="validation-error">{hsnError}</small>
-      )}
-    </div>
-  </div>
+  {hsnError && (
+    <span className="error-message">{hsnError}</span>
+  )}
+</div>
 )}
 
 
 {actionType === "approve" && (
-  <div className="hsn-tax-field">
-    <label className="label" htmlFor="approval-tax-class">
-      Tax Class <span>*</span>
-    </label>
+<div className="form-group">
+  <label>GST Tax Class *</label>
 
-    <div className="hsn-input-wrap">
-      <select
-        id="approval-tax-class"
-        value={taxClass}
-        className={`approval-input approval-select ${
-          taxClassError ? "approval-input-error" : ""
-        }`}
-        onChange={(e) => {
-          setTaxClass(e.target.value);
-          setTaxClassError(
-            e.target.value ? "" : "Please select Tax Class."
-          );
-        }}
-      >
-        <option value="">Select Tax Class</option>
+  <select
+  value={taxClass}
+  onChange={(e) => setTaxClass(e.target.value)}
+>
+  <option value="">Select Tax Class</option>
 
-        {taxClasses.map((tax) => (
-          <option key={tax.id} value={tax.id}>
-            {tax.name} ({tax.percentage}%)
-          </option>
-        ))}
-      </select>
+  {taxClasses.map((tax) => (
+    <option key={tax.id} value={String(tax.id)}>
+      {tax.name} ({tax.percentage ?? tax.rate}%)
+    </option>
+  ))}
+</select>
 
-      {taxClassError && (
-        <small className="validation-error">{taxClassError}</small>
-      )}
-    </div>
-  </div>
+  {taxClassError && (
+    <span className="error-message">{taxClassError}</span>
+  )}
+</div>
 )}
       </div>
 
