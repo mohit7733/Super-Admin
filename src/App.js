@@ -170,7 +170,7 @@ function App() {
         <Route
           path="/packages/edit/:id"
           element={
-            <ProtectedRoute permission="edit_packages">
+            <ProtectedRoute >
               <Layout>
                 <EditPackage />
               </Layout>
@@ -213,7 +213,7 @@ function App() {
         <Route
           path="/Add-Reward"
           element={
-            <ProtectedRoute permission="view_add_reward">
+            <ProtectedRoute >
               <Layout>
                 <AddReward />
               </Layout>
@@ -247,7 +247,7 @@ function App() {
         <Route
           path="/reward/edit/:id"
           element={
-            <ProtectedRoute permission="view_edit_reward">
+            <ProtectedRoute >
               <Layout>
                 <EditReward />
               </Layout>
@@ -287,7 +287,7 @@ function App() {
         <Route
           path="/LegalPolicies"
           element={
-            <ProtectedRoute permission="manage_legal_policies">
+            <ProtectedRoute permission="view_legal_policies">
               <Layout>
                 <Policy />
               </Layout>
@@ -366,16 +366,16 @@ function App() {
     </ProtectedRoute>
   }
 />
-    <Route
+    {/* <Route
   path="/LegalPolicies"
   element={
-    <ProtectedRoute permission="manage_legal_policies">
+    <ProtectedRoute permission="view_legal_policies">
       <Layout>
         <Policy />
       </Layout>
     </ProtectedRoute>
   }
-/>
+/> */}
 
         <Route
           path="/question"
@@ -391,7 +391,7 @@ function App() {
         <Route
           path="/main/category"
           element={
-            <ProtectedRoute permission="view_category">
+            <ProtectedRoute permission="view_service_category">
               <Layout>
                 <Category />
               </Layout>
@@ -477,7 +477,7 @@ function App() {
            <Route
           path="/packages"
           element={
-            <ProtectedRoute permission="view_packages">
+            <ProtectedRoute permission="manage_packages">
               <Layout>
                 <Packages/>
               </Layout>
@@ -573,7 +573,7 @@ function App() {
         <Route
           path="/question/prakriti"
           element={
-            <ProtectedRoute permission="view_question">
+            <ProtectedRoute permission="view_prakriti_questions">
               <Layout>
                 <Prakriti />
               </Layout>
@@ -677,7 +677,7 @@ function App() {
         <Route
           path="/content/banner"
           element={
-            <ProtectedRoute permission="manage_banner">
+            <ProtectedRoute permission="view_inner_banner">
               <Layout>
                 <Banner />
               </Layout>
@@ -701,7 +701,7 @@ function App() {
         <Route
           path="/question/medical"
           element={
-            <ProtectedRoute permission="view_question">
+            <ProtectedRoute permission="view_medical_questions">
               <Layout>
                 <Medical />
               </Layout>
@@ -813,7 +813,7 @@ function App() {
         <Route
           path="/tax-class"
           element={
-            <ProtectedRoute permission="manage_tax_class" >
+            <ProtectedRoute permission="view_tax_class" >
               <Layout>
                 <Unicommerece />
               </Layout>
@@ -834,7 +834,7 @@ function App() {
           path="/prakirti"
           element={
 
-            <ProtectedRoute permission="view_prakirti">
+            <ProtectedRoute permission="view_prakriti_analysis">
               <Layout>
                 <Prakiritianalysis />
               </Layout>
@@ -1106,7 +1106,7 @@ function App() {
         <Route
           path="/coupons"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute permission="view_coupons">
               <Layout>
                 <Coupons />
               </Layout>
