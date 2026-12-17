@@ -1,587 +1,380 @@
-// ProductDetail.js - Updated with Product Details Section First
-import React, { useState, useEffect } from 'react';
-import './ProductDetail.css';
+// ProductDetail.js – cleaned up version (API logic same, UI improved)
+import React, { useState, useEffect } from "react";
+import { useLocation, useParams, useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
-import { 
-  BsThreeDotsVertical, 
-  BsGrid, 
-  BsList, 
+import {
   BsSearch,
-  BsFilter,
-  BsDownload,
-  BsPrinter,
-  BsChevronDown,
-  BsChevronUp,
   BsX,
   BsCheck2,
   BsChevronLeft,
-  BsChevronRight
+  BsChevronRight,
+  BsArrowLeft,
+  BsDownload,
 } from "react-icons/bs";
-import { 
-  FaEye, 
-  FaEdit, 
-  FaCheckCircle, 
-  FaTimesCircle, 
-  FaBan, 
-  FaUndo, 
-  FaStar, 
-  FaStarHalfAlt, 
-  FaRegStar,
-  FaShoppingCart,
-  FaUserCircle,
-  FaStore,
-  FaBoxOpen,
-  FaClipboardList,
-  FaChartBar,
-  FaArrowLeft,
-  FaSort,
-  FaSortUp,
-  FaSortDown,
-  FaClock,
-  FaTruck,
-  FaCheckDouble,
-  FaTimes,
-  FaInfoCircle,
-  FaBox,
-  FaCube,
-  FaList,
-  FaThLarge,
-  FaFilter
-} from "react-icons/fa";
-import { 
-  FiPackage, 
-  FiBox, 
-  FiCalendar, 
-  FiUser, 
-  FiTag, 
-  FiBuilding, 
-  FiArrowLeft, 
-  FiClock, 
-  FiTrendingUp, 
-  FiTrendingDown, 
-  FiDollarSign, 
-  FiShoppingBag, 
-  FiMail, 
-  FiPhone,
-  FiMapPin,
-  FiGlobe,
-  FiAward,
-  FiShield,
-  FiCheck,
-  FiX
-} from "react-icons/fi";
+import { FaCheckCircle, FaTimesCircle, FaBan, FaFilter } from "react-icons/fa";
+import { FiPackage, FiClock, FiCheck, FiX } from "react-icons/fi";
 import BASE_URL from "../../../Base";
-import { useParams, useNavigate } from 'react-router-dom';
+import "./ProductDetail.css";
 
+/* ---------------------------------------------------------
+   Small helpers (component ke bahar – re-create nahi hote)
+--------------------------------------------------------- */
+const fmtDate = (value, opts = { year: "numeric", month: "short", day: "numeric" }) =>
+  value ? new Date(value).toLocaleDateString("en-US", opts) : "N/A";
+
+const fmtMoney = (value) => `₹${(parseFloat(value) || 0).toFixed(2)}`;
+
+// API kabhi `quantity` bhejti hai kabhi `stock` – dono handle
+const getStock = (v) => Number(v?.quantity ?? v?.stock ?? 0);
+const isLowStock = (v) => getStock(v) < Number(v?.low_stock_threshold ?? 10);
+
+const getVariantTaxes = (variant) => {
+  if (Array.isArray(variant?.taxes)) return variant.taxes;
+  if (variant?.taxes && typeof variant.taxes === "object") return [variant.taxes];
+  return [];
+};
+
+const getExistingGst = (variant) =>
+  getVariantTaxes(variant).find((tax) => tax.tax_type === "GST") || null;
+
+const getCoverImage = (variant) =>
+  variant?.media?.find((m) => m.is_cover)?.media_url || variant?.media?.[0]?.media_url || null;
+
+const STATUS_MAP = {
+  approved: { cls: "badge-approved", label: "Approved", icon: <FaCheckCircle /> },
+  pending: { cls: "badge-pending", label: "Pending", icon: <FiClock /> },
+  rejected: { cls: "badge-rejected", label: "Rejected", icon: <FaTimesCircle /> },
+  suspended: { cls: "badge-suspended", label: "Suspended", icon: <FaBan /> },
+};
+
+const StatusBadge = ({ status }) => {
+  const info = STATUS_MAP[status?.toLowerCase()] || STATUS_MAP.pending;
+  return (
+    <span className={`status-badge ${info.cls}`}>
+      {info.icon} {info.label}
+    </span>
+  );
+};
+
+const YesNo = ({ value }) => (
+  <span className={`flag ${value ? "flag-yes" : "flag-no"}`}>
+    {value ? <FiCheck /> : <FiX />} {value ? "Yes" : "No"}
+  </span>
+);
+
+// Approve se pehle admin ko ek nazar mein dikhe kya theek hai / kya nahi
+const getChecklist = (v, product) => {
+  const imgs = v.media?.length || 0;
+  const stock = getStock(v);
+  const gst = getVariantTaxes(v)[0];
+  return [
+    { ok: imgs > 0, label: imgs > 0 ? "Images added" : "No images", sub: imgs > 0 ? `${imgs} image${imgs > 1 ? "s" : ""}` : "" },
+    { ok: !!product?.full_description, label: product?.full_description ? "Description complete" : "Description missing", sub: "" },
+    {
+      ok: parseFloat(v.selling_price) > 0,
+      label: parseFloat(v.selling_price) > 0 ? "Price set" : "Price missing",
+      sub: parseFloat(v.selling_price) > 0 ? `₹${parseFloat(v.selling_price).toFixed(0)}${gst ? `, ${/%/.test(gst.name || "") ? gst.name : `${gst.name || "Tax"} ${gst.percent ?? gst.rate ?? ""}%`}` : ""}` : "",
+    },
+    { ok: stock > 0, label: stock > 0 ? "In stock" : "No stock", sub: `${stock} units available` },
+    { ok: !!v.hsn_code, label: v.hsn_code ? "HSN code set" : "HSN code missing", sub: v.hsn_code ? "" : "Added while approving" },
+  ];
+};
+
+const STATUS_FILTERS = ["all", "approved", "pending", "rejected", "suspended"];
+
+const authHeaders = (token) => ({
+  Accept: "application/json",
+  Authorization: `Bearer ${token}`,
+  "ngrok-skip-browser-warning": "true",
+});
+
+/* ========================================================= */
 function ProductDetail() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { productId } = useParams();
-  const [taxClasses, setTaxClasses] = useState([]);
 
- 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [productData, setProductData] = useState(null);
   const [variants, setVariants] = useState([]);
-  const [filteredVariants, setFilteredVariants] = useState([]);
+  const [taxClasses, setTaxClasses] = useState([]);
+
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [showFilters, setShowFilters] = useState(false);
+
+  // modal
   const [showActionModal, setShowActionModal] = useState(false);
   const [selectedVariantForAction, setSelectedVariantForAction] = useState(null);
-  const [actionType, setActionType] = useState('');
-  const [reason, setReason] = useState('');
-  const [activeTab, setActiveTab] = useState('variants');
-  const [orders, setOrders] = useState([]);
-  const [reviews, setReviews] = useState([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [sortField, setSortField] = useState('title');
-  const [sortDirection, setSortDirection] = useState('asc');
-  const [selectedVariants, setSelectedVariants] = useState([]);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [actionType, setActionType] = useState("");
+  const [reason, setReason] = useState("");
   const [hsnCode, setHsnCode] = useState("");
-const [taxClass, setTaxClass] = useState("");
-const [hsnError, setHsnError] = useState("");
-const [taxClassError, setTaxClassError] = useState("");
-  const [expandedSections, setExpandedSections] = useState({
-    productInfo: true,
-    pricing: true,
-    shipping: true,
-    variants: true
-  });
-   const [openMenuId, setOpenMenuId] = useState(null);
+  const [taxClass, setTaxClass] = useState("");
+  const [hsnError, setHsnError] = useState("");
+  const [taxClassError, setTaxClassError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  
+  const handleBack = () => navigate(`/Product${location.search}`);
+
+  /* ---------------- data loading ---------------- */
   useEffect(() => {
     fetchProductDetails();
     fetchTaxClasses();
-  
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
 
+  // selected variant badalne par cover image set karo
   useEffect(() => {
-    applyFilters();
-  }, [variants, searchTerm, statusFilter, sortField, sortDirection]);
-
-  useEffect(() => {
-    if (selectedVariant?.media?.length > 0) {
-      const coverImage = selectedVariant.media.find(m => m.is_cover);
-      setSelectedImage(coverImage?.media_url || selectedVariant.media[0]?.media_url);
-      setCurrentImageIndex(selectedVariant.media.findIndex(m => 
-        m.media_url === (coverImage?.media_url || selectedVariant.media[0]?.media_url)
-      ));
+    const media = selectedVariant?.media || [];
+    if (media.length === 0) {
+      setSelectedImage(null);
+      setCurrentImageIndex(0);
+      return;
     }
-  }, [selectedVariant]);
+    const coverIndex = Math.max(
+      0,
+      media.findIndex((m) => m.is_cover)
+    );
+    setCurrentImageIndex(coverIndex);
+    setSelectedImage(media[coverIndex].media_url);
+  }, [selectedVariant?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fetchProductDetails = async () => {
+  // Escape dabane par modal band
+  useEffect(() => {
+    if (!showActionModal) return undefined;
+    const onKey = (e) => e.key === "Escape" && closeModal();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showActionModal]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // silent = true: page ka full-screen loader mat dikhao (action ke baad refresh ke liye)
+  const fetchProductDetails = async (silent = false) => {
     const token = sessionStorage.getItem("superadmin_token");
+    if (!token) {
+      toast.error("Session expired. Please login again");
+      setLoading(false);
+      navigate("/login");
+      return;
+    }
+
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
+      setError(null);
+
       const response = await fetch(`${BASE_URL}/vendors/admin/product/?id=${productId}`, {
-        method: 'GET',
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-          "ngrok-skip-browser-warning": "true",
-        },
+        method: "GET",
+        headers: authHeaders(token),
       });
 
-      if (!response.ok) throw new Error('Failed to fetch product details');
-      const result = await response.json();
-
-      if (result.success) {
-        setProductData(result.data.product);
-        setVariants(result.data.variants);
-        setFilteredVariants(result.data.variants);
-        if (result.data.variants.length > 0) {
-          setSelectedVariant(result.data.variants[0]);
-        }
-      } else {
-        setError(result.message || 'Failed to load product');
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        navigate("/login");
+        return;
       }
+
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result?.message || "Failed to fetch product details");
+      }
+
+      const list = result?.data?.variants || [];
+      setProductData(result?.data?.product || {});
+      setVariants(list);
+
+      // Pehli baar: pehla variant auto-select. Refresh par: wahi variant (naye data ke saath).
+      setSelectedVariant((prev) => {
+        if (prev) return list.find((v) => v.id === prev.id) || null;
+        return silent ? null : list[0] || null;
+      });
     } catch (err) {
-      setError(err.message);
+      console.error("Product Details Error:", err);
+      setError(err.message || "Failed to fetch product details");
+      toast.error(err.message || "Failed to fetch product details");
     } finally {
       setLoading(false);
     }
   };
-const fetchTaxClasses = async () => {
-  try {
-    const token = sessionStorage.getItem("superadmin_token");
 
-    const response = await fetch(
-      `${BASE_URL}/vendors/admin/unicommerce-tax-class/
-`,
-      {
+  const fetchTaxClasses = async () => {
+    try {
+      const token = sessionStorage.getItem("superadmin_token");
+      const response = await fetch(`${BASE_URL}/vendors/admin/unicommerce-tax-class/`, {
         method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${token}`,
-          "ngrok-skip-browser-warning": "true",
-        },
+        headers: authHeaders(token),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to fetch tax classes");
       }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "Failed to fetch tax classes");
+      setTaxClasses(result.data || []);
+    } catch (err) {
+      console.error("Tax classes error:", err);
+      toast.error("Failed to load tax classes");
     }
+  };
 
-    setTaxClasses(result.data || []);
-  } catch (error) {
-    console.error("Tax classes error:", error);
-    toast.error("Failed to load tax classes");
-  }
-};
-
-
-
-// Get existing GST from variant API response
-const getExistingGst = (variant) => {
-  return getVariantTaxes(variant).find(
-    (tax) => tax.tax_type === "GST"
-  ) || null;
-};
-const getVariantTaxes = (variant) => {
-  if (Array.isArray(variant?.taxes)) {
-    return variant.taxes;
-  }
-
-  if (variant?.taxes && typeof variant.taxes === "object") {
-    return [variant.taxes];
-  }
-
-  return [];
-};
-const getMatchingTaxClass = (variant) => {
-  const existingGst = getExistingGst(variant);
-
-  if (!existingGst || !taxClasses.length) return "";
-
-  const existingPercentage = Number(
-    existingGst.percent ?? existingGst.rate ?? existingGst.percentage
-  );
-
-  const matchingTax = taxClasses.find((tax) => {
-    const taxPercentage = Number(
-      tax.percentage ?? tax.rate ?? tax.gst_percentage
-    );
-
-    return taxPercentage === existingPercentage;
+  /* ---------------- filters ---------------- */
+  const filteredVariants = variants.filter((v) => {
+    const q = searchTerm.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      v.title?.toLowerCase().includes(q) ||
+      v.variant_code?.toLowerCase().includes(q) ||
+      v.size?.toLowerCase().includes(q);
+    const status = (v.approval_status || v.status || "").toLowerCase();
+    const matchesStatus = statusFilter === "all" || status === statusFilter;
+    return matchesSearch && matchesStatus;
   });
 
-  return matchingTax ? String(matchingTax.id) : "";
-};
+  const statusCount = (s) =>
+    variants.filter((v) => (v.approval_status || v.status || "").toLowerCase() === s).length;
 
-// Open approval modal with existing HSN and GST values
-const openApprovalModal = (variant) => {
-  setSelectedVariantForAction(variant);
-
-  // HSN prefill
-  setHsnCode(variant?.hsn_code || "");
-
-  // GST Tax Class prefill
-  const matchingTaxClass = getMatchingTaxClass(variant);
-  setTaxClass(matchingTaxClass);
-
-  setHsnError("");
-  setTaxClassError("");
-  setReason("");
-
-  setActionType("approve");
-  setShowActionModal(true);
-};
- 
-  const applyFilters = () => {
-    let filtered = [...variants];
-    if (searchTerm) {
-      filtered = filtered.filter(v => 
-        v.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        v.variant_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        v.size?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-    if (statusFilter !== 'all') {
-      filtered = filtered.filter(v => v.status?.toLowerCase() === statusFilter);
-    }
-    filtered.sort((a, b) => {
-      let aVal = a[sortField] || '';
-      let bVal = b[sortField] || '';
-      if (sortField === 'mrp' || sortField === 'selling_price' || sortField === 'stock') {
-        aVal = parseFloat(aVal) || 0;
-        bVal = parseFloat(bVal) || 0;
-      } else {
-        aVal = String(aVal).toLowerCase();
-        bVal = String(bVal).toLowerCase();
-      }
-      if (sortDirection === 'asc') return aVal > bVal ? 1 : -1;
-      return aVal < bVal ? 1 : -1;
-    });
-    setFilteredVariants(filtered);
+  /* ---------------- modal helpers ---------------- */
+  const getMatchingTaxClass = (variant) => {
+    const gst = getExistingGst(variant);
+    if (!gst || !taxClasses.length) return "";
+    const pct = Number(gst.percent ?? gst.rate ?? gst.percentage);
+    const match = taxClasses.find(
+      (t) => Number(t.percentage ?? t.rate ?? t.gst_percentage) === pct
+    );
+    return match ? String(match.id) : "";
   };
 
-  const handleSort = (field) => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortDirection('asc');
-    }
-  };
-
-
-const handleVariantAction = async (
-  variantId,
-  action,
-  reasonText = ""
-) => {
-  try {
-    const token = sessionStorage.getItem("superadmin_token");
-
-    if (!variantId) {
-      toast.error("Variant ID is missing");
-      return;
-    }
-
-    if (
-      (action === "reject" || action === "suspend") &&
-      !reasonText.trim()
-    ) {
-      toast.error("Please enter reason");
-      return;
-    }
-
-    const payload = {
-      status:
-        action === "approve"
-          ? "approved"
-          : action === "reject"
-          ? "rejected"
-          : "suspended",
-    };
-
-    if (action === "approve") {
-      if (!/^\d{4,8}$/.test(hsnCode.trim())) {
-        toast.error("Please enter a valid HSN Code");
-        return;
-      }
-
-      if (!taxClass) {
-        toast.error("Please select Tax Class");
-        return;
-      }
-
-      payload.hsn_code = hsnCode.trim();
-      payload.gst_tax_class_id = taxClass;
-    }
-
-    if (action === "reject" || action === "suspend") {
-      payload.reason = reasonText.trim();
-    }
-
-    const response = await fetch(
-      `${BASE_URL}/vendors/admin/variant/${variantId}/review-status/`,
-      {
-        method: "PATCH",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-          "ngrok-skip-browser-warning": "true",
-        },
-        body: JSON.stringify(payload),
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message || "Failed to update variant status"
-      );
-    }
-
-    const newStatus = payload.status;
-
-    const updatedVariant = (item) =>
-      item.id === variantId
-        ? {
-            ...item,
-            approval_status: newStatus,
-            status: newStatus,
-
-            // Update HSN after approval
-            hsn_code:
-              action === "approve"
-                ? hsnCode.trim()
-                : item.hsn_code,
-
-            // Update selected Tax Class ID
-            tax_class:
-              action === "approve"
-                ? taxClass
-                : item.tax_class,
-
-            reason:
-              action === "reject" || action === "suspend"
-                ? reasonText.trim()
-                : item.reason,
-          }
-        : item;
-
-    setVariants((prev) => prev.map(updatedVariant));
-
-    setSelectedVariant((prev) =>
-      prev ? updatedVariant(prev) : prev
-    );
-
-    setSelectedVariantForAction(null);
-    setShowActionModal(false);
+  const resetModalFields = () => {
     setHsnCode("");
     setTaxClass("");
     setHsnError("");
     setTaxClassError("");
     setReason("");
-    setOpenMenuId(null);
+  };
 
-    toast.success(`Variant ${newStatus} successfully`);
-  } catch (error) {
-    console.error("Variant action error:", error);
-    toast.error(
-      error.message || "Server Error. Please try again later."
-    );
-  }
-};
+  const closeModal = () => {
+    setShowActionModal(false);
+    setSelectedVariantForAction(null);
+    resetModalFields();
+  };
 
+  const openApprovalModal = (variant) => {
+    resetModalFields();
+    setSelectedVariantForAction(variant);
+    setHsnCode(variant?.hsn_code || "");
+    setTaxClass(getMatchingTaxClass(variant));
+    setActionType("approve");
+    setShowActionModal(true);
+  };
 
+  const openReasonModal = (variant, type) => {
+    resetModalFields();
+    setSelectedVariantForAction(variant);
+    setActionType(type);
+    setShowActionModal(true);
+  };
 
-  const handleBulkAction = async (action) => {
-    if (selectedVariants.length === 0) {
-      alert('Please select at least one variant');
-      return;
-    }
+  /* ---------------- review action (approve / reject / suspend) ---------------- */
+  const handleVariantAction = async (variantId, action, reasonText = "") => {
+    try {
+      const token = sessionStorage.getItem("superadmin_token");
+      if (!variantId) return toast.error("Variant ID is missing");
 
-    if (window.confirm(`Are you sure you want to ${action} ${selectedVariants.length} variant(s)?`)) {
-      const reasonText = window.prompt(`Please provide a reason for ${action}ing these variants:`);
-      if (action === 'reject' || action === 'suspend') {
-        if (!reasonText || reasonText.trim() === '') {
-          alert('Reason is required');
-          return;
-        }
+      if ((action === "reject" || action === "suspend") && !reasonText.trim()) {
+        return toast.error("Please enter reason");
       }
 
-      for (const variantId of selectedVariants) {
-        await handleVariantAction(variantId, action, reasonText || '');
+      const payload = {
+        status: action === "approve" ? "approved" : action === "reject" ? "rejected" : "suspended",
+      };
+
+      if (action === "approve") {
+        if (!/^\d{8}$/.test(hsnCode.trim())) return toast.error("Please enter a valid 8-digit HSN Code");
+        if (!taxClass) return toast.error("Please select Tax Class");
+        payload.hsn_code = hsnCode.trim();
+        payload.gst_tax_class_id = taxClass;
+      } else {
+        payload.reason = reasonText.trim();
+      }
+
+      setSubmitting(true);
+      const response = await fetch(`${BASE_URL}/vendors/admin/variant/${variantId}/review-status/`, {
+        method: "PATCH",
+        headers: { ...authHeaders(token), "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to update variant status");
+      }
+
+      closeModal();
+      await fetchProductDetails(true); // silent refresh – page jump nahi karega
+      toast.success(`Variant ${payload.status} successfully`);
+    } catch (err) {
+      console.error("Variant action error:", err);
+      toast.error(err.message || "Server Error. Please try again later.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const submitModal = () => {
+    if (actionType === "approve") {
+      if (!/^\d{8}$/.test(hsnCode)) {
+        setHsnError("HSN Code must be exactly 8 digits.");
+        return toast.error("Please enter a valid 8-digit HSN Code.");
+      }
+      if (!taxClass) {
+        setTaxClassError("Please select Tax Class.");
+        return toast.error("Please select Tax Class.");
       }
     }
-  };
-
-
-  const nextImage = () => {
-    if (selectedVariant?.media?.length > 0) {
-      const newIndex = (currentImageIndex + 1) % selectedVariant.media.length;
-      setCurrentImageIndex(newIndex);
-      setSelectedImage(selectedVariant.media[newIndex].media_url);
+    if ((actionType === "reject" || actionType === "suspend") && !reason.trim()) {
+      return toast.error(
+        actionType === "reject" ? "Please enter rejection reason." : "Please enter suspension reason."
+      );
     }
+    handleVariantAction(selectedVariantForAction.id, actionType, reason);
   };
 
-  const prevImage = () => {
-    if (selectedVariant?.media?.length > 0) {
-      const newIndex = (currentImageIndex - 1 + selectedVariant.media.length) % selectedVariant.media.length;
-      setCurrentImageIndex(newIndex);
-      setSelectedImage(selectedVariant.media[newIndex].media_url);
-    }
+  /* ---------------- gallery ---------------- */
+  const showImage = (index) => {
+    const media = selectedVariant?.media || [];
+    if (!media.length) return;
+    const next = (index + media.length) % media.length;
+    setCurrentImageIndex(next);
+    setSelectedImage(media[next].media_url);
   };
 
-  const selectThumbnail = (index) => {
-    setCurrentImageIndex(index);
-    setSelectedImage(selectedVariant.media[index].media_url);
+  /* ---------------- export ---------------- */
+  const exportVariants = () => {
+    if (!variants.length) return;
+    const rows = variants.map((v) => ({
+      "Variant Name": v.title,
+      SKU: v.variant_code,
+      Size: `${v.size ?? ""} ${v.weightage ?? ""}`.trim(),
+      MRP: v.mrp,
+      "Selling Price": v.selling_price,
+      Stock: getStock(v),
+      Status: v.approval_status || v.status,
+    }));
+    const headers = Object.keys(rows[0]);
+    const csv = [
+      headers.join(","),
+      ...rows.map((r) => headers.map((h) => JSON.stringify(r[h] ?? "")).join(",")),
+    ].join("\n");
+    const url = window.URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "variants_data.csv";
+    a.click();
+    window.URL.revokeObjectURL(url);
   };
 
-
-  const getStatusBadge = (status) => {
-    const statusMap = {
-      'approved': { class: 'badge-approved', label: 'Approved', icon: <FaCheckCircle /> },
-      'pending': { class: 'badge-pending', label: 'Pending', icon: <FiClock /> },
-      'rejected': { class: 'badge-rejected', label: 'Rejected', icon: <FaTimesCircle /> },
-      'suspended': { class: 'badge-suspended', label: 'Suspended', icon: <FaBan /> }
-    };
-    const info = statusMap[status?.toLowerCase()] || statusMap['pending'];
-    return (
-      <span className={`status-badge ${info.class}`}>
-        {info.icon} {info.label}
-      </span>
-    );
-  };
-
-  const getOrderStatusBadge = (status) => {
-    const map = {
-      'delivered': { class: 'order-delivered', label: 'Delivered', icon: <FaCheckDouble /> },
-      'shipped': { class: 'order-shipped', label: 'Shipped', icon: <FaTruck /> },
-      'processing': { class: 'order-processing', label: 'Processing', icon: <FaClock /> },
-      'cancelled': { class: 'order-cancelled', label: 'Cancelled', icon: <FaTimes /> }
-    };
-    const info = map[status?.toLowerCase()] || map['processing'];
-    return (
-      <span className={`order-status ${info.class}`}>
-        {info.icon} {info.label}
-      </span>
-    );
-  };
-
-  const renderStars = (rating) => {
-    const stars = [];
-    const full = Math.floor(rating);
-    const half = rating % 1 >= 0.5;
-    for (let i = 0; i < 5; i++) {
-      if (i < full) stars.push(<FaStar key={i} className="star-filled" />);
-      else if (i === full && half) stars.push(<FaStarHalfAlt key={i} className="star-half" />);
-      else stars.push(<FaRegStar key={i} className="star-empty" />);
-    }
-    return stars;
-  };
-
-  const calculateStats = () => {
-    const totalStock = variants.reduce((sum, v) => sum + (v.stock || 0), 0);
-    const approved = variants.filter(v => v.status?.toLowerCase() === 'approved').length;
-    const pending = variants.filter(v => v.status?.toLowerCase() === 'pending').length;
-    const rejected = variants.filter(v => v.status?.toLowerCase() === 'rejected').length;
-    const suspended = variants.filter(v => v.status?.toLowerCase() === 'suspended').length;
-    return { totalStock, approved, pending, rejected, suspended, total: variants.length };
-  };
-
-  const stats = calculateStats();
-
-  const toggleSection = (section) => {
-    setExpandedSections(prev => ({ ...prev, [section]: !prev[section] }));
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    }).format(amount);
-  };
-
-  const exportData = (type) => {
-    let data = [];
-    let filename = '';
-    
-    if (type === 'variants') {
-      data = variants.map(v => ({
-        'Variant Name': v.title,
-        'SKU': v.variant_code,
-        'Size': `${v.size} ${v.weightage}`,
-        'MRP': v.mrp,
-        'Selling Price': v.selling_price,
-        'Stock': v.stock,
-        'Status': v.status
-      }));
-      filename = 'variants_data.csv';
-    } else if (type === 'orders') {
-      data = orders.map(o => ({
-        'Order ID': o.id,
-        'Customer': o.customer,
-        'Variant': o.variant,
-        'Qty': o.qty,
-        'Amount': o.amount,
-        'Date': o.date,
-        'Status': o.status
-      }));
-      filename = 'orders_data.csv';
-    } else if (type === 'reviews') {
-      data = reviews.map(r => ({
-        'Customer': r.customer,
-        'Rating': r.rating,
-        'Comment': r.comment,
-        'Date': r.date,
-        'Variant': r.variant
-      }));
-      filename = 'reviews_data.csv';
-    }
-
-    if (data.length > 0) {
-      const headers = Object.keys(data[0]);
-      const csv = [
-        headers.join(','),
-        ...data.map(row => headers.map(h => JSON.stringify(row[h] || '')).join(','))
-      ].join('\n');
-      
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      window.URL.revokeObjectURL(url);
-    }
-  };
-
+  /* ---------------- early returns ---------------- */
   if (loading) {
     return (
       <div className="loading-container">
@@ -600,7 +393,7 @@ const handleVariantAction = async (
         <div className="error-icon">⚠️</div>
         <h3>Error Loading Product</h3>
         <p>{error}</p>
-        <button onClick={() => window.location.reload()} className="btns-primary">
+        <button onClick={() => fetchProductDetails()} className="btns-primary">
           Retry
         </button>
       </div>
@@ -615,332 +408,74 @@ const handleVariantAction = async (
     );
   }
 
+  const sv = selectedVariant;
+  const discount =
+    sv && parseFloat(sv.mrp) > 0
+      ? Math.max(0, (1 - parseFloat(sv.selling_price) / parseFloat(sv.mrp)) * 100)
+      : 0;
+  const modalIsApprove = actionType === "approve";
+  const modalTone = actionType === "reject" ? "reject" : actionType === "suspend" ? "suspend" : "approve";
+  const approveReady = /^\d{8}$/.test(hsnCode) && !!taxClass;
+
+  /* ========================= RENDER ========================= */
+  const checklist = sv ? getChecklist(sv, productData) : [];
+  const issues = checklist.filter((c) => !c.ok).length;
+  const media = sv?.media || [];
+
   return (
     <>
-    <div className="product-detail-container">
-     
- 
+      <div className="product-detail-container">
+        <button type="button" className="product-back-btn" onClick={handleBack}>
+          <BsArrowLeft /> Back to Products
+        </button>
 
-   
-      <div className="product-header">
-        <div className="product-header-left">
+        {/* ---------- Title ---------- */}
+        <div className="pd-title">
           <h1 className="product-title">{productData.name}</h1>
           <div className="product-meta-tags">
-          
-            <span className="meta-tag">
-              <FiCalendar /> {new Date(productData.created_at).toLocaleDateString('en-US', { 
-                year: 'numeric', 
-                month: 'short', 
-                day: 'numeric' 
-              })}
+            {variants.length === 1 && sv && <StatusBadge status={sv.approval_status} />}
+            <span className="meta-text">Added {fmtDate(productData.created_at, { year: "numeric", month: "short", day: "numeric" })}</span>
+            <span className="meta-text">{productData.vendor_business_name}</span>
+            <span className="meta-text">
+              {variants.length} variant{variants.length !== 1 ? "s" : ""}
             </span>
-            <span className="meta-tag">
-              
-               {productData.vendor_business_name}
-            </span>
-            <span className="meta-tag">
-              <FiPackage /> {variants.length} Variants
-            </span>
-            {/* <span className="meta-tag">
-              {getStatusBadge('approved')}
-            </span> */}
-          </div>
-        </div>
-        <div className="product-header-right">
-         
-          {/* <button className="btn-primary">
-            <FaEdit /> Edit Product
-          </button> */}
-        </div>
-      </div>
-
-    
- 
-      
-      <div className="product-details-section">
-        <div className="details-header">
-          <h3 className="details-title">
-            <FiPackage className="details-title-icon" />
-            Product Details
-          </h3>
-          {/* <span className="product-id-badge">{productData.id}</span> */}
-        </div>
-        
-        <div className="product-details-grid">
-          {/* Left Column - Product Information */}
-          <div className="details-column">
-            <div className="details-group">
-              <h4 className="details-group-title">
-                <FaInfoCircle className="group-icon" />
-                Basic Information
-              </h4>
-              <div className="details-row">
-                <span className="details-label">Product Name</span>
-                <span className="details-value">{productData.name}</span>
-              </div>
-              <div className="details-row">
-                <span className="details-label">Brand</span>
-                <span className="details-value brand-name">{productData.brand_name}</span>
-              </div>
-              <div className="details-row">
-                <span className="details-label">Manufacturer</span>
-                <span className="details-value">{productData.manufacturer || 'N/A'}</span>
-              </div>
-              <div className="details-row">
-                <span className="details-label">Origin</span>
-                <span className="details-value">{productData.origin || 'N/A'}</span>
-              </div>
-              <div className="details-row">
-                <span className="details-label">Treatment Type</span>
-                <span className="details-value">{productData.treatment_type || 'N/A'}</span>
-              </div>
-            </div>
-
-            <div className="details-group">
-              <h4 className="details-group-title">
-                <FiBox className="group-icon" />
-                Category & Classification
-              </h4>
-              <div className="details-row">
-                <span className="details-label">Category</span>
-                <span className="details-value">{productData.product_category_name || 'N/A'}</span>
-              </div>
-              <div className="details-row">
-                <span className="details-label">Subcategory</span>
-                <span className="details-value">{productData.subcategory || 'N/A'}</span>
-              </div>
-             
-            
-            </div>
-          </div>
-
-       
-          <div className="details-column">
-            <div className="details-group">
-              <h4 className="details-group-title">
-                <FaStore className="group-icon" />
-                Vendor Information
-              </h4>
-              <div className="details-row">
-                <span className="details-label">Vendor</span>
-                <span className="details-value vendor-name">{productData.vendor_business_name}</span>
-              </div>
-              <div className="details-row">
-                <span className="details-label">Phone</span>
-                <span className="details-value">{productData.vendor_phone_number || 'N/A'}</span>
-              </div>
-             
-              <div className="details-row">
-                <span className="details-label">Added On</span>
-                <span className="details-value">{new Date(productData.created_at).toLocaleDateString('en-US', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit'
-                })}</span>
-              </div>
-            </div>
-
-            <div className="details-group">
-              <h4 className="details-group-title">
-                <FiShield className="group-icon" />
-                Status & Features
-              </h4>
-              {/* <div className="details-row">
-                <span className="details-label">Status</span>
-                <span className="details-value">{productData.status}</span>
-              </div> */}
-              <div className="details-row">
-                <span className="details-label">Featured</span>
-                <span className="details-value">
-                  {productData.is_featured ? 
-                    <span className="featured-tag"><FaCheckCircle /> Featured</span> : 
-                    <span className="not-featured-tag"><FaTimesCircle /> Not Featured</span>
-                  }
-                </span>
-              </div>
-              <div className="details-row">
-                <span className="details-label">Nutrition</span>
-                <span className="details-value">
-                  {productData.is_nutrition ? 
-                    <span className="yes-tag"><FiCheck /> Yes</span> : 
-                    <span className="no-tag"><FiX /> No</span>
-                  }
-                </span>
-              </div>
-              <div className="details-row">
-                <span className="details-label">Last Updated</span>
-                <span className="details-value">{new Date(productData.updated_at).toLocaleDateString('en-US', {
-                  year: 'numeric',
-                  month: 'short',
-                  day: 'numeric'
-                })}</span>
-              </div>
-            </div>
+            {variants.length > 1 &&
+              ["pending", "approved", "rejected", "suspended"].map(
+                (st) =>
+                  statusCount(st) > 0 && (
+                    <span key={st} className={`meta-tag meta-${st}`}>
+                      {statusCount(st)} {st}
+                    </span>
+                  )
+              )}
           </div>
         </div>
 
-      
-        <div className="details-group full-width">
-          <h4 className="details-group-title">
-            {/* <FiClipboardList className="group-icon" /> */}
-            Description
-          </h4>
-          <p className="product-description">{productData.full_description || 'No description available'}</p>
-          {productData.short_description && (
-            <div className="short-description">
-              <strong>Short Description:</strong>
-              <p>{productData.short_description}</p>
-            </div>
-          )}
-          {productData.how_to_use && (
-            <div className="how-to-use">
-              <strong>How to Use:</strong>
-              <p>{productData.how_to_use}</p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="tabs-container">
-        {/* <div className="tabs-header">
-          <button 
-            className={`tab-btn ${activeTab === 'variants' ? 'active' : ''}`}
-            onClick={() => setActiveTab('variants')}
-          >
-            <FaCube /> Variants <span className="tab-count">{variants.length}</span>
-          </button>
-          <button 
-            className={`tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
-            onClick={() => setActiveTab('orders')}
-          >
-            <FiShoppingBag /> Orders <span className="tab-count">{orders.length}</span>
-          </button>
-          <button 
-            className={`tab-btn ${activeTab === 'reviews' ? 'active' : ''}`}
-            onClick={() => setActiveTab('reviews')}
-          >
-            <FaStar /> Reviews <span className="tab-count">{reviews.length}</span>
-          </button>
-          <button 
-            className={`tab-btn ${activeTab === 'analytics' ? 'active' : ''}`}
-            onClick={() => setActiveTab('analytics')}
-          >
-            <FaChartBar /> Analytics
-          </button>
-        </div> */}
-
-    
-        {activeTab === 'variants' && (
-          <div className="tab-content">
-           
-            <div className="variants-toolbar">
-              <div className="search-box">
-                <BsSearch className="search-icon" />
-                <input
-                  type="text"
-                  placeholder="Search variants by name, SKU..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-                {searchTerm && (
-                  <button className="clear-search" onClick={() => setSearchTerm('')}>
-                    <BsX />
-                  </button>
-                )}
-              </div>
-              <div className="toolbar-actions">
-                <div className="filter-wrapper">
-                  <button className="filter-btn" onClick={() => setShowFilters(!showFilters)}>
-                    <FaFilter /> Filter {statusFilter !== 'all' && <span className="filter-active-dot"></span>}
-                  </button>
-                  {showFilters && (
-                    <div className="filter-dropdown">
-                      <div className="filter-option" onClick={() => setStatusFilter('all')}>
-                        <span>All</span>
-                        {statusFilter === 'all' && <BsCheck2 className="filter-check" />}
-                      </div>
-                      <div className="filter-option" onClick={() => setStatusFilter('approved')}>
-                        <span>Approved</span>
-                        {statusFilter === 'approved' && <BsCheck2 className="filter-check" />}
-                      </div>
-                      <div className="filter-option" onClick={() => setStatusFilter('pending')}>
-                        <span>Pending</span>
-                        {statusFilter === 'pending' && <BsCheck2 className="filter-check" />}
-                      </div>
-                      <div className="filter-option" onClick={() => setStatusFilter('rejected')}>
-                        <span>Rejected</span>
-                        {statusFilter === 'rejected' && <BsCheck2 className="filter-check" />}
-                      </div>
-                      <div className="filter-option" onClick={() => setStatusFilter('suspended')}>
-                        <span>Suspended</span>
-                        {statusFilter === 'suspended' && <BsCheck2 className="filter-check" />}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-         
-            {selectedVariants.length > 0 && (
-              <div className="bulk-actions-bar">
-                <span className="bulk-count">{selectedVariants.length} variant(s) selected</span>
-                <div className="bulk-actions">
-                  <button className="bulk-btn approve" onClick={() => handleBulkAction('approve')}>
-                    <FaCheckCircle /> Approve All
-                  </button>
-                  <button className="bulk-btn reject" onClick={() => handleBulkAction('reject')}>
-                    <FaTimesCircle /> Reject All
-                  </button>
-                  <button className="bulk-btn suspend" onClick={() => handleBulkAction('suspend')}>
-                    <FaBan /> Suspend All
-                  </button>
-                  <button className="bulk-btn clear" onClick={() => setSelectedVariants([])}>
-                    <BsX /> Clear
-                  </button>
-                </div>
-              </div>
-            )}
-
-          
-            {selectedVariant && (
-              <div className="selected-variant-card animate-slide-down">
-                <div className="variant-selector-header">
-                  <div className="variant-selector-title">
-                    <FaBoxOpen className="title-icon" />
-                    <h4>Selected Variant</h4>
-                    <span className="variant-name-badge">{selectedVariant.title}</span>
-                    <span className="variant-status-inline">{getStatusBadge(selectedVariant.approval_status)}</span>
-                  </div>
-                  <button className="btn-outline-small" onClick={() => setSelectedVariant(null)}>
-                    <BsX /> Clear
-                  </button>
-                </div>
-
-                <div className="selected-variant-layout">
-                  {/* Image Gallery */}
+        <div className="pd-layout">
+          {/* ================= MAIN ================= */}
+          <div className="pd-main">
+            {/* ---- Product details ---- */}
+            <section className="pd-card">
+              <header className="pd-card-head">
+                <h2>Product details</h2>
+              </header>
+              <div className="pd-card-body">
+                <div className="pd-prod">
                   <div className="variant-gallery">
                     <div className="main-image-container">
-                      {selectedVariant.media?.length > 0 ? (
+                      {media.length > 0 ? (
                         <>
-                          <img 
-                            src={selectedImage }
-                            alt={selectedVariant.title}
-                            className="main-gallery-image"
-                       
-                          />
-                          {selectedVariant.media.length > 1 && (
+                          <img src={selectedImage} alt={sv?.title} className="main-gallery-image" />
+                          {media.length > 1 && (
                             <>
-                              <button className="gallery-nav prev" onClick={prevImage}>
+                              <button className="gallery-nav prev" onClick={() => showImage(currentImageIndex - 1)} aria-label="Previous image">
                                 <BsChevronLeft />
                               </button>
-                              <button className="gallery-nav next" onClick={nextImage}>
+                              <button className="gallery-nav next" onClick={() => showImage(currentImageIndex + 1)} aria-label="Next image">
                                 <BsChevronRight />
                               </button>
                               <div className="image-counter">
-                                {currentImageIndex + 1} / {selectedVariant.media.length}
+                                {currentImageIndex + 1} / {media.length}
                               </div>
                             </>
                           )}
@@ -952,666 +487,494 @@ const handleVariantAction = async (
                         </div>
                       )}
                     </div>
-                    
-                    
-                    {selectedVariant.media?.length > 0 && (
+                    {media.length > 1 && (
                       <div className="thumbnail-strip">
-                        {selectedVariant.media.map((media, idx) => (
-                          <div 
-                            key={idx}
-                            className={`thumbnail-item ${currentImageIndex === idx ? 'active' : ''}`}
-                            onClick={() => selectThumbnail(idx)}
-                          >
-                            <img 
-                              src={media.media_url}
-                              alt={`Thumbnail ${idx + 1}`}
-                           
-                            />
+                        {media.map((m, idx) => (
+                          <div key={idx} className={`thumbnail-item ${currentImageIndex === idx ? "active" : ""}`} onClick={() => showImage(idx)}>
+                            <img src={m.media_url} alt={`Thumbnail ${idx + 1}`} />
                           </div>
                         ))}
                       </div>
                     )}
                   </div>
 
-                 
-                  <div className="variant-gallery-details">
-                    <div className="variant-detail-section">
-                      <h5 className="detail-section-title">Variant Information</h5>
-                      <div className="detail-row">
-                        <span className="detail-label">Variant Name</span>
-                        <span className="detail-value highlight">{selectedVariant.title||"N/A"}</span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">SKU</span>
-                        <span className="detail-value sku-code">{selectedVariant.sku_code||"N/A"}</span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Vendor SKU</span>
-                        <span className="detail-value">{selectedVariant.vendor_sku_code||"N/A"} </span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Size</span>
-                        <span className="detail-value">{selectedVariant.size} {selectedVariant.weightage}</span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">HSN Code</span>
-                        <span className="detail-value">{selectedVariant.hsn_code || "N/A"}</span>
-                      </div>
+                  <dl className="kv">
+                    <div>
+                      <dt>Brand</dt>
+                      <dd className="brand-name">{productData.brand_name || "N/A"}</dd>
                     </div>
-
-                    <div className="variant-detail-section">
-                      <h5 className="detail-section-title">Pricing</h5>
-                      <div className="detail-row">
-                        <span className="detail-label">MRP</span>
-                        <span className="detail-value mrp">₹{parseFloat(selectedVariant.mrp).toFixed(2)}</span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Selling Price</span>
-                        <span className="detail-value selling">₹{parseFloat(selectedVariant.selling_price).toFixed(2)}</span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Discount</span>
-                        <span className="detail-value discount">
-                          {((1 - parseFloat(selectedVariant.selling_price) / parseFloat(selectedVariant.mrp)) * 100).toFixed(0)}%
-                        </span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Taxes</span>
-                        <span className="detail-value">
-{getVariantTaxes(selectedVariant).map((tax, idx) => (
-  <span key={tax.id || idx} className="tax-tag">
-    {tax.name}: {tax.percent ?? tax.rate ?? 0}%
-  </span>
-))}
-                        </span>
-                      </div>
+                    <div>
+                      <dt>Manufacturer</dt>
+                      <dd>{productData.manufacturer || "N/A"}</dd>
                     </div>
-
-                    <div className="variant-detail-section">
-                      <h5 className="detail-section-title">Stock & Status</h5>
-                      <div className="detail-row">
-                        <span className="detail-label">Stock</span>
-                        <span
-  className={`detail-value ${
-    (selectedVariant.quantity ?? 0) < (selectedVariant.low_stock_threshold ?? 10)
-      ? "low-stock"
-      : ""
-  }`}
->
-  {selectedVariant.quantity ?? 0} units
-                          {selectedVariant.stock < selectedVariant.low_stock_threshold && 
-                            <span className="low-stock-warning"> ⚠️ Low stock</span>
-                          }
-                        </span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Low Stock Threshold</span>
-                        <span className="detail-value">{selectedVariant.low_stock_threshold} units</span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Returnable</span>
-                        <span className="detail-value">
-  {selectedVariant.is_returnable ? (
-    <span >
-         <FaCheckCircle color="#0D614E" size={18} />  Yes
-    </span>
-  ) : (
-    <span style={{ color: "#0D614E" ,textAlign:"center",fontSize:"10px",marginBottom:"4px"}}>
-      <FaTimesCircle style={{ marginRight: "5px" }} />
-      No
-    </span>
-  )}
-</span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Pay on Delivery</span>
-<span className="detail-value">
-  {selectedVariant.pay_on_delivery ? (
-     <span >
-         <FaCheckCircle color="#0D614E" size={18} />  Yes
-    </span>
-  ) : (
-    <FaTimesCircle color="#dc3545" size={18} />
-  )}
-</span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Free Shipping</span>
-                        <span className="detail-value">{selectedVariant.is_free_shipping ? '✅ Yes' : '❌ No'}</span>
-                      </div>
-                      {selectedVariant.reason && (
-                        <div className="detail-row">
-                          <span className="detail-label">Reason</span>
-                          <span className="detail-value reason-text">{selectedVariant.reason}</span>
-                        </div>
-                      )}
+                    <div>
+                      <dt>Category</dt>
+                      <dd>{productData.product_category_name || "N/A"}</dd>
                     </div>
-
-                    <div className="variant-detail-section actions-section">
-                      <h5 className="detail-section-title">Actions</h5>
-                      <div className="action-buttons-group horizontal">
-                      
-<button
-  className="actionss-btn approves-btn"
-  onClick={() => openApprovalModal(selectedVariant)}
->
-  <FaCheckCircle /> Approve
-</button>
-
-                        <button 
-                          className="actionss-btn rejectss-btn"
-                          onClick={() => {
-                            setSelectedVariantForAction(selectedVariant);
-                            setShowActionModal(true);
-                            setActionType('reject');
-                          }}
-                        >
-                          <FaTimesCircle /> Reject
-                        </button>
-                        <button 
-                          className="actionss-btn suspends-btn"
-                          onClick={() => {
-                            setSelectedVariantForAction(selectedVariant);
-                            setShowActionModal(true);
-                            setActionType('suspend');
-                          }}
-                        >
-                          <FaBan /> Suspend
-                        </button>
-                      </div>
+                    <div>
+                      <dt>Subcategory</dt>
+                      <dd>{productData.subcategory || "N/A"}</dd>
                     </div>
+                    <div>
+                      <dt>Origin</dt>
+                      <dd>{productData.origin || "N/A"}</dd>
+                    </div>
+                    <div>
+                      <dt>Treatment type</dt>
+                      <dd>{productData.treatment_type || "N/A"}</dd>
+                    </div>
+                    <div>
+                      <dt>Featured</dt>
+                      <dd>{productData.is_featured ? "Featured" : "Not featured"}</dd>
+                    </div>
+                    <div>
+                      <dt>Nutrition</dt>
+                      <dd className={productData.is_nutrition ? "txt-ok" : "txt-bad"}>{productData.is_nutrition ? "Yes" : "No"}</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="pd-desc">
+                  <div>
+                    <small>Description</small>
+                    <p>{productData.full_description || "No description available"}</p>
+                  </div>
+                  {productData.short_description && (
+                    <div>
+                      <small>Short description</small>
+                      <p>{productData.short_description}</p>
+                    </div>
+                  )}
+                  {productData.how_to_use && (
+                    <div>
+                      <small>How to use</small>
+                      <p>{productData.how_to_use}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* ---- Variants ---- */}
+            <section className="pd-card">
+              <header className="pd-card-head">
+                <h2>Variants</h2>
+                <span className="variant-count">
+                  {variants.length} variant{variants.length !== 1 ? "s" : ""}
+                </span>
+              </header>
+
+              {variants.length > 1 && (
+                <div className="variants-toolbar">
+                  <div className="search-box">
+                    <BsSearch className="search-icon" />
+                    <input type="text" placeholder="Search variants by name, SKU..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+                    {searchTerm && (
+                      <button className="clear-search" onClick={() => setSearchTerm("")} aria-label="Clear search">
+                        <BsX />
+                      </button>
+                    )}
+                  </div>
+                  <div className="filter-wrapper">
+                    <button className="filter-btn" onClick={() => setShowFilters((x) => !x)}>
+                      <FaFilter /> Filter
+                      {statusFilter !== "all" && <span className="filter-active-dot"></span>}
+                    </button>
+                    {showFilters && (
+                      <div className="filter-dropdown">
+                        {STATUS_FILTERS.map((st) => (
+                          <div
+                            key={st}
+                            className="filter-option"
+                            onClick={() => {
+                              setStatusFilter(st);
+                              setShowFilters(false);
+                            }}
+                          >
+                            <span style={{ textTransform: "capitalize" }}>{st}</span>
+                            {statusFilter === st && <BsCheck2 className="filter-check" />}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
+              )}
+
+              <div className="table-wrapper">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Variant</th>
+                      <th>Size</th>
+                      <th>MRP</th>
+                      <th>Price</th>
+                      <th>Stock</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredVariants.length > 0 ? (
+                      filteredVariants.map((variant) => {
+                        const cover = getCoverImage(variant);
+                        return (
+                          <tr key={variant.id} className={selectedVariant?.id === variant.id ? "selected-row" : ""} onClick={() => setSelectedVariant(variant)}>
+                            <td>
+                              <div className="variant-info">
+                                {cover ? (
+                                  <img src={cover} alt={variant.title} className="variant-image-small" />
+                                ) : (
+                                  <span className="variant-image-small variant-image-empty">
+                                    <FiPackage />
+                                  </span>
+                                )}
+                                <div className="variant-details">
+                                  <span className="variant-title">{variant.title}</span>
+                                  <span className="variant-sku">SKU {variant.sku_code || variant.variant_code}</span>
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              {variant.size} {variant.weightage}
+                            </td>
+                            <td>{fmtMoney(variant.mrp)}</td>
+                            <td>{fmtMoney(variant.selling_price)}</td>
+                            <td className={`stock-cell ${isLowStock(variant) ? "low-stock" : ""}`}>{getStock(variant)}</td>
+                            <td>
+                              <StatusBadge status={variant.approval_status} />
+                            </td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr>
+                        <td colSpan="6" className="table-empty">
+                          No Variants Found
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
+
+              <div className="table-footer">
+                <span>
+                  Showing {filteredVariants.length} of {variants.length} variants
+                </span>
+                <button className="footer-btn" onClick={exportVariants}>
+                  <BsDownload /> Export
+                </button>
+              </div>
+            </section>
+
+            {/* ---- Selected variant ---- */}
+            {sv && (
+              <section className="pd-card">
+                <header className="pd-card-head">
+                  <h2>
+                    Selected variant · {sv.size} {sv.weightage}
+                  </h2>
+                </header>
+                <div className="pd-card-body">
+                  <div className="stats">
+                    <div className="stat">
+                      <small>MRP</small>
+                      <strong>{fmtMoney(sv.mrp)}</strong>
+                    </div>
+                    <div className="stat">
+                      <small>Selling price</small>
+                      <strong>{fmtMoney(sv.selling_price)}</strong>
+                    </div>
+                    <div className="stat">
+                      <small>Discount</small>
+                      <strong>{discount.toFixed(0)}%</strong>
+                    </div>
+                    <div className="stat">
+                      <small>Stock</small>
+                      <strong className={isLowStock(sv) ? "txt-bad" : ""}>{getStock(sv)} units</strong>
+                    </div>
+                  </div>
+
+                  <dl className="kv kv-3">
+                    <div>
+                      <dt>SKU</dt>
+                      <dd>{sv.sku_code || sv.variant_code || "N/A"}</dd>
+                    </div>
+                    <div>
+                      <dt>Vendor SKU</dt>
+                      <dd>{sv.vendor_sku_code || "N/A"}</dd>
+                    </div>
+                    <div>
+                      <dt>HSN code</dt>
+                      <dd>{sv.hsn_code || "N/A"}</dd>
+                    </div>
+                    <div>
+                      <dt>Tax</dt>
+                      <dd>
+                        {getVariantTaxes(sv).length > 0
+                          ? getVariantTaxes(sv).map((tax, idx) => (
+                              <span key={tax.id || idx} className="tax-tag">
+                                {tax.name}: {tax.percent ?? tax.rate ?? 0}%
+                              </span>
+                            ))
+                          : "N/A"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Low stock threshold</dt>
+                      <dd>{sv.low_stock_threshold ?? 10} units</dd>
+                    </div>
+                    <div>
+                      <dt>Returnable</dt>
+                      <dd>
+                        <YesNo value={sv.is_returnable} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Pay on delivery</dt>
+                      <dd>
+                        <YesNo value={sv.pay_on_delivery} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Free shipping</dt>
+                      <dd>
+                        <YesNo value={sv.is_free_shipping} />
+                      </dd>
+                    </div>
+                    {sv.reason && (
+                      <div>
+                        <dt>Reason</dt>
+                        <dd className="reason-text">{sv.reason}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </div>
+              </section>
             )}
+          </div>
 
-            {/* ===== VARIANTS TABLE ===== */}
-            <div className="variants-table-wrapper">
-              <div className="table-header">
-                <h4>All Variants</h4>
-                <span className="variant-count">{filteredVariants.length} variants</span>
+          {/* ================= RIGHT RAIL ================= */}
+          <aside className="pd-rail">
+            <section className="pd-card">
+              <header className="pd-card-head">
+                <h2>Review decision</h2>
+                {sv && <StatusBadge status={sv.approval_status} />}
+              </header>
+              <div className="pd-card-body">
+                {sv ? (
+                  <>
+                    {variants.length > 1 && <p className="rail-variant">{sv.title}</p>}
+                    <ul className="check">
+                      {checklist.map((c, i) => (
+                        <li key={i}>
+                          <span className={`dot ${c.ok ? "y" : "n"}`}>{c.ok ? "✓" : "!"}</span>
+                          <div>
+                            {c.label}
+                            {c.sub && <small>{c.sub}</small>}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="rail-btns">
+                      <button className="rail-btn rail-approve" onClick={() => openApprovalModal(sv)}>
+                        Approve variant
+                      </button>
+                      <button className="rail-btn rail-reject" onClick={() => openReasonModal(sv, "reject")}>
+                        Reject
+                      </button>
+                      <button className="rail-btn rail-suspend" onClick={() => openReasonModal(sv, "suspend")}>
+                        Suspend
+                      </button>
+                    </div>
+                    <p className="rail-note">
+                      {issues > 0
+                        ? `${issues} item${issues > 1 ? "s" : ""} need${issues > 1 ? "" : "s"} attention before you approve.`
+                        : "All checks passed."}
+                    </p>
+                  </>
+                ) : (
+                  <p className="rail-note">Select a variant from the table to review it.</p>
+                )}
               </div>
-             <div className="table-wrapper">
-  <table className="data-table">
-    <thead>
-      <tr>
-        <th>Variant</th>
-        <th>Size</th>
-        <th>MRP (₹)</th>
-        <th>Price (₹)</th>
-        <th>Stock</th>
-        <th>Status</th>
-     
-      </tr>
-    </thead>
+            </section>
 
-    <tbody>
-      {filteredVariants.length > 0 ? (
-        filteredVariants.map((variant) => (
-          <tr
-            key={variant.id}
-            className={
-              selectedVariant?.id === variant.id
-                ? "selected-row"
-                : ""
-            }
-            onClick={() => {
-              setSelectedVariant(variant);
-              setSelectedImage(null);
-            }}
-          >
-       
-            <td>
-              <div className="variant-info">
-                <img
-                  src={
-                    variant.media?.find((m) => m.is_cover)?.media_url ||
-                    variant.media?.[0]?.media_url
-              
-                  }
-                  alt={variant.title}
-                  className="variant-image-small"
-                
-                />
-
-                <div className="variant-details">
-                  <span className="variant-title">
-                    {variant.title}
-                  </span>
-
-                  <span className="variant-sku">
-                    SKU : {variant.variant_code}
-                  </span>
+            <section className="pd-card">
+              <header className="pd-card-head">
+                <h2>Vendor</h2>
+              </header>
+              <div className="pd-card-body">
+                <div className="line">
+                  <span>Name</span>
+                  <b className="vendor-name">{productData.vendor_business_name}</b>
+                </div>
+                <div className="line">
+                  <span>Phone</span>
+                  <b>{productData.vendor_phone_number || "N/A"}</b>
+                </div>
+                <div className="line">
+                  <span>Added on</span>
+                  <b>
+                    {fmtDate(productData.created_at, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                  </b>
+                </div>
+                <div className="line">
+                  <span>Last updated</span>
+                  <b>{fmtDate(productData.updated_at)}</b>
                 </div>
               </div>
-            </td>
+            </section>
+          </aside>
+        </div>
 
-            {/* Size */}
-            <td>
-              {variant.size} {variant.weightage}
-            </td>
-
-            {/* MRP */}
-            <td>
-              ₹{parseFloat(variant.mrp).toFixed(2)}
-            </td>
-
-            {/* Selling Price */}
-            <td>
-              ₹{parseFloat(
-                variant.selling_price
-              ).toFixed(2)}
-            </td>
-
-   <td
-  className={`stock-cell ${
-    (variant.quantity ?? 0) < (variant.low_stock_threshold ?? 10)
-      ? "low-stock"
-      : ""
-  }`}
->
-  {variant.quantity ?? 0}
-
-  {(variant.quantity ?? 0) < (variant.low_stock_threshold ?? 10) && (
-    <span className="stock-warning-icon">
-      ⚠️
-    </span>
-  )}
-</td>
-
-            
-            <td>{getStatusBadge(variant.approval_status)}</td>
-
-            
-            {/* <td
-              style={{ position: "relative" }}
+        {/* ---------- Approve / Reject / Suspend modal ---------- */}
+        {showActionModal && selectedVariantForAction && (
+          <div className="confirm-overlay" onClick={closeModal}>
+            <div
+              className={`reason-modal modern-reason-modal ${modalIsApprove ? "product-approve-modal" : ""}`}
+              role="dialog"
+              aria-modal="true"
               onClick={(e) => e.stopPropagation()}
             >
-              <button
-                className="action-menu-toggle"
-                onClick={() =>
-                  setOpenMenuId(
-                    openMenuId === variant.id
-                      ? null
-                      : variant.id
-                  )
-                }
-              >
-                <BsThreeDotsVertical />
+              <button type="button" className="closes-modal" onClick={closeModal} aria-label="Close">
+                <BsX />
               </button>
 
-              {openMenuId === variant.id && (
-                <div className="actions-buttons-modal">
-                  <button
-                    className="actions-btn1"
-                    onClick={() => {
-                      setSelectedVariantForAction(
-                        variant
-                      );
-                      setShowActionModal(true);
-                      setActionType("view");
-                    }}
-                  >
-                    <span className="icon">
-                      <FaEye />
-                    </span>
-                    <span>View Details</span>
-                  </button>
+              <div className={`reason-icon ${modalTone}-bg`}>
+                {modalTone === "reject" ? <FaTimesCircle /> : modalTone === "suspend" ? <FaBan /> : <FaCheckCircle />}
+              </div>
 
-<button
-                                      className="actions-btn1"
-                    onClick={() => {
-                      setSelectedVariantForAction(
-                        variant
-                      );
-                      setActionType("edit");
-                    }}
-                  >
-                    <span className="icon">
-                      <FaEdit />
-                    </span>
-                    <span>Edit Variant</span>
-                  </button>
+              <h2>
+                {modalIsApprove
+                  ? "Approve Product Variant"
+                  : modalTone === "reject"
+                  ? "Reject Product Variant"
+                  : "Suspend Product Variant"}
+              </h2>
+              <p className="reason-subtitle">
+                {modalIsApprove
+                  ? "Review the variant details before approving."
+                  : `Please provide a reason for ${modalTone === "reject" ? "rejecting" : "suspending"} this variant.`}
+              </p>
+
+              <div className={`vendor-info-card ${modalTone === "approve" ? "" : `${modalTone}-card`}`}>
+                <div className="vendor-row">
+                  <span className="label">Variant Name</span>
+                  <span className={`value ${modalTone}-text`}>{selectedVariantForAction.title || "N/A"}</span>
+                </div>
+                <div className="vendor-row">
+                  <span className="label">SKU</span>
+                  <span className="value">
+                    {selectedVariantForAction.sku_code || selectedVariantForAction.variant_code || "N/A"}
+                  </span>
+                </div>
+
+                {modalIsApprove && (
+                  <>
+                    <div className="form-group">
+                      <label htmlFor="hsn">HSN Code *</label>
+                      <input
+                        id="hsn"
+                        type="text"
+                        inputMode="numeric"
+                        value={hsnCode}
+                        maxLength={8}
+                        placeholder="Enter 8 digit HSN Code"
+                        onChange={(e) => {
+                          setHsnCode(e.target.value.replace(/\D/g, "").slice(0, 8));
+                          setHsnError("");
+                        }}
+                      />
+                      {hsnError && <span className="error-message">{hsnError}</span>}
+                    </div>
+
+                    <div className="form-group">
+                      <label htmlFor="taxClass">GST Tax Class *</label>
+                      <select
+                        id="taxClass"
+                        value={taxClass}
+                        onChange={(e) => {
+                          setTaxClass(e.target.value);
+                          setTaxClassError("");
+                        }}
+                      >
+                        <option value="">Select Tax Class</option>
+                        {taxClasses.map((tax) => (
+                          <option key={tax.id} value={String(tax.id)}>
+                            {tax.name} ({tax.percentage ?? tax.rate}%)
+                          </option>
+                        ))}
+                      </select>
+                      {taxClassError && <span className="error-message">{taxClassError}</span>}
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {!modalIsApprove && (
+                <div className="reason-field">
+                  <label htmlFor="reason">
+                    Reason <span>*</span>
+                  </label>
+                  <textarea
+                    id="reason"
+                    className={`reason-box ${modalTone}-reason-box`}
+                    value={reason}
+                    autoFocus
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder={`Enter reason for ${modalTone === "reject" ? "rejection" : "suspension"}...`}
+                  />
                 </div>
               )}
-            </td> */}
-          </tr>
-        ))
-      ) : (
-        <tr>
-          <td
-            colSpan="7"
-            style={{
-              textAlign: "center",
-              padding: "40px",
-            }}
-          >
-            No Variants Found
-          </td>
-        </tr>
-      )}
-    </tbody>
-  </table>
-</div>
-              <div className="table-footer">
-                <span>Showing {filteredVariants.length} of {variants.length} variants</span>
-                <div className="table-footer-actions">
-                  <button className="footer-btn" onClick={() => exportData('variants')}>
-                    <BsDownload /> Export
-                  </button>
-                </div>
+
+              <div className={`info-box ${modalTone === "approve" ? "" : `${modalTone}-info-box`}`}>
+                <span className={`infos-icon ${modalTone === "approve" ? "" : `${modalTone}-infos-icon`}`}>
+                  {modalTone === "reject" ? "✕" : modalTone === "suspend" ? "⏸" : "ℹ"}
+                </span>
+                <span>
+                  {modalIsApprove
+                    ? "HSN Code and Tax Class are required before approving this variant."
+                    : modalTone === "reject"
+                    ? "The variant will be rejected and hidden from the catalog."
+                    : "The variant will temporarily lose availability on the platform."}
+                </span>
+              </div>
+
+              <div className="confirm-buttons">
+                <button type="button" className="cancels-btn" onClick={closeModal} disabled={submitting}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  className={`approve-btn ${
+                    modalTone === "reject"
+                      ? "rejects-btn"
+                      : modalTone === "suspend"
+                      ? "suspend-btn"
+                      : !approveReady
+                      ? "approve-btn-disabled"
+                      : ""
+                  }`}
+                  onClick={submitModal}
+                >
+                  {submitting
+                    ? "Please wait..."
+                    : modalIsApprove
+                    ? "Approve"
+                    : modalTone === "reject"
+                    ? "Reject"
+                    : "Suspend"}
+                </button>
               </div>
             </div>
           </div>
         )}
 
- 
+        <ToastContainer position="top-center" autoClose={2000} />
       </div>
-
- 
-{showActionModal && selectedVariantForAction && (
-  <div
-    className="confirm-overlay"
-    onClick={() => {
-      setShowActionModal(false);
-      setSelectedVariantForAction(null);
-      setHsnError("");
-      setTaxClassError("");
-      setReason("");
-    }}
-  >
-    <div
-      className={`reason-modal modern-reason-modal ${
-        actionType === "approve"
-          ? "product-approve-modal"
-          : ""
-      }`}
-      onClick={(e) => e.stopPropagation()}
-    >
-      {/* Close Button */}
-      <button
-        type="button"
-        className="closes-modal"
-        onClick={() => {
-          setShowActionModal(false);
-          setSelectedVariantForAction(null);
-          setHsnCode("");
-          setTaxClass("");
-          setHsnError("");
-          setTaxClassError("");
-          setReason("");
-        }}
-      >
-        <BsX />
-      </button>
-
-      {/* Dynamic Icon */}
-      <div
-        className={`reason-icon ${
-          actionType === "reject"
-            ? "reject-bg"
-            : actionType === "suspend"
-            ? "suspend-bg"
-            : "approve-bg"
-        }`}
-      >
-        {actionType === "reject" ? (
-          <FaTimesCircle />
-        ) : actionType === "suspend" ? (
-          <FaBan />
-        ) : (
-          <FaCheckCircle />
-        )}
-      </div>
-
-   
-      <h2>
-        {actionType === "approve"
-          ? "Approve Product Variant"
-          : actionType === "reject"
-          ? "Reject Product Variant"
-          : "Suspend Product Variant"}
-      </h2>
-
-      <p className="reason-subtitle">
-        {actionType === "approve"
-          ? "Review the variant details before approving."
-          : actionType === "reject"
-          ? "Please provide a reason for rejecting this variant."
-          : "Please provide a reason for suspending this variant."}
-      </p>
-
-      {/* Variant Information */}
-      <div
-        className={`vendor-info-card ${
-          actionType === "reject"
-            ? "reject-card"
-            : actionType === "suspend"
-            ? "suspend-card"
-            : ""
-        }`}
-      >
-        <div className="vendor-row">
-          <span className="label">Variant Name</span>
-
-          <span
-            className={`value ${
-              actionType === "reject"
-                ? "reject-text"
-                : actionType === "suspend"
-                ? "suspend-text"
-                : "approve-text"
-            }`}
-          >
-            {selectedVariantForAction?.title || "N/A"}
-          </span>
-        </div>
-
-        <div className="vendor-row">
-          <span className="label">SKU</span>
-          <span className="value">
-            {selectedVariantForAction?.sku_code ||
-              selectedVariantForAction?.variant_code ||
-              "N/A"}
-          </span>
-        </div>
-
-
-       
-{/* HSN Code */}
-{actionType === "approve" && (
- <div className="form-group">
-  <label>HSN Code *</label>
-
-  <input
-    type="text"
-    value={hsnCode}
-    onChange={(e) => {
-      const value = e.target.value.replace(/\D/g, "").slice(0, 8);
-      setHsnCode(value);
-      setHsnError("");
-    }}
-    placeholder="Enter 8 digit HSN Code"
-    maxLength={8}
-  />
-
-  {hsnError && (
-    <span className="error-message">{hsnError}</span>
-  )}
-</div>
-)}
-
-
-{actionType === "approve" && (
-<div className="form-group">
-  <label>GST Tax Class *</label>
-
-  <select
-  value={taxClass}
-  onChange={(e) => setTaxClass(e.target.value)}
->
-  <option value="">Select Tax Class</option>
-
-  {taxClasses.map((tax) => (
-    <option key={tax.id} value={String(tax.id)}>
-      {tax.name} ({tax.percentage ?? tax.rate}%)
-    </option>
-  ))}
-</select>
-
-  {taxClassError && (
-    <span className="error-message">{taxClassError}</span>
-  )}
-</div>
-)}
-      </div>
-
-      {/* Reject / Suspend Reason */}
-      {(actionType === "reject" ||
-        actionType === "suspend") && (
-        <div className="reason-field">
-          <label>
-            Reason <span>*</span>
-          </label>
-
-          <textarea
-            className={`reason-box ${
-              actionType === "reject"
-                ? "reject-reason-box"
-                : "suspend-reason-box"
-            }`}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder={
-              actionType === "reject"
-                ? "Enter reason for rejection..."
-                : "Enter reason for suspension..."
-            }
-          />
-        </div>
-      )}
-
-      {/* Information Message */}
-      <div
-        className={`info-box ${
-          actionType === "reject"
-            ? "reject-info-box"
-            : actionType === "suspend"
-            ? "suspend-info-box"
-            : ""
-        }`}
-      >
-        <span
-          className={`infos-icon ${
-            actionType === "reject"
-              ? "reject-infos-icon"
-              : actionType === "suspend"
-              ? "suspend-infos-icon"
-              : ""
-          }`}
-        >
-          {actionType === "reject"
-            ? "✕"
-            : actionType === "suspend"
-            ? "⏸"
-            : "ℹ"}
-        </span>
-
-        <span>
-          {actionType === "approve"
-            ? "HSN Code and Tax Class are required before approving this variant."
-            : actionType === "reject"
-            ? "The variant will be rejected and hidden from the catalog."
-            : "The variant will temporarily lose availability on the platform."}
-        </span>
-      </div>
-
-      {/* Footer Buttons */}
-      <div className="confirm-buttons">
-        <button
-          type="button"
-          className="cancels-btn"
-          onClick={() => {
-            setShowActionModal(false);
-            setSelectedVariantForAction(null);
-            setHsnCode("");
-            setTaxClass("");
-            setHsnError("");
-            setTaxClassError("");
-            setReason("");
-          }}
-        >
-          Cancel
-        </button>
-
-        <button
-          type="button"
-          className={`approve-btn ${
-            actionType === "reject"
-              ? "rejects-btn"
-              : actionType === "suspend"
-              ? "suspend-btn"
-              : !/^\d{8}$/.test(hsnCode) || !taxClass
-              ? "approve-btn-disabled"
-              : ""
-          }`}
-          onClick={() => {
-            if (actionType === "approve") {
-              if (!/^\d{8}$/.test(hsnCode)) {
-                setHsnError(
-                  "HSN Code must be exactly 8 digits."
-                );
-                toast.error(
-                  "Please enter a valid 8-digit HSN Code."
-                );
-                return;
-              }
-
-              if (!taxClass) {
-                setTaxClassError(
-                  "Please select Tax Class."
-                );
-                toast.error("Please select Tax Class.");
-                return;
-              }
-            }
-
-            if (
-              (actionType === "reject" ||
-                actionType === "suspend") &&
-              !reason.trim()
-            ) {
-              toast.error(
-                actionType === "reject"
-                  ? "Please enter rejection reason."
-                  : "Please enter suspension reason."
-              );
-              return;
-            }
-
-            handleVariantAction(
-              selectedVariantForAction.id,
-              actionType,
-              reason
-            );
-          }}
-        >
-          {actionType === "approve"
-            ? "Approve"
-            : actionType === "reject"
-            ? "Reject"
-            : "Suspend"}
-        </button>
-      </div>
-    </div>
-  </div>
-)}
-
-<ToastContainer position="top-center" autoClose={2000} />
-    
-    </div>
     </>
-    
   );
 }
 

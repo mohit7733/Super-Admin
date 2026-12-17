@@ -82,7 +82,7 @@ export const SidebarData = () => [
           {
             title: "Product Category",
             path: "/main/productcategory",
-            permission: "view_product_category",
+            permission:"view_product_category",
             icon: <FaTags size={18} />
           },
           {

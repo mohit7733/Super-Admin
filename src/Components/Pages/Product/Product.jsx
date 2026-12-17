@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 
 import {
@@ -20,14 +20,20 @@ import "./Product.css";
 
 const Product = () => {
   const navigate = useNavigate();
+const location = useLocation();
+
+const getPageFromUrl = () => {
+  const params = new URLSearchParams(location.search);
+  return Math.max(1, Number(params.get("page")) || 1);
+};
 
   const [products, setProducts] = useState([]);
   const [loadingProduct, setLoadingProduct] = useState(true);
   const [error, setError] = useState(null);
-
+const [catalogType, setCatalogType] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
 
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(getPageFromUrl);
   const pageSize = 10;
 
   const [totalCount, setTotalCount] = useState(0);
@@ -118,7 +124,8 @@ const handleVariantStatusToggle = async (variant) => {
  const fetchProducts = async (
   page = 1,
   search = "",
-  status = variantStatus
+  status = variantStatus,
+    catalog = catalogType
 ) => {
   const token = sessionStorage.getItem("superadmin_token");
 
@@ -134,6 +141,10 @@ const handleVariantStatusToggle = async (variant) => {
   try {
     const params = new URLSearchParams();
     params.set("page", page);
+  
+if (catalog) {
+  params.set("catalog", catalog);
+}
 
     if (search.trim()) {
       params.set("search", search.trim());
@@ -184,13 +195,21 @@ const handleVariantStatusToggle = async (variant) => {
 
   
 useEffect(() => {
-  const timer = setTimeout(() => {
-    setExpandedProductId(null);
-    fetchProducts(1, searchTerm, variantStatus);
-  }, 500);
+  const params = new URLSearchParams(location.search);
 
-  return () => clearTimeout(timer);
-}, [searchTerm, variantStatus]);
+  const page = Math.max(1, Number(params.get("page")) || 1);
+  const search = params.get("search") || "";
+  const status = params.get("status") || "";
+  const catalog = params.get("catalog") || "";
+
+  setCurrentPage(page);
+  setSearchTerm(search);
+  setVariantStatus(status);
+  setCatalogType(catalog);
+  setExpandedProductId(null);
+
+  fetchProducts(page, search, status, catalog);
+}, [location.search]);
 
 
   
@@ -203,10 +222,16 @@ useEffect(() => {
     fetchProducts(1, searchTerm);
   };
 
- 
-  const handleViewProduct = (id) => {
-    navigate(`/Productdetail/${id}`);
-  };
+ const handleViewProduct = (id) => {
+  const params = new URLSearchParams();
+
+  params.set("page", currentPage);
+  params.set("search", searchTerm);
+  params.set("status", variantStatus);
+  params.set("catalog", catalogType);
+
+  navigate(`/Productdetail/${id}?${params.toString()}`);
+};
 
   
 
@@ -462,6 +487,24 @@ const getSystemSku = (variant) => {
       }}
     />
   </div>
+<div className="mainproduct-filter-wrapper">
+  <BsBoxSeam className="mainproduct-filter-icon" />
+
+  <select
+    className="mainproduct-status-filter"
+    value={catalogType}
+    onChange={(e) => {
+      setCatalogType(e.target.value);
+      setCurrentPage(1);
+      setExpandedProductId(null);
+    }}
+    aria-label="Filter catalogue type"
+  >
+    <option value="">All</option>
+    <option value="products">Products (Non-Medicine)</option>
+    <option value="medicines">Medicines</option>
+  </select>
+</div>
 
   <div className="mainproduct-filter-wrapper">
     <BsBoxSeam className="mainproduct-filter-icon" />
@@ -484,6 +527,7 @@ const getSystemSku = (variant) => {
       <option value="suspended">Suspended</option>
     </select>
   </div>
+
 </form>
 
 
@@ -1021,7 +1065,7 @@ const getSystemSku = (variant) => {
           </div>
         )}
 
-  {/* PAGINATION */}
+ {/* PAGINATION */}
 {!loadingProduct && totalPages > 1 && (
   <div className="mainproduct-pagination">
 
@@ -1030,7 +1074,12 @@ const getSystemSku = (variant) => {
       type="button"
       className="mainproduct-pagination-arrow"
       onClick={() =>
-        fetchProducts(currentPage - 1, searchTerm)
+        fetchProducts(
+          currentPage - 1,
+          searchTerm,
+          variantStatus,
+          catalogType
+        )
       }
       disabled={currentPage === 1 || !previousPage}
       title="Previous Page"
@@ -1044,7 +1093,12 @@ const getSystemSku = (variant) => {
         type="button"
         key={page}
         onClick={() =>
-          fetchProducts(page, searchTerm)
+          fetchProducts(
+            page,
+            searchTerm,
+            variantStatus,
+            catalogType
+          )
         }
         className={
           currentPage === page
@@ -1061,7 +1115,12 @@ const getSystemSku = (variant) => {
       type="button"
       className="mainproduct-pagination-arrow"
       onClick={() =>
-        fetchProducts(currentPage + 1, searchTerm)
+        fetchProducts(
+          currentPage + 1,
+          searchTerm,
+          variantStatus,
+          catalogType
+        )
       }
       disabled={currentPage === totalPages || !nextPage}
       title="Next Page"
@@ -1071,7 +1130,6 @@ const getSystemSku = (variant) => {
 
   </div>
 )}
-
       </div>
     </div>
   );
