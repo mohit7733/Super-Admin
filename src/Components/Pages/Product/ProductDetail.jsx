@@ -41,23 +41,23 @@ const getCoverImage = (variant) =>
   variant?.media?.find((m) => m.is_cover)?.media_url || variant?.media?.[0]?.media_url || null;
 
 const STATUS_MAP = {
-  approved: { cls: "badge-approved", label: "Approved", icon: <FaCheckCircle /> },
-  pending: { cls: "badge-pending", label: "Pending", icon: <FiClock /> },
-  rejected: { cls: "badge-rejected", label: "Rejected", icon: <FaTimesCircle /> },
-  suspended: { cls: "badge-suspended", label: "Suspended", icon: <FaBan /> },
+  approved: { cls: "pdx-badge-approved", label: "Approved", icon: <FaCheckCircle /> },
+  pending: { cls: "pdx-badge-pending", label: "Pending", icon: <FiClock /> },
+  rejected: { cls: "pdx-badge-rejected", label: "Rejected", icon: <FaTimesCircle /> },
+  suspended: { cls: "pdx-badge-suspended", label: "Suspended", icon: <FaBan /> },
 };
 
 const StatusBadge = ({ status }) => {
   const info = STATUS_MAP[status?.toLowerCase()] || STATUS_MAP.pending;
   return (
-    <span className={`status-badge ${info.cls}`}>
+    <span className={`pdx-status-badge ${info.cls}`}>
       {info.icon} {info.label}
     </span>
   );
 };
 
 const YesNo = ({ value }) => (
-  <span className={`flag ${value ? "flag-yes" : "flag-no"}`}>
+  <span className={`pdx-flag ${value ? "pdx-flag-yes" : "pdx-flag-no"}`}>
     {value ? <FiCheck /> : <FiX />} {value ? "Yes" : "No"}
   </span>
 );
@@ -377,11 +377,11 @@ function ProductDetail() {
   /* ---------------- early returns ---------------- */
   if (loading) {
     return (
-      <div className="loading-container">
-        <div className="spinner"></div>
-        <p className="loading-text">Loading product details...</p>
-        <div className="loading-progress-bar">
-          <div className="progress-fill"></div>
+      <div className="pdx-loading-container">
+        <div className="pdx-spinner"></div>
+        <p className="pdx-loading-text">Loading product details...</p>
+        <div className="pdx-loading-progress-bar">
+          <div className="pdx-progress-fill"></div>
         </div>
       </div>
     );
@@ -389,11 +389,11 @@ function ProductDetail() {
 
   if (error) {
     return (
-      <div className="error-container">
-        <div className="error-icon">⚠️</div>
+      <div className="pdx-error-container">
+        <div className="pdx-error-icon">⚠️</div>
         <h3>Error Loading Product</h3>
         <p>{error}</p>
-        <button onClick={() => fetchProductDetails()} className="btns-primary">
+        <button onClick={() => fetchProductDetails()} className="pdx-btns-primary">
           Retry
         </button>
       </div>
@@ -402,7 +402,7 @@ function ProductDetail() {
 
   if (!productData) {
     return (
-      <div className="error-container">
+      <div className="pdx-error-container">
         <p>No product found</p>
       </div>
     );
@@ -424,26 +424,26 @@ function ProductDetail() {
 
   return (
     <>
-      <div className="product-detail-container">
-        <button type="button" className="product-back-btn" onClick={handleBack}>
+      <div className="pdx-root">
+        <button type="button" className="pdx-product-back-btn" onClick={handleBack}>
           <BsArrowLeft /> Back to Products
         </button>
 
         {/* ---------- Title ---------- */}
-        <div className="pd-title">
-          <h1 className="product-title">{productData.name}</h1>
-          <div className="product-meta-tags">
+        <div className="pdx-pd-title">
+          <h1 className="pdx-product-title">{productData.name}</h1>
+          <div className="pdx-product-meta-tags">
             {variants.length === 1 && sv && <StatusBadge status={sv.approval_status} />}
-            <span className="meta-text">Added {fmtDate(productData.created_at, { year: "numeric", month: "short", day: "numeric" })}</span>
-            <span className="meta-text">{productData.vendor_business_name}</span>
-            <span className="meta-text">
+            <span className="pdx-meta-text">Added {fmtDate(productData.created_at, { year: "numeric", month: "short", day: "numeric" })}</span>
+            <span className="pdx-meta-text">{productData.vendor_business_name}</span>
+            <span className="pdx-meta-text">
               {variants.length} variant{variants.length !== 1 ? "s" : ""}
             </span>
             {variants.length > 1 &&
               ["pending", "approved", "rejected", "suspended"].map(
                 (st) =>
                   statusCount(st) > 0 && (
-                    <span key={st} className={`meta-tag meta-${st}`}>
+                    <span key={st} className={`pdx-meta-tag pdx-meta-${st}`}>
                       {statusCount(st)} {st}
                     </span>
                   )
@@ -451,46 +451,46 @@ function ProductDetail() {
           </div>
         </div>
 
-        <div className="pd-layout">
+        <div className="pdx-pd-layout">
           {/* ================= MAIN ================= */}
-          <div className="pd-main">
+          <div className="pdx-pd-main">
             {/* ---- Product details ---- */}
-            <section className="pd-card">
-              <header className="pd-card-head">
+            <section className="pdx-pd-card">
+              <header className="pdx-pd-card-head">
                 <h2>Product details</h2>
               </header>
-              <div className="pd-card-body">
-                <div className="pd-prod">
-                  <div className="variant-gallery">
-                    <div className="main-image-container">
+              <div className="pdx-pd-card-body">
+                <div className="pdx-pd-prod">
+                  <div className="pdx-variant-gallery">
+                    <div className="pdx-main-image-container">
                       {media.length > 0 ? (
                         <>
-                          <img src={selectedImage} alt={sv?.title} className="main-gallery-image" />
+                          <img src={selectedImage} alt={sv?.title} className="pdx-main-gallery-image" />
                           {media.length > 1 && (
                             <>
-                              <button className="gallery-nav prev" onClick={() => showImage(currentImageIndex - 1)} aria-label="Previous image">
+                              <button className="pdx-gallery-nav pdx-prev" onClick={() => showImage(currentImageIndex - 1)} aria-label="Previous image">
                                 <BsChevronLeft />
                               </button>
-                              <button className="gallery-nav next" onClick={() => showImage(currentImageIndex + 1)} aria-label="Next image">
+                              <button className="pdx-gallery-nav pdx-next" onClick={() => showImage(currentImageIndex + 1)} aria-label="Next image">
                                 <BsChevronRight />
                               </button>
-                              <div className="image-counter">
+                              <div className="pdx-image-counter">
                                 {currentImageIndex + 1} / {media.length}
                               </div>
                             </>
                           )}
                         </>
                       ) : (
-                        <div className="no-image-placeholder">
-                          <FiPackage className="no-image-icon" />
+                        <div className="pdx-no-image-placeholder">
+                          <FiPackage className="pdx-no-image-icon" />
                           <span>No Image Available</span>
                         </div>
                       )}
                     </div>
                     {media.length > 1 && (
-                      <div className="thumbnail-strip">
+                      <div className="pdx-thumbnail-strip">
                         {media.map((m, idx) => (
-                          <div key={idx} className={`thumbnail-item ${currentImageIndex === idx ? "active" : ""}`} onClick={() => showImage(idx)}>
+                          <div key={idx} className={`pdx-thumbnail-item ${currentImageIndex === idx ? "pdx-active" : ""}`} onClick={() => showImage(idx)}>
                             <img src={m.media_url} alt={`Thumbnail ${idx + 1}`} />
                           </div>
                         ))}
@@ -498,10 +498,10 @@ function ProductDetail() {
                     )}
                   </div>
 
-                  <dl className="kv">
+                  <dl className="pdx-kv">
                     <div>
                       <dt>Brand</dt>
-                      <dd className="brand-name">{productData.brand_name || "N/A"}</dd>
+                      <dd className="pdx-brand-name">{productData.brand_name || "N/A"}</dd>
                     </div>
                     <div>
                       <dt>Manufacturer</dt>
@@ -529,12 +529,12 @@ function ProductDetail() {
                     </div>
                     <div>
                       <dt>Nutrition</dt>
-                      <dd className={productData.is_nutrition ? "txt-ok" : "txt-bad"}>{productData.is_nutrition ? "Yes" : "No"}</dd>
+                      <dd className={productData.is_nutrition ? "pdx-txt-ok" : "pdx-txt-bad"}>{productData.is_nutrition ? "Yes" : "No"}</dd>
                     </div>
                   </dl>
                 </div>
 
-                <div className="pd-desc">
+                <div className="pdx-pd-desc">
                   <div>
                     <small>Description</small>
                     <p>{productData.full_description || "No description available"}</p>
@@ -556,43 +556,43 @@ function ProductDetail() {
             </section>
 
             {/* ---- Variants ---- */}
-            <section className="pd-card">
-              <header className="pd-card-head">
+            <section className="pdx-pd-card">
+              <header className="pdx-pd-card-head">
                 <h2>Variants</h2>
-                <span className="variant-count">
+                <span className="pdx-variant-count">
                   {variants.length} variant{variants.length !== 1 ? "s" : ""}
                 </span>
               </header>
 
               {variants.length > 1 && (
-                <div className="variants-toolbar">
-                  <div className="search-box">
-                    <BsSearch className="search-icon" />
+                <div className="pdx-variants-toolbar">
+                  <div className="pdx-search-box">
+                    <BsSearch className="pdx-search-icon" />
                     <input type="text" placeholder="Search variants by name, SKU..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
                     {searchTerm && (
-                      <button className="clear-search" onClick={() => setSearchTerm("")} aria-label="Clear search">
+                      <button className="pdx-clear-search" onClick={() => setSearchTerm("")} aria-label="Clear search">
                         <BsX />
                       </button>
                     )}
                   </div>
-                  <div className="filter-wrapper">
-                    <button className="filter-btn" onClick={() => setShowFilters((x) => !x)}>
+                  <div className="pdx-filter-wrapper">
+                    <button className="pdx-filter-btn" onClick={() => setShowFilters((x) => !x)}>
                       <FaFilter /> Filter
-                      {statusFilter !== "all" && <span className="filter-active-dot"></span>}
+                      {statusFilter !== "all" && <span className="pdx-filter-active-dot"></span>}
                     </button>
                     {showFilters && (
-                      <div className="filter-dropdown">
+                      <div className="pdx-filter-dropdown">
                         {STATUS_FILTERS.map((st) => (
                           <div
                             key={st}
-                            className="filter-option"
+                            className="pdx-filter-option"
                             onClick={() => {
                               setStatusFilter(st);
                               setShowFilters(false);
                             }}
                           >
                             <span style={{ textTransform: "capitalize" }}>{st}</span>
-                            {statusFilter === st && <BsCheck2 className="filter-check" />}
+                            {statusFilter === st && <BsCheck2 className="pdx-filter-check" />}
                           </div>
                         ))}
                       </div>
@@ -601,8 +601,8 @@ function ProductDetail() {
                 </div>
               )}
 
-              <div className="table-wrapper">
-                <table className="data-table">
+              <div className="pdx-table-wrapper">
+                <table className="pdx-data-table">
                   <thead>
                     <tr>
                       <th>Variant</th>
@@ -618,19 +618,19 @@ function ProductDetail() {
                       filteredVariants.map((variant) => {
                         const cover = getCoverImage(variant);
                         return (
-                          <tr key={variant.id} className={selectedVariant?.id === variant.id ? "selected-row" : ""} onClick={() => setSelectedVariant(variant)}>
+                          <tr key={variant.id} className={selectedVariant?.id === variant.id ? "pdx-selected-row" : ""} onClick={() => setSelectedVariant(variant)}>
                             <td>
-                              <div className="variant-info">
+                              <div className="pdx-variant-info">
                                 {cover ? (
-                                  <img src={cover} alt={variant.title} className="variant-image-small" />
+                                  <img src={cover} alt={variant.title} className="pdx-variant-image-small" />
                                 ) : (
-                                  <span className="variant-image-small variant-image-empty">
+                                  <span className="pdx-variant-image-small pdx-variant-image-empty">
                                     <FiPackage />
                                   </span>
                                 )}
-                                <div className="variant-details">
-                                  <span className="variant-title">{variant.title}</span>
-                                  <span className="variant-sku">SKU {variant.sku_code || variant.variant_code}</span>
+                                <div className="pdx-variant-details">
+                                  <span className="pdx-variant-title">{variant.title}</span>
+                                  <span className="pdx-variant-sku">SKU {variant.sku_code || variant.variant_code}</span>
                                 </div>
                               </div>
                             </td>
@@ -639,7 +639,7 @@ function ProductDetail() {
                             </td>
                             <td>{fmtMoney(variant.mrp)}</td>
                             <td>{fmtMoney(variant.selling_price)}</td>
-                            <td className={`stock-cell ${isLowStock(variant) ? "low-stock" : ""}`}>{getStock(variant)}</td>
+                            <td className={`pdx-stock-cell ${isLowStock(variant) ? "pdx-low-stock" : ""}`}>{getStock(variant)}</td>
                             <td>
                               <StatusBadge status={variant.approval_status} />
                             </td>
@@ -648,7 +648,7 @@ function ProductDetail() {
                       })
                     ) : (
                       <tr>
-                        <td colSpan="6" className="table-empty">
+                        <td colSpan="6" className="pdx-table-empty">
                           No Variants Found
                         </td>
                       </tr>
@@ -657,11 +657,11 @@ function ProductDetail() {
                 </table>
               </div>
 
-              <div className="table-footer">
+              <div className="pdx-table-footer">
                 <span>
                   Showing {filteredVariants.length} of {variants.length} variants
                 </span>
-                <button className="footer-btn" onClick={exportVariants}>
+                <button className="pdx-footer-btn" onClick={exportVariants}>
                   <BsDownload /> Export
                 </button>
               </div>
@@ -669,33 +669,33 @@ function ProductDetail() {
 
             {/* ---- Selected variant ---- */}
             {sv && (
-              <section className="pd-card">
-                <header className="pd-card-head">
+              <section className="pdx-pd-card">
+                <header className="pdx-pd-card-head">
                   <h2>
                     Selected variant · {sv.size} {sv.weightage}
                   </h2>
                 </header>
-                <div className="pd-card-body">
-                  <div className="stats">
-                    <div className="stat">
+                <div className="pdx-pd-card-body">
+                  <div className="pdx-stats">
+                    <div className="pdx-stat">
                       <small>MRP</small>
                       <strong>{fmtMoney(sv.mrp)}</strong>
                     </div>
-                    <div className="stat">
+                    <div className="pdx-stat">
                       <small>Selling price</small>
                       <strong>{fmtMoney(sv.selling_price)}</strong>
                     </div>
-                    <div className="stat">
+                    <div className="pdx-stat">
                       <small>Discount</small>
                       <strong>{discount.toFixed(0)}%</strong>
                     </div>
-                    <div className="stat">
+                    <div className="pdx-stat">
                       <small>Stock</small>
-                      <strong className={isLowStock(sv) ? "txt-bad" : ""}>{getStock(sv)} units</strong>
+                      <strong className={isLowStock(sv) ? "pdx-txt-bad" : ""}>{getStock(sv)} units</strong>
                     </div>
                   </div>
 
-                  <dl className="kv kv-3">
+                  <dl className="pdx-kv pdx-kv-3">
                     <div>
                       <dt>SKU</dt>
                       <dd>{sv.sku_code || sv.variant_code || "N/A"}</dd>
@@ -713,7 +713,7 @@ function ProductDetail() {
                       <dd>
                         {getVariantTaxes(sv).length > 0
                           ? getVariantTaxes(sv).map((tax, idx) => (
-                              <span key={tax.id || idx} className="tax-tag">
+                              <span key={tax.id || idx} className="pdx-tax-tag">
                                 {tax.name}: {tax.percent ?? tax.rate ?? 0}%
                               </span>
                             ))
@@ -745,7 +745,7 @@ function ProductDetail() {
                     {sv.reason && (
                       <div>
                         <dt>Reason</dt>
-                        <dd className="reason-text">{sv.reason}</dd>
+                        <dd className="pdx-reason-text">{sv.reason}</dd>
                       </div>
                     )}
                   </dl>
@@ -755,20 +755,20 @@ function ProductDetail() {
           </div>
 
           {/* ================= RIGHT RAIL ================= */}
-          <aside className="pd-rail">
-            <section className="pd-card">
-              <header className="pd-card-head">
+          <aside className="pdx-pd-rail">
+            <section className="pdx-pd-card">
+              <header className="pdx-pd-card-head">
                 <h2>Review decision</h2>
                 {sv && <StatusBadge status={sv.approval_status} />}
               </header>
-              <div className="pd-card-body">
+              <div className="pdx-pd-card-body">
                 {sv ? (
                   <>
-                    {variants.length > 1 && <p className="rail-variant">{sv.title}</p>}
-                    <ul className="check">
+                    {variants.length > 1 && <p className="pdx-rail-variant">{sv.title}</p>}
+                    <ul className="pdx-check">
                       {checklist.map((c, i) => (
                         <li key={i}>
-                          <span className={`dot ${c.ok ? "y" : "n"}`}>{c.ok ? "✓" : "!"}</span>
+                          <span className={`pdx-dot ${c.ok ? "pdx-y" : "pdx-n"}`}>{c.ok ? "✓" : "!"}</span>
                           <div>
                             {c.label}
                             {c.sub && <small>{c.sub}</small>}
@@ -777,49 +777,49 @@ function ProductDetail() {
                       ))}
                     </ul>
 
-                    <div className="rail-btns">
-                      <button className="rail-btn rail-approve" onClick={() => openApprovalModal(sv)}>
+                    <div className="pdx-rail-btns">
+                      <button className="pdx-rail-btn pdx-rail-approve" onClick={() => openApprovalModal(sv)}>
                         Approve variant
                       </button>
-                      <button className="rail-btn rail-reject" onClick={() => openReasonModal(sv, "reject")}>
+                      <button className="pdx-rail-btn pdx-rail-reject" onClick={() => openReasonModal(sv, "reject")}>
                         Reject
                       </button>
-                      <button className="rail-btn rail-suspend" onClick={() => openReasonModal(sv, "suspend")}>
+                      <button className="pdx-rail-btn pdx-rail-suspend" onClick={() => openReasonModal(sv, "suspend")}>
                         Suspend
                       </button>
                     </div>
-                    <p className="rail-note">
+                    <p className="pdx-rail-note">
                       {issues > 0
                         ? `${issues} item${issues > 1 ? "s" : ""} need${issues > 1 ? "" : "s"} attention before you approve.`
                         : "All checks passed."}
                     </p>
                   </>
                 ) : (
-                  <p className="rail-note">Select a variant from the table to review it.</p>
+                  <p className="pdx-rail-note">Select a variant from the table to review it.</p>
                 )}
               </div>
             </section>
 
-            <section className="pd-card">
-              <header className="pd-card-head">
+            <section className="pdx-pd-card">
+              <header className="pdx-pd-card-head">
                 <h2>Vendor</h2>
               </header>
-              <div className="pd-card-body">
-                <div className="line">
+              <div className="pdx-pd-card-body">
+                <div className="pdx-line">
                   <span>Name</span>
-                  <b className="vendor-name">{productData.vendor_business_name}</b>
+                  <b className="pdx-vendor-name">{productData.vendor_business_name}</b>
                 </div>
-                <div className="line">
+                <div className="pdx-line">
                   <span>Phone</span>
                   <b>{productData.vendor_phone_number || "N/A"}</b>
                 </div>
-                <div className="line">
+                <div className="pdx-line">
                   <span>Added on</span>
                   <b>
                     {fmtDate(productData.created_at, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
                   </b>
                 </div>
-                <div className="line">
+                <div className="pdx-line">
                   <span>Last updated</span>
                   <b>{fmtDate(productData.updated_at)}</b>
                 </div>
@@ -830,18 +830,18 @@ function ProductDetail() {
 
         {/* ---------- Approve / Reject / Suspend modal ---------- */}
         {showActionModal && selectedVariantForAction && (
-          <div className="confirm-overlay" onClick={closeModal}>
+          <div className="pdx-confirm-overlay" onClick={closeModal}>
             <div
-              className={`reason-modal modern-reason-modal ${modalIsApprove ? "product-approve-modal" : ""}`}
+              className={`pdx-reason-modal pdx-modern-reason-modal ${modalIsApprove ? "pdx-product-approve-modal" : ""}`}
               role="dialog"
               aria-modal="true"
               onClick={(e) => e.stopPropagation()}
             >
-              <button type="button" className="closes-modal" onClick={closeModal} aria-label="Close">
+              <button type="button" className="pdx-closes-modal" onClick={closeModal} aria-label="Close">
                 <BsX />
               </button>
 
-              <div className={`reason-icon ${modalTone}-bg`}>
+              <div className={`pdx-reason-icon pdx-${modalTone}-bg`}>
                 {modalTone === "reject" ? <FaTimesCircle /> : modalTone === "suspend" ? <FaBan /> : <FaCheckCircle />}
               </div>
 
@@ -852,27 +852,27 @@ function ProductDetail() {
                   ? "Reject Product Variant"
                   : "Suspend Product Variant"}
               </h2>
-              <p className="reason-subtitle">
+              <p className="pdx-reason-subtitle">
                 {modalIsApprove
                   ? "Review the variant details before approving."
                   : `Please provide a reason for ${modalTone === "reject" ? "rejecting" : "suspending"} this variant.`}
               </p>
 
-              <div className={`vendor-info-card ${modalTone === "approve" ? "" : `${modalTone}-card`}`}>
-                <div className="vendor-row">
-                  <span className="label">Variant Name</span>
-                  <span className={`value ${modalTone}-text`}>{selectedVariantForAction.title || "N/A"}</span>
+              <div className={`pdx-vendor-info-card ${modalTone === "approve" ? "" : `pdx-${modalTone}-card`}`}>
+                <div className="pdx-vendor-row">
+                  <span className="pdx-label">Variant Name</span>
+                  <span className={`pdx-value pdx-${modalTone}-text`}>{selectedVariantForAction.title || "N/A"}</span>
                 </div>
-                <div className="vendor-row">
-                  <span className="label">SKU</span>
-                  <span className="value">
+                <div className="pdx-vendor-row">
+                  <span className="pdx-label">SKU</span>
+                  <span className="pdx-value">
                     {selectedVariantForAction.sku_code || selectedVariantForAction.variant_code || "N/A"}
                   </span>
                 </div>
 
                 {modalIsApprove && (
                   <>
-                    <div className="form-group">
+                    <div className="pdx-form-group">
                       <label htmlFor="hsn">HSN Code *</label>
                       <input
                         id="hsn"
@@ -886,10 +886,10 @@ function ProductDetail() {
                           setHsnError("");
                         }}
                       />
-                      {hsnError && <span className="error-message">{hsnError}</span>}
+                      {hsnError && <span className="pdx-error-message">{hsnError}</span>}
                     </div>
 
-                    <div className="form-group">
+                    <div className="pdx-form-group">
                       <label htmlFor="taxClass">GST Tax Class *</label>
                       <select
                         id="taxClass"
@@ -906,20 +906,20 @@ function ProductDetail() {
                           </option>
                         ))}
                       </select>
-                      {taxClassError && <span className="error-message">{taxClassError}</span>}
+                      {taxClassError && <span className="pdx-error-message">{taxClassError}</span>}
                     </div>
                   </>
                 )}
               </div>
 
               {!modalIsApprove && (
-                <div className="reason-field">
+                <div className="pdx-reason-field">
                   <label htmlFor="reason">
                     Reason <span>*</span>
                   </label>
                   <textarea
                     id="reason"
-                    className={`reason-box ${modalTone}-reason-box`}
+                    className={`pdx-reason-box pdx-${modalTone}-reason-box`}
                     value={reason}
                     autoFocus
                     onChange={(e) => setReason(e.target.value)}
@@ -928,8 +928,8 @@ function ProductDetail() {
                 </div>
               )}
 
-              <div className={`info-box ${modalTone === "approve" ? "" : `${modalTone}-info-box`}`}>
-                <span className={`infos-icon ${modalTone === "approve" ? "" : `${modalTone}-infos-icon`}`}>
+              <div className={`pdx-info-box ${modalTone === "approve" ? "" : `pdx-${modalTone}-info-box`}`}>
+                <span className={`pdx-infos-icon ${modalTone === "approve" ? "" : `pdx-${modalTone}-infos-icon`}`}>
                   {modalTone === "reject" ? "✕" : modalTone === "suspend" ? "⏸" : "ℹ"}
                 </span>
                 <span>
@@ -941,20 +941,20 @@ function ProductDetail() {
                 </span>
               </div>
 
-              <div className="confirm-buttons">
-                <button type="button" className="cancels-btn" onClick={closeModal} disabled={submitting}>
+              <div className="pdx-confirm-buttons">
+                <button type="button" className="pdx-cancels-btn" onClick={closeModal} disabled={submitting}>
                   Cancel
                 </button>
                 <button
                   type="button"
                   disabled={submitting}
-                  className={`approve-btn ${
+                  className={`pdx-approve-btn ${
                     modalTone === "reject"
-                      ? "rejects-btn"
+                      ? "pdx-rejects-btn"
                       : modalTone === "suspend"
-                      ? "suspend-btn"
+                      ? "pdx-suspend-btn"
                       : !approveReady
-                      ? "approve-btn-disabled"
+                      ? "pdx-approve-btn-disabled"
                       : ""
                   }`}
                   onClick={submitModal}
