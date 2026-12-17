@@ -275,13 +275,7 @@ useEffect(() => {
       fetchedOnce.current = true;
     }
   }, []);
-
-
-
- 
-
-
-
+  
 
 const handleEditClick = (verifier) => {
   setEditingUser(verifier);

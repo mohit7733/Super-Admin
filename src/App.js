@@ -318,7 +318,7 @@ function App() {
    <Route
   path="/Order/ConsultationRefundRequests"
   element={
-    <ProtectedRoute permission="view_consultation_Requests">
+    <ProtectedRoute permission="view_consultation_requests">
       <Layout>
         <ConsultationRefundRequest />
       </Layout>
@@ -414,7 +414,7 @@ function App() {
         <Route
           path="/admin/role"
           element={
-            <ProtectedRoute permission="view_role">
+            <ProtectedRoute permission="view_admin_role">
               <Layout>
                 <AddRoles />
               </Layout>
@@ -530,7 +530,7 @@ function App() {
         <Route
           path="/main/subcategory"
           element={
-            <ProtectedRoute permission="view_product_category">
+            <ProtectedRoute permission="view_sub_product_category">
               <Layout>
                 <SubProductCategory />
               </Layout>
@@ -540,7 +540,7 @@ function App() {
         <Route
           path="/OrderTracking/:OrderId"
           element={
-            <ProtectedRoute permission="view_Order_Tracking">
+            <ProtectedRoute>
               <Layout>
                 <OrderTracking />
               </Layout>
@@ -616,7 +616,7 @@ function App() {
         <Route
           path="/ActiveOrder"
           element={
-            <ProtectedRoute permission="view_orders">
+            <ProtectedRoute permission="manage_orders">
               <Layout>
                 <ActiveOrders />
               </Layout>
@@ -733,7 +733,7 @@ function App() {
         <Route
           path="/Admin"
           element={
-            <ProtectedRoute permission="manage-admin">
+            <ProtectedRoute permission="manage_admin">
               <Layout>
                 <Admin />
               </Layout>
@@ -1025,7 +1025,7 @@ function App() {
         <Route
           path="/Mangement/History"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute permission="view_all_consultation">
               <Layout>
                 <MangementHistory />
               </Layout>
