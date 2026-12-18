@@ -391,7 +391,7 @@ useEffect(() => {
              <div className="vendors-stats stats2-grid">
                           <div className="stat2-card">
                             <div className="stat2-icon" style={{ background: "#0D614E20", color: "#0D614E" }}>
-                            <FaTag size={24} />
+                            <FaTag size={12} />
                             </div>
                             <div className="stat2-info">
                               <h3>Total Tax Class</h3>
@@ -401,7 +401,7 @@ useEffect(() => {
                   
                           <div className="stat2-card">
                             <div className="stat2-icon" style={{ background: "#0D614E20", color: "#0D614E" }}>
-                              <FaChartLine size={24} />
+                              <FaChartLine size={12} />
                             </div>
                             <div className="stat2-info">
                               <h3>New This Year</h3>
@@ -411,7 +411,7 @@ useEffect(() => {
                   
                           <div className="stat2-card">
                             <div className="stat2-icon" style={{ background: "#0D614E20", color: "#0D614E" }}>
-                            <FaCalendarAlt size={24} />
+                            <FaCalendarAlt size={12} />
                             </div>
                             <div className="stat2-info">
                               <h3>New This Month</h3>

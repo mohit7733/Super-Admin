@@ -388,18 +388,18 @@ export const SidebarData = () => [
     
     icon: <AdminPanelSettingsIcon sx={{ fontSize: 20 }} />,
     path: "#",
-permission: "manage_admin",
+permission:"view_admin_role",
     children: [
       {
         title: "Add Roles",
         path: "/admin/role",
-        permission: "view_role",
+        permission: "view_admin_role",
         icon: <MdReviews size={18} />
       },
       {
         title: "Add Admin",
         path: "/Admin",
-        permission: "manage_admin",
+        permission:"manage_admin",
         icon: <MdAdminPanelSettings size={18} />
       }
     ]
@@ -504,19 +504,19 @@ permission: "manage_admin",
     title: " Consult Management",
     icon: <FaBriefcaseMedical size={18} />,
     path: "#",
-    permission: "view_mangement",
+    // permission: "view_mangement",
     children: [
 
       {
         title: "Consultation History",
         path: "/Mangement/History",
-        permission: "view_cancellation_request",
+        permission: "view_all_consultation",
         icon: <FaSyncAlt size={12} />,
       },
       {
         title: "Cancellation Request",
         path: "/Magement/Appointment",
-        permission: "view_cancellation_request",
+        permission:"view_cancellation_request",
         icon: <FaCalendarCheck size={12} />,
       },
       {
@@ -528,7 +528,7 @@ permission: "manage_admin",
       {
         title: "Consultation Refund Requests",
         path: "/Order/ConsultationRefundRequests",
-        permission: "view_consultation_refund",
+        permission:"view_consultation_requests",
         icon: <FaMoneyBillWave size={18} />
       },
 
@@ -552,20 +552,20 @@ permission: "manage_admin",
       {
         title: "Order History",
         path: "/ActiveOrder",
-        permission: "view_orders",
+        permission:"manage_orders",
         icon: <FaClipboardList size={18} />
       },
       {
         title: "Order Refund Requests",
         path: "/Order/OrderRefundRequest",
-        permission: "view_order_refund",
+        permission:"view_order_refund",
         icon: <FaMoneyBillWave size={18} />
       },
 
       {
         title: "Return Requests",
         path: "/ReturnRequests",
-        permission: "view_return_request",
+        permission:"view_return_request",
         icon: <FaMoneyBillWave size={18} />
       },
 

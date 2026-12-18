@@ -24,6 +24,9 @@ const [loadingPermissions, setLoadingPermissions] = useState(false);
 const[ErrorPermiission,setErrorPermissiion]=useState(null);
 const [loadingRole, setLoadingRole] = useState(false);
 const [roleError, setRoleError] = useState(null);
+const [deleteModal, setDeleteModal] = useState(false);
+const [deleteRoleId, setDeleteRoleId] = useState(null);
+const [deleteLoading, setDeleteLoading] = useState(false);
 const navigate = useNavigate();
 const[RoleData,setRoleData]=useState([]);
 const [editRoleName, setEditRoleName] = useState("");
@@ -274,7 +277,60 @@ setLoadingRole(true)
   }
 
   };
+const handleDeleteRole = async () => {
+  if (!deleteRoleId) return;
 
+  const token = sessionStorage.getItem("superadmin_token");
+
+  if (!token) {
+    toast.error("Session expired. Please login again");
+    navigate("/login");
+    return;
+  }
+
+  try {
+    setDeleteLoading(true);
+
+    const response = await fetch(
+      `${BASE_URL}/user/admin/roles/${deleteRoleId}/`,
+      {
+        method: "DELETE",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem("superadmin_token");
+      toast.error("Session expired. Please login again");
+      navigate("/login");
+      return;
+    }
+
+    const data = await response.json();
+
+    if (!response.ok || data.success === false) {
+      toast.error(data.message || "Failed to delete role");
+      return;
+    }
+
+    toast.success(data.message || "Role deleted successfully");
+
+    setDeleteModal(false);
+    setDeleteRoleId(null);
+
+    getRole();
+
+  } catch (error) {
+    console.error("Delete Role Error:", error);
+    toast.error("Something went wrong while deleting role");
+  } finally {
+    setDeleteLoading(false);
+  }
+};
   const handleCreatePermission = async (e) => {
   e.preventDefault();
 
@@ -448,6 +504,19 @@ useEffect(()=>{
 >
   <FaEdit />
 </button>
+   
+         <button
+  type="button"
+  className="action-btn delete"
+  title="Delete"
+  onClick={() => {
+    setDeleteRoleId(item.id);
+    setDeleteModal(true);
+  }}
+>
+  <FiTrash2 />
+</button>
+
 
                
               </div>
@@ -883,7 +952,48 @@ useEffect(()=>{
   </div>
 )}
 <ToastContainer position="top-center" autoClose={2000} />
+{deleteModal && (
+  <div
+    className="modal"
+    onClick={() => {
+      if (!deleteLoading) {
+        setDeleteModal(false);
+        setDeleteRoleId(null);
+      }
+    }}
+  >
+    <div
+      className="modal-content"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <h3>
+        Are you sure you want to delete this Role?
+      </h3>
 
+      <div className="form-buttons">
+        <button
+        
+          className="otp-btn verify-btn"
+          disabled={deleteLoading}
+          onClick={handleDeleteRole}
+        >
+          {deleteLoading ? "Deleting..." : "Yes"}
+        </button>
+
+        <button
+          type="button"
+          disabled={deleteLoading}
+          onClick={() => {
+            setDeleteModal(false);
+            setDeleteRoleId(null);
+          }}
+        >
+          No
+        </button>
+      </div>
+    </div>
+  </div>
+)}
     </>
   );
 };
