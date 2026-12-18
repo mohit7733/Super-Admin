@@ -1,7 +1,5 @@
 
 
-
-
 .main-content {
   min-height: 100vh;
   padding: 60px 20px 20px 20px;
@@ -13210,4 +13208,507 @@ background: #e7f6ed;
 .refund-status-na {
   color: #9ca3af;
   font-size: 15px;
+}
+/* ===== Role Modal Overlay ===== */
+.prakriti-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 9999;
+}
+
+/* ===== Role Modal ===== */
+.prakriti-modal.role-modal {
+  width: 100%;
+  max-width: 650px;
+  max-height: 92vh;
+  background: #ffffff;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.18);
+}
+
+/* ===== Modal Header ===== */
+.role-modal .prakriti-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid #edf0ef;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.role-modal .prakriti-modal-header h2 {
+  font-size: 19px;
+  font-weight: 700;
+  color: #172b26;
+  margin: 0;
+}
+
+.role-modal .modal-close-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 9px;
+  background: #f3f5f5;
+  color: #333;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.role-modal .modal-close-btn:hover {
+  background: #e7eeee;
+}
+
+/* ===== Form ===== */
+.role-modal .prakriti-form {
+  padding: 20px 24px 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  flex: 1;
+  gap: 0;
+}
+
+.role-modal .form-group {
+  margin-bottom: 15px;
+}
+
+.role-modal .form-group label,
+.role-modal .form-group3 label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #263832;
+  margin-bottom: 8px;
+}
+
+.role-modal .required {
+  color: #e05252;
+}
+
+.role-modal .form-group input {
+  width: 100%;
+  height: 40px;
+  padding: 0 13px;
+  border: 1px solid #dfe5e3;
+  border-radius: 10px;
+  outline: none;
+  font-size: 13px;
+  color: #263832;
+  box-sizing: border-box;
+}
+
+.role-modal .form-group input:focus {
+  border-color: #0d614e;
+  box-shadow: 0 0 0 3px rgba(13, 97, 78, 0.08);
+}
+
+/* ===== Permission Search ===== */
+.role-modal .form-group3 {
+  margin-bottom: 17px;
+}
+
+.role-modal .permission-search1 {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid #dfe5e3;
+  border-radius: 10px;
+  background: #f8faf9;
+  color: #64746e;
+}
+
+.role-modal .permission-search1 input {
+  flex: 1;
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: #263832;
+}
+
+.role-modal .permission-search1:focus-within {
+  border-color: #0d614e;
+}
+
+/* ===== Permission Header ===== */
+.role-modal .permission-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 15px;
+  flex-shrink: 0;
+}
+
+.role-modal .permission-header h4 {
+  font-size: 13px;
+  font-weight: 700;
+  color: #172b26;
+  margin: 0;
+}
+
+.role-modal .permission-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.role-modal .selected-count {
+  background: #e4f2ed;
+  color: #0d614e;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ===== Add Permission Button ===== */
+.role-modal .add-permission-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  background: #0d614e;
+  color: #ffffff;
+  border: none;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.2s;
+}
+
+.role-modal .add-permission-btn:hover {
+  background: #094b3d;
+}
+
+/* ===== Permission List ===== */
+.role-modal .permission-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  min-height: 100px;
+  flex: 1;
+  padding: 0 3px 12px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #0d614e #edf2ef;
+}
+
+.role-modal .permission-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.role-modal .permission-list::-webkit-scrollbar-track {
+  background: #edf2ef;
+  border-radius: 10px;
+}
+
+.role-modal .permission-list::-webkit-scrollbar-thumb {
+  background: #0d614e;
+  border-radius: 10px;
+}
+
+/* ===== Permission Card ===== */
+.role-modal .permission-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 61px;
+  padding: 12px 14px;
+  border: 1px solid #edf0ef;
+  border-radius: 11px;
+  background:#dbf1e6;
+  transition: 0.2s;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.role-modal .permission-card:hover {
+  border-color: #c5ded5;
+  background:#dbf1e6;
+}
+
+/* Selected Permission */
+.role-modal .permission-card:has(input[type="checkbox"]:checked) {
+  background: #f0f8f5;
+  border-color: #cce3da;
+}
+
+/* ===== Checkbox ===== */
+.role-modal .permission-card input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  accent-color: #0d614e;
+  cursor: pointer;
+  margin: 0;
+}
+
+/* ===== Permission Information ===== */
+.role-modal .permission-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.role-modal .permission-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.role-modal .permission-title h5 {
+  font-size: 13px;
+  font-weight: 700;
+  color: #172b26;
+  margin: 0;
+}
+
+.role-modal .permission-title span {
+  background: #e5f1ed;
+  color: #0d614e;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.role-modal .permission-info p {
+  font-size: 11px;
+  color: #7b8581;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ===== Delete Permission Button ===== */
+.role-modal .permission-delete-btn {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #c74747;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.role-modal .permission-delete-btn:hover {
+  background: #fff0f0;
+  color: #d32f2f;
+}
+
+/* ===== Modal Footer ===== */
+.role-modal .modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 15px 24px;
+  margin: 0 -24px;
+  background: #f8faf9;
+  border-top: 1px solid #edf0ef;
+  flex-shrink: 0;
+}
+
+.role-modal .cancel-btn {
+  padding: 10px 18px;
+  border: 1px solid #dfe5e3;
+  background: #ffffff;
+  color: #263832;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.role-modal .cancel-btn:hover {
+  background: #f1f5f3;
+}
+
+.role-modal .save-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 17px;
+  border: none;
+  border-radius: 9px;
+  background: #0d614e;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.role-modal .save-btn:hover {
+  background: #094b3d;
+}
+
+.role-modal .save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 600px) {
+  .prakriti-modal.role-modal {
+    max-height: 95vh;
+    border-radius: 12px;
+  }
+
+  .role-modal .prakriti-form {
+    padding: 16px 15px 0;
+  }
+
+  .role-modal .prakriti-modal-header {
+    padding: 15px;
+  }
+
+  .role-modal .permission-header {
+    flex-wrap: wrap;
+  }
+
+  .role-modal .permission-header-right {
+    gap: 7px;
+  }
+
+  .role-modal .permission-card {
+    padding: 10px;
+    gap: 9px;
+  }
+
+  .role-modal .permission-title {
+    gap: 5px;
+  }
+
+  .role-modal .modal-footer {
+    padding: 13px 15px;
+    margin: 0 -15px;
+  }
+}
+.permission-delete-btn {
+  border: none;
+  background: #fff1f0;
+  color: #dc3545;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.permission-delete-btn:hover {
+  background: #dc3545;
+  color: #fff;
+}
+
+.permission-delete-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10050;
+  padding: 20px;
+}
+
+.permission-delete-modal {
+  background: #fff;
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+}
+
+.permission-delete-icon {
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  background: #fff1f0;
+  color: #dc3545;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
+  margin: 0 auto 16px;
+}
+
+.permission-delete-modal h3 {
+  font-size: 20px;
+  color: #222;
+  margin-bottom: 10px;
+}
+
+.permission-delete-modal p {
+  color: #777;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.permission-delete-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.permission-cancel-btn,
+.permission-confirm-delete-btn {
+  padding: 10px 20px;
+  border-radius: 7px;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.permission-cancel-btn {
+  background: #f1f1f1;
+  color: #333;
+}
+
+.permission-confirm-delete-btn {
+  background: #dc3545;
+  color: #fff;
+}
+
+.permission-confirm-delete-btn:hover {
+  background: #bd2130;
+}
+
+.permission-delete-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

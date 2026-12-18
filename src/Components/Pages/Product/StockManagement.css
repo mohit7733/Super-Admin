@@ -90,3 +90,508 @@
     justify-content: flex-start;
   }
 }
+
+/* ================================
+   STOCK UPDATE ACTION BUTTON
+================================ */
+
+.stock-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stock-update-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #0d614e;
+  border-radius: 7px;
+  background: #0d614e;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.stock-update-btn:hover {
+  background: #094b3c;
+  border-color: #094b3c;
+  transform: translateY(-1px);
+}
+
+/* ================================
+   MODAL OVERLAY
+================================ */
+
+.stock-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
+  overflow-y: auto;
+}
+
+.stock-modal {
+  width: 100%;
+  max-width: 650px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  animation: stockModalOpen 0.25s ease;
+}
+
+@keyframes stockModalOpen {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ================================
+   MODAL HEADER
+================================ */
+
+.stock-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 19px 24px;
+  background: #0d614e;
+  color: #fff;
+}
+
+.stock-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.stock-modal-title > svg {
+  font-size: 27px;
+  flex-shrink: 0;
+}
+
+.stock-modal-title h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.stock-modal-title p {
+  margin: 4px 0 0;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+}
+
+.stock-modal-close {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.13);
+  color: #fff;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.stock-modal-close:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* ================================
+   MODAL BODY
+================================ */
+
+.stock-modal-body {
+  padding: 23px 24px;
+  overflow-y: auto;
+}
+
+/* Product information */
+
+.stock-product-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px;
+  margin-bottom: 18px;
+  border: 1px solid #e5ece8;
+  border-radius: 9px;
+  background: #fafcfb;
+}
+
+.stock-product-info img,
+.stock-product-placeholder {
+  width: 55px;
+  height: 55px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+.stock-product-placeholder {
+  padding: 12px;
+  color: #0d614e;
+  background: #eaf4ef;
+}
+
+.stock-product-info h3 {
+  margin: 0;
+  color: #233a32;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.stock-product-info p {
+  margin: 4px 0;
+  color: #69766f;
+  font-size: 12px;
+}
+
+.stock-product-info span {
+  color: #8a9690;
+  font-size: 11px;
+  word-break: break-all;
+}
+
+/* Information message */
+
+.stock-info-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 15px;
+  margin-bottom: 20px;
+  border: 1px solid #cce7dc;
+  border-radius: 8px;
+  background: #eff8f3;
+  color: #315e4c;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.stock-info-message svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+/* ================================
+   ACTION TABS
+================================ */
+
+.stock-action-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 19px;
+}
+
+.stock-action-tab {
+  min-height: 47px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid #dce5e0;
+  border-radius: 8px;
+  background: #fff;
+  color: #46574f;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.stock-action-tab svg {
+  font-size: 17px;
+}
+
+.stock-action-tab:hover {
+  border-color: #0d614e;
+  color: #0d614e;
+}
+
+.stock-action-tab.active {
+  border-color: #0d614e;
+  background: #0d614e;
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(13, 97, 78, 0.15);
+}
+
+/* ================================
+   STOCK INPUT CARD
+================================ */
+
+.stock-input-card {
+  padding: 19px;
+  border: 1px solid #dceae2;
+  border-radius: 10px;
+  background: #f8fbf9;
+}
+
+.stock-input-heading h3 {
+  margin: 0;
+  color: #0d614e;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.stock-input-heading p {
+  margin: 6px 0 18px;
+  color: #64746c;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Current quantity */
+
+.stock-current-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 19px;
+  color: #344a40;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stock-current-info strong {
+  min-width: 38px;
+  padding: 5px 11px;
+  border-radius: 20px;
+  background: #d5f2e3;
+  color: #0d614e;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* Quantity input */
+
+.stock-quantity-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stock-quantity-field label {
+  color: #344a40;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stock-quantity-field label span {
+  margin-left: 3px;
+  color: #dc2626;
+}
+
+.stock-quantity-field input {
+  width: 100%;
+  height: 45px;
+  padding: 0 13px;
+  border: 1px solid #d4ded8;
+  border-radius: 7px;
+  outline: none;
+  background: #fff;
+  color: #253a31;
+  font-size: 15px;
+  font-family: inherit;
+  transition: border 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stock-quantity-field input:focus {
+  border-color: #0d614e;
+  box-shadow: 0 0 0 3px rgba(13, 97, 78, 0.1);
+}
+
+.stock-quantity-field input:disabled {
+  background: #f3f4f6;
+  cursor: not-allowed;
+}
+
+/* Final stock */
+
+.stock-final-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  margin-top: 17px;
+  border: 1px solid #c6e8d7;
+  border-radius: 8px;
+  background: #e5f5ec;
+}
+
+.stock-final-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #254e3c;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stock-final-left svg {
+  color: #15965d;
+  font-size: 20px;
+}
+
+.stock-final-preview > strong {
+  color: #075c40;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.stock-calculation-text {
+  margin-top: 11px;
+  color: #68776f;
+  font-size: 12px;
+  text-align: right;
+}
+
+.stock-calculation-text strong {
+  color: #0d614e;
+}
+
+/* ================================
+   MODAL FOOTER
+================================ */
+
+.stock-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 11px;
+  padding: 16px 24px;
+  border-top: 1px solid #e8eeea;
+  background: #fff;
+}
+
+.stock-cancel-btn,
+.stock-submit-btn {
+  min-height: 41px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 19px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.stock-cancel-btn {
+  border: 1px solid #d4ded8;
+  background: #fff;
+  color: #52635a;
+}
+
+.stock-cancel-btn:hover {
+  background: #f3f6f4;
+}
+
+.stock-submit-btn {
+  border: 1px solid #0d614e;
+  background: #0d614e;
+  color: #fff;
+}
+
+.stock-submit-btn:hover:not(:disabled) {
+  background: #094b3c;
+}
+
+.stock-submit-btn:disabled,
+.stock-cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Loading animation */
+
+.stock-spin {
+  animation: stockRotate 1s linear infinite;
+}
+
+@keyframes stockRotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ================================
+   RESPONSIVE DESIGN
+================================ */
+
+@media (max-width: 600px) {
+  .stock-modal-overlay {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .stock-modal {
+    max-height: calc(100vh - 24px);
+    margin: auto 0;
+  }
+
+  .stock-modal-header {
+    padding: 16px;
+  }
+
+  .stock-modal-title h2 {
+    font-size: 18px;
+  }
+
+  .stock-modal-body {
+    padding: 16px;
+  }
+
+  .stock-action-tabs {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  .stock-input-card {
+    padding: 15px;
+  }
+
+  .stock-modal-footer {
+    padding: 13px 16px;
+  }
+
+  .stock-cancel-btn,
+  .stock-submit-btn {
+    flex: 1;
+    padding: 0 10px;
+  }
+
+  .stock-update-btn span {
+    display: none;
+  }
+}

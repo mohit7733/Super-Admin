@@ -504,7 +504,7 @@ permission:"view_admin_role",
     title: " Consult Management",
     icon: <FaBriefcaseMedical size={18} />,
     path: "#",
-    // permission: "view_mangement",
+    permission: "view_all_consultation",
     children: [
 
       {
