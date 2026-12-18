@@ -17,7 +17,16 @@ import {
   FaCheckCircle,
   FaCalendarAlt,
 } from "react-icons/fa";
-import { FiRefreshCw, FiSearch } from "react-icons/fi";
+import {
+  FiRefreshCw,
+  FiSearch,
+  FiPlus,
+  FiEdit2,
+  FiTrendingUp,
+  FiRepeat,
+  
+} from "react-icons/fi"
+import { FiCheckCircle } from "react-icons/fi";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import BASE_URL from "../../../Base";
@@ -34,6 +43,7 @@ const StockManagement = () => {
   const [Loading, setLoading] = useState(true);
   const [Error, setError] = useState(null);
 
+  
   const [Data, setData] = useState([]);
   const [FilteredData, setFilteredData] = useState([]);
 
@@ -55,6 +65,13 @@ const StockManagement = () => {
   const [previewImage, setPreviewImage] = useState("");
   const [stockStatus, setStockStatus] = useState("");
 const [approvalStatus, setApprovalStatus] = useState("");
+const [showStockModal, setShowStockModal] = useState(false);
+const [selectedInventory, setSelectedInventory] = useState(null);
+
+const [stockAction, setStockAction] = useState("add");
+const [stockQuantity, setStockQuantity] = useState("");
+const [stockUpdating, setStockUpdating] = useState(false);
+
 
   const getQuantity = (item) => Number(item.quantity ?? 0);
 
@@ -127,6 +144,29 @@ const buildApiUrl = useCallback(
   },
   [searchTerm, stockStatus, approvalStatus]
 );
+
+const openStockModal = (item) => {
+  setSelectedInventory(item);
+  setStockAction("add");
+  setStockQuantity("");
+  setShowStockModal(true);
+};
+
+const closeStockModal = () => {
+  if (stockUpdating) return;
+
+  setShowStockModal(false);
+  setSelectedInventory(null);
+  setStockQuantity("");
+  setStockAction("add");
+};
+const currentStock = Number(selectedInventory?.quantity ?? 0);
+const enteredQuantity = Number(stockQuantity);
+
+const finalStock =
+  stockAction === "add"
+    ? currentStock + enteredQuantity
+    : enteredQuantity;
 
   const getInventoryList = useCallback(
     async (url = buildApiUrl(1)) => {
@@ -253,7 +293,87 @@ const buildApiUrl = useCallback(
   const handleRefresh = () => {
     getInventoryList(buildApiUrl(currentPage));
   };
+const handleUpdateStock = async () => {
+  if (!selectedInventory?.id) {
+    toast.error("Inventory ID not found");
+    return;
+  }
 
+  if (
+    stockQuantity === "" ||
+    !Number.isInteger(enteredQuantity) ||
+    enteredQuantity < 0
+  ) {
+    toast.error("Please enter a valid stock quantity");
+    return;
+  }
+
+  if (stockAction === "add" && enteredQuantity <= 0) {
+    toast.error("Quantity to add must be greater than 0");
+    return;
+  }
+
+  const token = sessionStorage.getItem("superadmin_token");
+
+  if (!token) {
+    toast.error("Session expired. Please login again");
+    navigate("/login");
+    return;
+  }
+
+  setStockUpdating(true);
+
+  try {
+    const response = await fetch(
+      `${INVENTORY_URL}?id=${encodeURIComponent(selectedInventory.id)}`,
+      {
+        method: "PATCH",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+        body: JSON.stringify({
+          action: stockAction,
+          quantity: enteredQuantity,
+        }),
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem("superadmin_token");
+      toast.error("Session expired. Please login again");
+      navigate("/login");
+      return;
+    }
+
+    const result = await response.json();
+
+    if (!response.ok || result.success === false) {
+      throw new Error(result.message || "Failed to update stock");
+    }
+
+    toast.success(
+      stockAction === "add"
+        ? "Stock added successfully!"
+        : "Stock quantity updated successfully!"
+    );
+
+    setShowStockModal(false);
+    setSelectedInventory(null);
+    setStockQuantity("");
+
+    // Refresh current page with active filters.
+    await getInventoryList(buildApiUrl(currentPage));
+
+  } catch (error) {
+    console.error("Update Stock Error:", error);
+    toast.error(error.message || "Unable to update stock");
+  } finally {
+    setStockUpdating(false);
+  }
+};
   // Backend pagination: use returned URLs.
   const handleNextPage = () => {
     if (!Loading && nextUrl) {
@@ -640,6 +760,7 @@ const buildApiUrl = useCallback(
               <th>Stock Status</th>
               <th>Approval Status</th>
               <th>Created At</th>
+              <th>Actions</th>
             </tr>
           </thead>
 
@@ -835,6 +956,19 @@ const buildApiUrl = useCallback(
                     >
                       {formatDate(item.created_at)}
                     </td>
+                    <td>
+  <div className="stock-action-buttons">
+    <button
+      type="button"
+      className="stock-update-btn"
+      onClick={() => openStockModal(item)}
+      title="Update Stock"
+    >
+      <FiTrendingUp />
+      <span>Update Stock</span>
+    </button>
+  </div>
+</td>
                   </tr>
                 );
               })
@@ -982,6 +1116,234 @@ const buildApiUrl = useCallback(
           </div>
         </div>
       )}
+      {showStockModal && selectedInventory && (
+  <div
+    className="stock-modal-overlay"
+    onClick={closeStockModal}
+  >
+    <div
+      className="stock-modal"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* Header */}
+      <div className="stock-modal-header">
+        <div className="stock-modal-title">
+          <FiTrendingUp />
+          <div>
+            <h2>Update Stock</h2>
+            <p>Manage your inventory quantity</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="stock-modal-close"
+          onClick={closeStockModal}
+          disabled={stockUpdating}
+        >
+          <FaTimes />
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="stock-modal-body">
+
+        {/* Product Information */}
+        <div className="stock-product-info">
+          {getImage(selectedInventory) ? (
+            <img
+              src={getImage(selectedInventory)}
+              alt={selectedInventory.product_name}
+            />
+          ) : (
+            <FaBox className="stock-product-placeholder" />
+          )}
+
+          <div>
+            <h3>
+              {selectedInventory.product_name || "N/A"}
+            </h3>
+
+            <p>
+              {selectedInventory.variant_title || "N/A"}
+            </p>
+
+            <span>
+              Inventory ID: {selectedInventory.id}
+            </span>
+          </div>
+        </div>
+
+        {/* Information */}
+        <div className="stock-info-message">
+          <FaExclamationTriangle />
+          <span>
+            Choose whether you want to add stock or set a
+            completely new stock quantity.
+          </span>
+        </div>
+
+        {/* Action Selection */}
+        <div className="stock-action-tabs">
+
+          <button
+            type="button"
+            className={`stock-action-tab ${
+              stockAction === "add" ? "active" : ""
+            }`}
+            onClick={() => {
+              setStockAction("add");
+              setStockQuantity("");
+            }}
+          >
+            <FiPlus />
+            Add Stock
+          </button>
+
+          <button
+            type="button"
+            className={`stock-action-tab ${
+              stockAction === "set" ? "active" : ""
+            }`}
+            onClick={() => {
+              setStockAction("set");
+              setStockQuantity("");
+            }}
+          >
+            <FiRepeat />
+            Set Stock Quantity
+          </button>
+
+        </div>
+
+        {/* Stock Input Card */}
+        <div className="stock-input-card">
+
+          <div className="stock-input-heading">
+            <h3>
+              {stockAction === "add"
+                ? "Add Stock"
+                : "Set Stock Quantity"}
+            </h3>
+
+            <p>
+              {stockAction === "add"
+                ? "Increase the existing stock by the given quantity."
+                : "Set the inventory to an exact new quantity."}
+            </p>
+          </div>
+
+          {/* Current Stock */}
+          <div className="stock-current-info">
+            <span>Current Stock</span>
+            <strong>{currentStock}</strong>
+          </div>
+
+          {/* Quantity Input */}
+          <div className="stock-quantity-field">
+
+            <label htmlFor="stockQuantity">
+              {stockAction === "add"
+                ? "Quantity to Add"
+                : "New Quantity"}
+              <span>*</span>
+            </label>
+
+            <input
+              id="stockQuantity"
+              type="number"
+              min={stockAction === "add" ? 1 : 0}
+              step="1"
+              placeholder="Enter quantity"
+              value={stockQuantity}
+              onChange={(e) => setStockQuantity(e.target.value)}
+              disabled={stockUpdating}
+            />
+
+          </div>
+
+          {/* Final Stock Preview */}
+          <div className="stock-final-preview">
+
+            <div className="stock-final-left">
+              <FaCheckCircle />
+
+              <span>
+                {stockAction === "add"
+                  ? "Final Stock"
+                  : "New Stock"}
+              </span>
+            </div>
+
+            <strong>
+              {stockQuantity !== "" &&
+              Number.isInteger(enteredQuantity) &&
+              enteredQuantity >= 0
+                ? finalStock
+                : "--"}
+            </strong>
+
+          </div>
+
+          {/* Calculation Details */}
+          {stockQuantity !== "" &&
+            Number.isInteger(enteredQuantity) &&
+            enteredQuantity >= 0 && (
+              <div className="stock-calculation-text">
+                {stockAction === "add" ? (
+                  <>
+                    {currentStock} + {enteredQuantity} ={" "}
+                    <strong>{finalStock}</strong>
+                  </>
+                ) : (
+                  <>
+                    {currentStock} →{" "}
+                    <strong>{finalStock}</strong>
+                  </>
+                )}
+              </div>
+            )}
+
+        </div>
+
+      </div>
+
+      {/* Footer */}
+      <div className="stock-modal-footer">
+
+        <button
+          type="button"
+          className="stock-cancel-btn"
+          onClick={closeStockModal}
+          disabled={stockUpdating}
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          className="stock-submit-btn"
+          onClick={handleUpdateStock}
+          disabled={stockUpdating || stockQuantity === ""}
+        >
+          {stockUpdating ? (
+            <>
+              <FiRefreshCw className="stock-spin" />
+              Updating...
+            </>
+          ) : (
+            <>
+              <FiCheckCircle />
+              Update Stock
+            </>
+          )}
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+)}
 
       <ToastContainer
         position="top-center"

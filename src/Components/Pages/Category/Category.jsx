@@ -52,6 +52,7 @@ const Category = () => {
   const editFileRef = useRef(null);
 
 
+
   const calculateStats = (data) => {
     const total = data.length;
     const active = data.filter(item => item.is_active === true).length;
@@ -79,6 +80,7 @@ const Category = () => {
 
     return filtered;
   };
+  const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 
   const getCategoryList = async () => {
     const token = sessionStorage.getItem("superadmin_token");
@@ -191,8 +193,17 @@ const Category = () => {
         return null;
       }
 
-      const data = await response.json();
-      return data?.data?.url;
+     const data = await response.json();
+
+if (!response.ok || data.success === false) {
+  toast.error(
+    data.message || "Image upload failed. Please try again."
+  );
+  return null;
+}
+
+return data?.data?.url || null;
+  
     } catch (error) {
       console.error("Upload Error:", error);
       toast.error("Image upload failed");
@@ -344,6 +355,18 @@ if (
       setSubmitLoading(false);
     }
   };
+
+  const validateImageSize = (file) => {
+  if (!file) return true;
+
+  if (file.size > MAX_IMAGE_SIZE) {
+    toast.error("Image size must be 5 MB or less.");
+
+    return false;
+  }
+
+  return true;
+};
 
   const handleUpdateCategory = async (e) => {
     e.preventDefault();
@@ -1175,13 +1198,24 @@ if (
                     type="file"
                     accept="image/*"
                     id="categoryUpload"
-                    onChange={(e) => {
-                      const file = e.target.files[0];
-                      if (file) {
-                        setCategoryImage(file);
-                        setErrors((prev) => ({ ...prev, categoryImage: "" }));
-                      }
-                    }}
+                   onChange={(e) => {
+  const file = e.target.files[0];
+
+  if (!file) return;
+
+  if (!validateImageSize(file)) {
+    e.target.value = "";
+    setCategoryImage(null);
+    return;
+  }
+
+  setCategoryImage(file);
+
+  setErrors((prev) => ({
+    ...prev,
+    categoryImage: "",
+  }));
+}}
                   />
                   {categoryImage ? (
                     <div className="banner-preview-wrapper">
@@ -1421,14 +1455,26 @@ if (
                     type="file"
                     accept="image/*"
                     id="editCategoryUpload"
-                    style={{ display: "none" }}
-                    onChange={(e) => {
-                      const file = e.target.files[0];
-                      if (file) {
-                        setEditCategoryImage(file);
-                      }
-                    }}
-                  />
+                    style={{ display: "none" }}onChange={(e) => {
+  const file = e.target.files[0];
+
+  if (!file) return;
+
+  if (!validateImageSize(file)) {
+    e.target.value = "";
+    setEditCategoryImage(null);
+    return;
+  }
+
+  setEditCategoryImage(file);
+
+  setEditErrors((prev) => ({
+    ...prev,
+    categoryImage: "",
+  }));
+}}
+                    
+             />
                   {(editCategoryImage || existingImage) ? (
                     <div className="banner-preview-wrapper">
                       <div className="banner-preview-left">
