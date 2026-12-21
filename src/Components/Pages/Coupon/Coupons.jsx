@@ -94,6 +94,7 @@ const [editVisibilityOpen, setEditVisibilityOpen] = useState(false);
 const [editSourceOpen, setEditSourceOpen] = useState(false);
 const [editDiscountTypeOpen, setEditDiscountTypeOpen] = useState(false);
 const couponFileRef = useRef(null);
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 
   const initialCouponForm = {
 
@@ -3642,25 +3643,38 @@ const handleEditCouponChange = (e) => {
               type="file"
               accept="image/*"
               id="couponUpload"
-              onChange={(e) => {
+           onChange={(e) => {
+  const file = e.target.files[0];
 
-                const file =
-                  e.target.files[0];
+  if (!file) return;
 
-                if (file) {
+  // Check image size (maximum 5 MB)
+  if (file.size > MAX_IMAGE_SIZE) {
+    toast.error("Image size cannot be greater than 5 MB.");
 
-                  setCouponImage(file);
+    setCouponImage(null);
+    e.target.value = "";
 
-                  setCouponErrors(
-                    (prev) => ({
-                      ...prev,
-                      image_url: "",
-                    })
-                  );
+    return;
+  }
 
-                }
+  // Validate image file type
+  if (!file.type.startsWith("image/")) {
+    toast.error("Please select a valid image file.");
 
-              }}
+    setCouponImage(null);
+    e.target.value = "";
+
+    return;
+  }
+
+  setCouponImage(file);
+
+  setCouponErrors((prev) => ({
+    ...prev,
+    image_url: "",
+  }));
+}}
             />
 
             {couponImage ? (
@@ -4670,23 +4684,38 @@ const handleEditCouponChange = (e) => {
               type="file"
               accept="image/*"
               id="editCouponUpload"
-              onChange={(e) => {
+           onChange={(e) => {
+  const file = e.target.files[0];
 
-                const file =
-                  e.target.files[0];
+  if (!file) return;
 
-                if (file) {
-                  setEditCouponImage(file);
+  // Check image size (maximum 5 MB)
+  if (file.size > MAX_IMAGE_SIZE) {
+    toast.error("Image size cannot be greater than 5 MB.");
 
-                  setEditCouponErrors(
-                    (prev) => ({
-                      ...prev,
-                      image_url: "",
-                    })
-                  );
-                }
+    setEditCouponImage(null);
+    e.target.value = "";
 
-              }}
+    return;
+  }
+
+  // Validate image file type
+  if (!file.type.startsWith("image/")) {
+    toast.error("Please select a valid image file.");
+
+    setEditCouponImage(null);
+    e.target.value = "";
+
+    return;
+  }
+
+  setEditCouponImage(file);
+
+  setEditCouponErrors((prev) => ({
+    ...prev,
+    image_url: "",
+  }));
+}}
             />
 
 

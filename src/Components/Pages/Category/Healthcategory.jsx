@@ -85,7 +85,27 @@ const Healthcategory = () => {
     setStats({ total, active, inactive });
   };
 
- 
+ const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+const validateImageFile = (file) => {
+  const allowedTypes = ["image/png", "image/jpeg"];
+  const allowedExtensions = /\.(png|jpg|jpeg)$/i;
+
+  if (
+    !allowedTypes.includes(file.type) ||
+    !allowedExtensions.test(file.name)
+  ) {
+    toast.error("Only PNG, JPG and JPEG images are allowed.");
+    return false;
+  }
+
+  if (file.size > MAX_IMAGE_SIZE) {
+    toast.error("Image size must not exceed 5 MB.");
+    return false;
+  }
+
+  return true;
+};
   const filterData = (data, search, status, serviceCategoryFilter
 ) => {
     let filtered = data;
@@ -533,6 +553,10 @@ const Healthcategory = () => {
 
     if (isSubmitting) return;
     setIsSubmitting(true);
+    if (SubCategoryImage && !validateImageFile(SubCategoryImage)) {
+  setIsSubmitting(false);
+  return;
+}
 
     let newErrors = {};
 
@@ -670,6 +694,9 @@ if (symptoms.length === 0) {
     e.preventDefault();
 
     if (isUpdating) return;
+    if (EditImage && !validateImageFile(EditImage)) {
+  return;
+}
 
     let newErrors = {};
 
@@ -1259,16 +1286,28 @@ const removeSymptomField = (index) => {
                     type="file"
                     accept="image/*"
                     id="categoryUpload"
-                    onChange={(e) => {
-                      const file = e.target.files[0];
-                      if (file) {
-                        setSubCategoryImage(file);
-                        setAddErrors((prev) => ({
-                          ...prev,
-                          image_url: "",
-                        }));
-                      }
-                    }}
+                 onChange={(e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  if (!validateImageFile(file)) {
+    e.target.value = "";
+    setSubCategoryImage(null);
+
+    setAddErrors((prev) => ({
+      ...prev,
+      image_url: "Please upload a valid PNG, JPG or JPEG image up to 5 MB.",
+    }));
+    return;
+  }
+
+  setSubCategoryImage(file);
+
+  setAddErrors((prev) => ({
+    ...prev,
+    image_url: "",
+  }));
+}}
                   />
                   {SubCategoryImage ? (
                     <div className="banner-preview-wrapper">
@@ -1516,12 +1555,28 @@ const removeSymptomField = (index) => {
                     accept="image/*"
                     id="editBannerUpload"
                     style={{ display: "none" }}
-                    onChange={(e) => {
-                      const file = e.target.files[0];
-                      if (file) {
-                        setEditImage(file);
-                      }
-                    }}
+                  onChange={(e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  if (!validateImageFile(file)) {
+    e.target.value = "";
+    setEditImage(null);
+
+    setEditErrors((prev) => ({
+      ...prev,
+      image_url: "Please upload a valid PNG, JPG or JPEG image up to 5 MB.",
+    }));
+    return;
+  }
+
+  setEditImage(file);
+
+  setEditErrors((prev) => ({
+    ...prev,
+    image_url: "",
+  }));
+}}
                   />
                   {(EditImage || editForm.image_url) ? (
 

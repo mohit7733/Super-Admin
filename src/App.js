@@ -7,7 +7,7 @@ import AllNotification from './Components/Pages/Header/AllNotification';
 
 
 import Sidebar from './Components/Sidebar/Sidebar';
-
+import Appmangement from './Components/Pages/App/Appmangement';
 import Header from './Components/Pages/Header/Header'
 import PolicyHistory from './Components/Pages/Policy/PolicyHistory';
 
@@ -151,6 +151,16 @@ function App() {
             <ProtectedRoute permission="view_dashboard">
               <Layout>
                 <Dashboard />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+         <Route
+          path="/app-version-management"
+          element={
+            <ProtectedRoute permission="view_app_version">
+              <Layout>
+          <Appmangement/>
               </Layout>
             </ProtectedRoute>
           }

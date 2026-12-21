@@ -122,7 +122,18 @@ const [serviceCategoryFilter, setServiceCategoryFilter] = useState("all");
       };
     }
   };
+ const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 
+const validateImageSize = (file) => {
+  if (!file) return false;
+
+  if (file.size > MAX_IMAGE_SIZE) {
+    toast.error("Image size must be 5 MB or less.");
+    return false;
+  }
+
+  return true;
+};
   
 
   const showApiErrors = (errors, setErrors) => {
@@ -439,7 +450,9 @@ const availableServiceCategories = ServiceCategoryData.filter(
 
   const AddProductCategory = async (e) => {
     e.preventDefault();
-
+if (SubCategoryImage && !validateImageSize(SubCategoryImage)) {
+  return;
+}
     if (isSubmitting) return;
 
     const newErrors = {};
@@ -559,7 +572,9 @@ const availableServiceCategories = ServiceCategoryData.filter(
 
   const handleUpdateCategory = async (e) => {
     e.preventDefault();
-
+if (EditImage && !validateImageSize(EditImage)) {
+  return;
+}
     if (IsUpdating) return;
 
     const newErrors = {};
@@ -925,10 +940,6 @@ const availableServiceCategories = ServiceCategoryData.filter(
       toast.error("Failed to export Excel file");
     }
   };
-
-  // --------------------------------------------------
-  // RENDER
-  // --------------------------------------------------
 
   return (
     <>
@@ -1399,21 +1410,35 @@ const availableServiceCategories = ServiceCategoryData.filter(
                 </label>
 
                 <div className="upload-box1">
-                  <input
+                  <input 
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
                     id="categoryUpload"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
+                 onChange={(e) => {
+  const file = e.target.files?.[0];
 
-                      setSubCategoryImage(file);
-                      setAddErrors((prev) => ({
-                        ...prev,
-                        image_url: "",
-                      }));
-                    }}
+  if (!file) return;
+
+  if (!validateImageSize(file)) {
+    e.target.value = "";
+    setSubCategoryImage(null);
+
+    setAddErrors((prev) => ({
+      ...prev,
+      image_url: "Image size must not exceed 5 MB.",
+    }));
+
+    return;
+  }
+
+  setSubCategoryImage(file);
+
+  setAddErrors((prev) => ({
+    ...prev,
+    image_url: "",
+  }));
+}}
                   />
 
                   {SubCategoryImage ? (
@@ -1653,18 +1678,32 @@ const availableServiceCategories = ServiceCategoryData.filter(
                     accept="image/*"
                     id="editBannerUpload"
                     style={{ display: "none" }}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
+onChange={(e) => {
+  const file = e.target.files?.[0];
 
-                      setEditImage(file);
+  if (!file) return;
 
-                      setEditErrors((prev) => ({
-                        ...prev,
-                        image_url: "",
-                      }));
-                    }}
-                  />
+  // Validate before accepting the file
+  if (!validateImageSize(file)) {
+    e.target.value = "";
+    setEditImage(null);
+
+    setEditErrors((prev) => ({
+      ...prev,
+      image_url: "Image size must be 5 MB or less.",
+    }));
+
+    return;
+  }
+
+  setEditImage(file);
+
+  setEditErrors((prev) => ({
+    ...prev,
+    image_url: "",
+  }));
+}}
+               />
 
                   {EditImage || editForm.image_url ? (
                     <div className="banner-preview-wrapper">
