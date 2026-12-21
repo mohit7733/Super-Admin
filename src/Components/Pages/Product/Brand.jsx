@@ -59,7 +59,22 @@ const Brand = () => {
   });
 
   const [editErrors, setEditErrors] = useState({});
+const validateImageFile = (file) => {
+  const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
+  const maxSize = 5 * 1024 * 1024; // 5 MB
 
+  if (!allowedTypes.includes(file.type)) {
+    toast.error("Only PNG, JPG, JPEG and WEBP images are allowed.");
+    return false;
+  }
+
+  if (file.size > maxSize) {
+    toast.error("Image size must not exceed 5 MB.");
+    return false;
+  }
+
+  return true;
+};
   
   const isActiveBrand = (item) =>
     item?.is_active === true ||
@@ -138,36 +153,47 @@ const Brand = () => {
 
 
   const uploadImage = async (file) => {
-    const token = sessionStorage.getItem("superadmin_token");
+  if (!file || !validateImageFile(file)) {
+    return null;
+  }
 
-    try {
-      const formData = new FormData();
-      formData.append("image", file);
-      formData.append("dir", "health_issues");
+  const token = sessionStorage.getItem("superadmin_token");
 
-      const response = await fetch(`${BASE_URL}/user/upload/`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "ngrok-skip-browser-warning": "true",
-        },
-        body: formData,
-      });
+  try {
+    const formData = new FormData();
+    formData.append("image", file);
+    formData.append("dir", "health_issues");
 
-      const data = await response.json();
+    const response = await fetch(`${BASE_URL}/user/upload/`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "ngrok-skip-browser-warning": "true",
+      },
+      body: formData,
+    });
 
-      if (!response.ok) {
-        toast.error(data?.message || "Image upload failed");
-        return null;
-      }
+    const data = await response.json();
 
-      return data?.data?.url || null;
-    } catch (error) {
-      console.error("Image upload error:", error);
-      toast.error("Image upload failed");
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem("superadmin_token");
+      toast.error("Session expired. Please login again");
+      navigate("/login");
       return null;
     }
-  };
+
+    if (!response.ok) {
+      toast.error(data?.message || "Image upload failed");
+      return null;
+    }
+
+    return data?.data?.url || null;
+  } catch (error) {
+    console.error("Image upload error:", error);
+    toast.error("Image upload failed");
+    return null;
+  }
+};
 
   const getbrandlist = async () => {
     const token = sessionStorage.getItem("superadmin_token");
@@ -998,28 +1024,32 @@ const Brand = () => {
                 </label>
 
                 <div className="upload-box1">
-                  <input
-                    ref={brandLogoRef}
-                    type="file"
-                    accept="image/*"
-                    id="brandLogoUpload"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
+                <input
+  ref={brandLogoRef}
+  type="file"
+  accept="image/png, image/jpeg, image/webp"
+  id="brandLogoUpload"
+  onChange={(e) => {
+    const file = e.target.files?.[0];
 
-                      if (file) {
-                        setBrandForm((prev) => ({
-                          ...prev,
-                          logo: file,
-                        }));
+    if (!file) return;
 
-                        setAddErrors((prev) => ({
-                          ...prev,
-                          logo: "",
-                        }));
-                      }
-                    }}
-                  />
+    if (!validateImageFile(file)) {
+      e.target.value = "";
+      return;
+    }
 
+    setBrandForm((prev) => ({
+      ...prev,
+      logo: file,
+    }));
+
+    setAddErrors((prev) => ({
+      ...prev,
+      logo: "",
+    }));
+  }}
+/>
                   {BrandForm.logo ? (
                     <div className="banner-preview-wrapper">
                       <div className="banner-preview-left">
@@ -1194,23 +1224,34 @@ const Brand = () => {
                 <label>Brand Logo</label>
 
                 <div className="upload-box1">
-                  <input
-                    ref={editLogoRef}
-                    type="file"
-                    accept="image/*"
-                    id="editBrandLogoUpload"
-                    style={{ display: "none" }}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
+                <input
+  ref={editLogoRef}
+  type="file"
+  accept="image/png, image/jpeg, image/webp"
+  id="editBrandLogoUpload"
+  style={{ display: "none" }}
+  onChange={(e) => {
+    const file = e.target.files?.[0];
 
-                      if (file) {
-                        setEditForm((prev) => ({
-                          ...prev,
-                          logo: file,
-                        }));
-                      }
-                    }}
-                  />
+    if (!file) return;
+
+    if (!validateImageFile(file)) {
+      e.target.value = "";
+      return;
+    }
+
+    setEditForm((prev) => ({
+      ...prev,
+      logo: file,
+    }));
+
+    setEditErrors((prev) => ({
+      ...prev,
+      logo: "",
+    }));
+  }}
+/>
+                  
 
                   {editForm.logo || existingLogo ? (
                     <div className="banner-preview-wrapper">

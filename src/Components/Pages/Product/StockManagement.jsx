@@ -43,7 +43,7 @@ const StockManagement = () => {
   const [Loading, setLoading] = useState(true);
   const [Error, setError] = useState(null);
 
-  
+const [catalogFilter, setCatalogFilter] = useState("");
   const [Data, setData] = useState([]);
   const [FilteredData, setFilteredData] = useState([]);
 
@@ -128,21 +128,21 @@ const buildApiUrl = useCallback(
     if (searchTerm.trim()) {
       url.searchParams.set("search", searchTerm.trim());
     }
+    if (catalogFilter) {
+  url.searchParams.set("catalog", catalogFilter);
+}
 
-    // Stock status filter
+
     if (stockStatus) {
       url.searchParams.set("filter", stockStatus);
     }
-
-    // Pending / approved filter
-    // API documentation supports these through "filter"
     if (approvalStatus) {
       url.searchParams.set("filter", approvalStatus);
     }
 
     return url.toString();
   },
-  [searchTerm, stockStatus, approvalStatus]
+  [searchTerm, stockStatus, approvalStatus,catalogFilter]
 );
 
 const openStockModal = (item) => {
@@ -206,9 +206,6 @@ const finalStock =
             result.message || "Failed to fetch inventory"
           );
         }
-
-        // Supports the existing response format:
-        // { success: true, data: { count, results, next, previous } }
         const inventoryData = result.data || {};
 
         const records = Array.isArray(inventoryData.results)
@@ -217,10 +214,7 @@ const finalStock =
 
         setData(records);
         setFilteredData(records);
-
-        // Count returned by the backend for the current query.
         setTotalCount(Number(inventoryData.count || 0));
-
         setNextUrl(inventoryData.next || null);
         setPreviousUrl(inventoryData.previous || null);
 
@@ -270,8 +264,6 @@ const finalStock =
     [buildApiUrl, navigate]
   );
 
-  // Initial load and backend search/filter.
-  // Debounce search so the API is not called on every keystroke.
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       getInventoryList(buildApiUrl(1));
@@ -280,16 +272,21 @@ const finalStock =
     return () => clearTimeout(timeoutId);
   }, [searchTerm, inventoryFilter, buildApiUrl, getInventoryList]);
 
-  // Reset all search and filter values.
   const clearFilters = () => {
-    setSearchTerm("");
-    setInventoryFilter("");
-  };
+  setSearchTerm("");
+  setInventoryFilter("");
+  setStockStatus("");
+  setApprovalStatus("");
+  setCatalogFilter("");
+};
 
-  const hasActiveFilters =
-    searchTerm.trim() !== "" || inventoryFilter !== "";
+const hasActiveFilters =
+  searchTerm.trim() !== "" ||
+  inventoryFilter !== "" ||
+  stockStatus !== "" ||
+  approvalStatus !== "" ||
+  catalogFilter !== "";
 
-  // Refresh using the current page and active filters.
   const handleRefresh = () => {
     getInventoryList(buildApiUrl(currentPage));
   };
@@ -363,8 +360,6 @@ const handleUpdateStock = async () => {
     setShowStockModal(false);
     setSelectedInventory(null);
     setStockQuantity("");
-
-    // Refresh current page with active filters.
     await getInventoryList(buildApiUrl(currentPage));
 
   } catch (error) {
@@ -706,6 +701,15 @@ const handleUpdateStock = async () => {
   <option value="">All Approval Status</option>
   <option value="pending_approval">Pending Approval</option>
   <option value="approved">Approved</option>
+</select>
+<select
+  value={catalogFilter}
+  onChange={(e) => setCatalogFilter(e.target.value)}
+  className="status-filter-select"
+>
+  <option value="">All Catalogue Types</option>
+  <option value="products">Products</option>
+  <option value="medicines">Medicines</option>
 </select>
 
 

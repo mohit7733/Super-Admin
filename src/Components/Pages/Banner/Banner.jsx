@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ToastContainer, toast } from "react-toastify";
 
 import {
   FaImages,
@@ -13,7 +14,7 @@ import { FiTrash2, FiEye, FiUpload } from "react-icons/fi";
 import { BsPlus } from "react-icons/bs";
 
 import BASE_URL from "../../../Base";
-import { toast } from "react-toastify";
+
 
 const BRAND_PREFIX = "CategoryProduct/";
 
@@ -78,6 +79,7 @@ const Banner = () => {
   };
 
   const [bannerForm, setBannerForm] = useState(initialBannerForm);
+  const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 
   const initialEditBannerForm = {
     image_url: "",
@@ -1444,23 +1446,46 @@ const Banner = () => {
                     accept="image/*"
                     id="categoryUpload"
                     style={{ display: "none" }}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
+                  onChange={(e) => {
+  const file = e.target.files?.[0];
 
-                      if (!file) return;
+  if (!file) return;
 
-                      setBannerImage(file);
+  // Validate image type
+  if (!file.type.startsWith("image/")) {
+    toast.error("Please select a valid image file.");
+    e.target.value = "";
+    setBannerImage(null);
+    return;
+  }
 
-                      setBannerForm((prev) => ({
-                        ...prev,
-                        image_url: file,
-                      }));
+  // Validate image size (5 MB)
+  if (file.size > MAX_IMAGE_SIZE) {
+    toast.error("Image size cannot be greater than 5 MB.");
 
-                      setBannerError((prev) => ({
-                        ...prev,
-                        image_url: "",
-                      }));
-                    }}
+    setBannerImage(null);
+
+    setBannerForm((prev) => ({
+      ...prev,
+      image_url: null,
+    }));
+
+    e.target.value = "";
+    return;
+  }
+
+  setBannerImage(file);
+
+  setBannerForm((prev) => ({
+    ...prev,
+    image_url: file,
+  }));
+
+  setBannerError((prev) => ({
+    ...prev,
+    image_url: "",
+  }));
+}}
                   />
 
                   {BannerImage ? (
@@ -1851,18 +1876,35 @@ const Banner = () => {
                     accept="image/*"
                     id="editBannerUpload"
                     style={{ display: "none" }}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
+                  onChange={(e) => {
+  const file = e.target.files?.[0];
 
-                      if (!file) return;
+  if (!file) return;
 
-                      setEditBannerImage(file);
+  // Validate image type
+  if (!file.type.startsWith("image/")) {
+    toast.error("Please select a valid image file.");
+    e.target.value = "";
+    setEditBannerImage(null);
+    return;
+  }
 
-                      setEditBannerError((prev) => ({
-                        ...prev,
-                        image_url: "",
-                      }));
-                    }}
+  // Validate image size (5 MB)
+  if (file.size > MAX_IMAGE_SIZE) {
+    toast.error("Image size cannot be greater than 5 MB.");
+
+    setEditBannerImage(null);
+    e.target.value = "";
+    return;
+  }
+
+  setEditBannerImage(file);
+
+  setEditBannerError((prev) => ({
+    ...prev,
+    image_url: "",
+  }));
+}}
                   />
 
                   {editBannerImage || editBannerForm.image_url ? (
@@ -2057,7 +2099,9 @@ const Banner = () => {
             </div>
           </div>
         </div>
+        
       )}
+         <ToastContainer position="top-center" autoClose={2000} />
     </>
   );
 };

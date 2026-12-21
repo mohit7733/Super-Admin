@@ -42,7 +42,8 @@ import { GiMeal } from "react-icons/gi";
 import { BiPlusCircle } from "react-icons/bi";
 import { FiUploadCloud } from "react-icons/fi";
 import { FaCapsules } from "react-icons/fa";
-import { FaFileAlt } from "react-icons/fa";
+import { FaFileAlt,FaMobileAlt,FaCodeBranch } from "react-icons/fa";
+
 
 import {
   MdCollections,
@@ -268,6 +269,20 @@ export const SidebarData = () => [
 
     ],
   },
+  {
+  title: "App Management",
+  icon: <FaMobileAlt size={20} />,
+  path: "#",
+  permission: "manage_app",
+  children: [
+    {
+      title: "App Version Management",
+      path:"/app-version-management",
+      permission:"view_app_version",
+      icon: <FaCodeBranch size={18} />
+    }
+  ]
+},
 
   {
     title: "User Management",
