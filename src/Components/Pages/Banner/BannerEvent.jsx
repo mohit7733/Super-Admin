@@ -120,6 +120,28 @@ const SCREEN_MAP = {
 
 
 
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png"];
+
+const validateBannerImage = (file) => {
+  if (!file) return "Please select an image.";
+
+  const fileType = (file.type || "").toLowerCase();
+  if (!ALLOWED_IMAGE_TYPES.includes(fileType)) {
+    return "Only PNG and JPG images are allowed.";
+  }
+
+  if (file.size <= 0) {
+    return "Selected image is empty or invalid.";
+  }
+
+  if (file.size > MAX_IMAGE_SIZE) {
+    return "Image size must be 5 MB or less.";
+  }
+
+  return "";
+};
+
 const emptyMedia = () => ({
   media_url: "",
   media_type: "image",
@@ -1322,6 +1344,13 @@ const deleteBanner = async () => {
     file
   ) => {
     if (!file) {
+      return;
+    }
+
+    // Validate image before starting the upload.
+    const validationError = validateBannerImage(file);
+    if (validationError) {
+      toast.error(validationError);
       return;
     }
 
@@ -3241,7 +3270,7 @@ const handleCancelQueue = async () => {
                               ] = el;
                             }}
                             type="file"
-                            accept="image/*"
+                            accept="image/png,image/jpeg,.png,.jpg,.jpeg"
                             hidden
                             onChange={(e) => {
                               const file =
@@ -3275,7 +3304,7 @@ const handleCancelQueue = async () => {
                               </p>
 
                               <small>
-                                PNG, JPG, WEBP
+                                PNG, JPG (Max 5 MB)
                               </small>
                             </>
                           )}
