@@ -81,6 +81,28 @@ const defaultDoctor = {
   sequence: "",
   is_active: true,
   is_verified: false,
+  health_diseases: [],
+};
+
+/* =========================
+   NORMALIZE DISEASE IDS
+   Supports:
+   ["uuid1", "uuid2"]
+   [{id: "uuid1", name: "..."}]
+========================= */
+
+const normalizeHealthDiseases = (diseases) => {
+  if (!Array.isArray(diseases)) return [];
+
+  return [
+    ...new Set(
+      diseases
+        .map((item) =>
+          typeof item === "string" ? item : item?.id
+        )
+        .filter(Boolean)
+    ),
+  ];
 };
 
 /* =========================
@@ -158,7 +180,6 @@ const validateDoctorProfile = (data) => {
   const country = String(data.country || "").trim();
   const address = String(data.address_line || "").trim();
 
-  // FIRST NAME
   if (!firstName) {
     errors.first_name = "Please enter the doctor's first name.";
   } else if (firstName.length < 2) {
@@ -172,7 +193,6 @@ const validateDoctorProfile = (data) => {
     errors.first_name = "First name must start with a capital letter.";
   }
 
-  // LAST NAME
   if (!lastName) {
     errors.last_name = "Please enter the doctor's last name.";
   } else if (lastName.length < 2) {
@@ -183,7 +203,6 @@ const validateDoctorProfile = (data) => {
     errors.last_name = "Please enter a valid last name.";
   }
 
-  // DATE OF BIRTH
   if (!data.dob) {
     errors.dob = "Please select the date of birth.";
   } else if (data.dob > today) {
@@ -197,17 +216,14 @@ const validateDoctorProfile = (data) => {
     }
   }
 
-  // GENDER
   if (!data.gender) {
     errors.gender = "Please select gender.";
   }
 
-  // NATIONALITY
   if (!data.nationality?.trim()) {
     errors.nationality = "Please select nationality.";
   }
 
-  // EMAIL
   if (!email) {
     errors.email = "Please enter an email address.";
   } else if (
@@ -216,7 +232,6 @@ const validateDoctorProfile = (data) => {
     errors.email = "Please enter a valid email address.";
   }
 
-  // LANGUAGES
   if (
     !Array.isArray(data.languages_spoken) ||
     data.languages_spoken.length === 0
@@ -224,7 +239,6 @@ const validateDoctorProfile = (data) => {
     errors.languages_spoken = "Please select at least one language.";
   }
 
-  // QUALIFICATION
   if (!qualification) {
     errors.qualification = "Please enter your qualification.";
   } else if (qualification.length < 2 || qualification.length > 100) {
@@ -232,7 +246,6 @@ const validateDoctorProfile = (data) => {
       "Qualification must contain between 2 and 100 characters.";
   }
 
-  // REGISTRATION NUMBER
   if (!registrationNumber) {
     errors.registration_number = "Please enter your medical registration number.";
   } else if (!/^[A-Za-z0-9/-]{3,30}$/.test(registrationNumber)) {
@@ -240,16 +253,13 @@ const validateDoctorProfile = (data) => {
       "Enter a valid registration number (letters, numbers, / and - only).";
   }
 
-  // REGISTRATION COUNCIL
   if (!registrationCouncil) {
-    errors.registration_council =
-      "Please enter your registration council.";
+    errors.registration_council = "Please enter your registration council.";
   } else if (registrationCouncil.length < 2) {
     errors.registration_council =
       "Registration council must contain at least 2 characters.";
   }
 
-  // REGISTRATION YEAR
   if (!data.registration_year) {
     errors.registration_year = "Please enter your registration year.";
   } else if (
@@ -261,7 +271,6 @@ const validateDoctorProfile = (data) => {
       `Enter a valid registration year between 1900 and ${currentYear}.`;
   }
 
-  // EXPERIENCE
   if (
     data.experience_years === "" ||
     data.experience_years === null ||
@@ -272,19 +281,15 @@ const validateDoctorProfile = (data) => {
     !/^\d+(\.\d{1,2})?$/.test(String(data.experience_years)) ||
     Number(data.experience_years) > 60
   ) {
-    errors.experience_years =
-      "Experience must be between 0 and 60 years.";
+    errors.experience_years = "Experience must be between 0 and 60 years.";
   }
 
-  // PRACTICING SINCE
   if (!data.practicing_since) {
     errors.practicing_since = "Please select your practice start date.";
   } else if (data.practicing_since > today) {
-    errors.practicing_since =
-      "Practice start date cannot be in the future.";
+    errors.practicing_since = "Practice start date cannot be in the future.";
   }
 
-  // ADDRESS
   if (!address) {
     errors.address_line = "Please enter your complete address.";
   } else if (address.length < 5) {
@@ -293,21 +298,18 @@ const validateDoctorProfile = (data) => {
     errors.address_line = "Address cannot exceed 250 characters.";
   }
 
-  // CITY
   if (!city) {
     errors.city = "Please enter your city.";
   } else if (!/^[A-Za-z][A-Za-z\s.'-]*$/.test(city)) {
     errors.city = "Please enter a valid city name.";
   }
 
-  // STATE
   if (!state) {
     errors.state = "Please enter your state.";
   } else if (!/^[A-Za-z][A-Za-z\s.'-]*$/.test(state)) {
     errors.state = "Please enter a valid state name.";
   }
 
-  // PIN CODE
   if (!pincode) {
     errors.pincode = "Please enter your 6-digit PIN code.";
   } else if (!/^[1-9]\d{5}$/.test(pincode)) {
@@ -315,12 +317,10 @@ const validateDoctorProfile = (data) => {
       "Invalid PIN code. Enter exactly 6 digits and do not start with 0.";
   }
 
-  // COUNTRY
   if (!country) {
     errors.country = "Please enter your country.";
   }
 
-  // CONSULTATION FEE
   if (data.consultation_fee !== "" && data.consultation_fee !== null) {
     if (
       !/^\d+(\.\d{1,2})?$/.test(String(data.consultation_fee)) ||
@@ -332,7 +332,6 @@ const validateDoctorProfile = (data) => {
     }
   }
 
-  // FOLLOW-UP FEE
   if (data.followup_fee !== "" && data.followup_fee !== null) {
     if (
       !/^\d+(\.\d{1,2})?$/.test(String(data.followup_fee)) ||
@@ -342,7 +341,6 @@ const validateDoctorProfile = (data) => {
     }
   }
 
- 
   if (data.secondary_number) {
     if (!isValidIndianPhone(String(data.secondary_number))) {
       errors.secondary_number =
@@ -350,7 +348,6 @@ const validateDoctorProfile = (data) => {
     }
   }
 
- 
   const emergencyName = String(data.emergency_contact_name || "").trim();
   const emergencyRelation = String(data.emergency_contact_relation || "").trim();
   const emergencyPhone = String(data.emergency_contact_phone || "").trim();
@@ -366,38 +363,17 @@ const validateDoctorProfile = (data) => {
       errors.emergency_contact_name =
         "Please enter a valid emergency contact name.";
     }
-
-    // if (!emergencyRelation) {
-    //   errors.emergency_contact_relation =
-    //     "Please select or enter the emergency contact relation.";
-    // }
-
-    // if (!emergencyPhone) {
-    //   errors.emergency_contact_phone =
-    //     "Please enter the emergency contact phone number.";
-    // } else if (!isValidIndianPhone(emergencyPhone)) {
-    //   errors.emergency_contact_phone =
-    //     "Enter a valid 10-digit emergency contact number starting with 6–9.";
-    // }
   }
 
-  // MAX PATIENTS
-  // if (
-  //   data.max_patients_per_day !== "" &&
-  //   data.max_patients_per_day !== null
-  // ) 
-  {
-    if (
-      !/^\d+$/.test(String(data.max_patients_per_day)) ||
-      Number(data.max_patients_per_day) < 1 ||
-      Number(data.max_patients_per_day) > 500
-    ) {
-      errors.max_patients_per_day =
-        "Maximum patients must be a whole number between 1 and 500.";
-    }
+  if (
+    !/^\d+$/.test(String(data.max_patients_per_day)) ||
+    Number(data.max_patients_per_day) < 1 ||
+    Number(data.max_patients_per_day) > 500
+  ) {
+    errors.max_patients_per_day =
+      "Maximum patients must be a whole number between 1 and 500.";
   }
 
-  // AVERAGE CONSULTATION TIME
   if (
     data.average_consultation_time !== "" &&
     data.average_consultation_time !== null
@@ -412,7 +388,6 @@ const validateDoctorProfile = (data) => {
     }
   }
 
-  // AYURVEDA PRACTICE YEARS
   if (
     data.ayurveda_practice_years !== "" &&
     data.ayurveda_practice_years !== null
@@ -426,25 +401,18 @@ const validateDoctorProfile = (data) => {
     }
   }
 
-  // SEQUENCE
   if (data.sequence !== "" && data.sequence !== null) {
-    if (
-      !/^\d+$/.test(String(data.sequence)) ||
-      Number(data.sequence) < 0
-    ) {
+    if (!/^\d+$/.test(String(data.sequence)) || Number(data.sequence) < 0) {
       errors.sequence = "Sequence must be a valid non-negative number.";
     }
   }
 
-  // SOCIAL MEDIA URLS - OPTIONAL
-  const socialFields = [
+  [
     "linkedin_url",
     "twitter_url",
     "facebook_url",
     "instagram_url",
-  ];
-
-  socialFields.forEach((field) => {
+  ].forEach((field) => {
     const value = String(data[field] || "").trim();
 
     if (value && !isValidUrl(value)) {
@@ -453,7 +421,6 @@ const validateDoctorProfile = (data) => {
     }
   });
 
-  // BIO - OPTIONAL
   if (data.bio && String(data.bio).trim().length > 1000) {
     errors.bio = "Bio cannot exceed 1000 characters.";
   }
@@ -553,10 +520,13 @@ const DoctorEditprofile = () => {
   const fieldRefs = useRef({});
   const imageObjectUrl = useRef(null);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     ...defaultDoctor,
     ...(location.state?.doctor || {}),
-  });
+    health_diseases: normalizeHealthDiseases(
+      location.state?.doctor?.health_diseases
+    ),
+  }));
 
   const [profileImage, setProfileImage] = useState(
     location.state?.doctor?.profile_image || ""
@@ -566,6 +536,10 @@ const DoctorEditprofile = () => {
   const [saving, setSaving] = useState(false);
   const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
   const [validationErrors, setValidationErrors] = useState({});
+
+  const [diseaseList, setDiseaseList] = useState([]);
+  const [diseaseDropdownOpen, setDiseaseDropdownOpen] = useState(false);
+  const [diseaseSearch, setDiseaseSearch] = useState("");
 
   const languageOptions = [
     "English",
@@ -579,6 +553,10 @@ const DoctorEditprofile = () => {
     "Bengali",
     "Punjabi",
   ];
+
+  const handleNavigateDoctor = (doctorId) => {
+    navigate(`/DoctorDetail/${doctorId}`);
+  };
 
   /* =========================
      SCROLL TO ERROR
@@ -606,7 +584,24 @@ const DoctorEditprofile = () => {
   };
 
   /* =========================
-     HANDLE VALIDATION
+     DISEASE TOGGLE
+  ========================= */
+
+  const handleDiseaseToggle = (diseaseId) => {
+    setFormData((prev) => {
+      const selected = normalizeHealthDiseases(prev.health_diseases);
+
+      return {
+        ...prev,
+        health_diseases: selected.includes(diseaseId)
+          ? selected.filter((item) => item !== diseaseId)
+          : [...selected, diseaseId],
+      };
+    });
+  };
+
+  /* =========================
+     VALIDATION
   ========================= */
 
   const runValidation = () => {
@@ -738,8 +733,76 @@ const DoctorEditprofile = () => {
     }
   };
 
+  /* =========================
+     DISEASE API
+     NO PAGINATION
+     ONLY ACTIVE DISEASES
+  ========================= */
+
+  const getDiseaseList = async () => {
+    const token = sessionStorage.getItem("superadmin_token");
+
+    if (!token) {
+      toast.error("Session expired. Please login again.");
+      navigate("/login");
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${BASE_URL}/user/admin/health-disease/`,
+        {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+            "ngrok-skip-browser-warning": "true",
+          },
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        toast.error("Session expired. Please login again.");
+        navigate("/login");
+        return;
+      }
+
+      const data = await response.json();
+
+      if (!response.ok || data.success === false) {
+        toast.error(data.message || "Failed to fetch diseases.");
+        setDiseaseList([]);
+        return;
+      }
+
+      // API results are used directly. No page/page_size parameters.
+      const allDiseases = Array.isArray(data?.data?.results)
+        ? data.data.results
+        : [];
+
+      // Only active diseases will be available in the dropdown.
+      const activeDiseases = allDiseases.filter(
+        (disease) => disease.is_active === true
+      );
+
+      setDiseaseList(activeDiseases);
+
+      console.log("Active Diseases:", activeDiseases);
+    } catch (error) {
+      console.error("Disease API Error:", error);
+      toast.error("Failed to fetch diseases.");
+      setDiseaseList([]);
+    }
+  };
+
+  /* =========================
+     INITIAL API CALLS
+  ========================= */
+
   useEffect(() => {
     getPrakritiList();
+    getDiseaseList();
 
     return () => {
       if (imageObjectUrl.current) {
@@ -749,6 +812,10 @@ const DoctorEditprofile = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* =========================
+     PREFILL DOCTOR DATA
+  ========================= */
+
   useEffect(() => {
     if (location.state?.doctor) {
       const doctor = location.state.doctor;
@@ -756,15 +823,24 @@ const DoctorEditprofile = () => {
       setFormData({
         ...defaultDoctor,
         ...doctor,
+
+        // Convert disease objects into UUID strings.
+        health_diseases: normalizeHealthDiseases(
+          doctor.health_diseases
+        ),
+
         languages_spoken: Array.isArray(doctor.languages_spoken)
           ? doctor.languages_spoken
           : [],
+
         specialized_bio: Array.isArray(doctor.specialized_bio)
           ? doctor.specialized_bio
           : [],
+
         consultation_modes: Array.isArray(doctor.consultation_modes)
           ? doctor.consultation_modes
           : [],
+
         specialized_therapies: Array.isArray(doctor.specialized_therapies)
           ? doctor.specialized_therapies
           : [],
@@ -783,19 +859,16 @@ const DoctorEditprofile = () => {
 
     let updatedValue = type === "checkbox" ? checked : value;
 
-    // First name auto capitalize
     if (name === "first_name") {
       updatedValue = value
         .replace(/[^a-zA-Z\s.'-]/g, "")
         .replace(/^([a-z])/, (match) => match.toUpperCase());
     }
 
-    // Last name
     if (name === "last_name") {
       updatedValue = value.replace(/[^a-zA-Z\s.'-]/g, "");
     }
 
-    // Phone numbers: maximum 10 digits
     if (
       name === "secondary_number" ||
       name === "emergency_contact_phone"
@@ -803,17 +876,14 @@ const DoctorEditprofile = () => {
       updatedValue = value.replace(/\D/g, "").slice(0, 10);
     }
 
-    // PIN code: maximum 6 digits
     if (name === "pincode") {
       updatedValue = value.replace(/\D/g, "").slice(0, 6);
     }
 
-    // Registration year: four digits
     if (name === "registration_year") {
       updatedValue = value.replace(/\D/g, "").slice(0, 4);
     }
 
-    // Numeric fields
     if (
       [
         "experience_years",
@@ -891,7 +961,11 @@ const DoctorEditprofile = () => {
 
     if (!file) return;
 
-    if (!["image/jpeg", "image/png", "image/jpg", "image/webp"].includes(file.type)) {
+    if (
+      !["image/jpeg", "image/png", "image/jpg", "image/webp"].includes(
+        file.type
+      )
+    ) {
       toast.error("Please upload a JPG, PNG or WEBP image.");
       e.target.value = "";
       return;
@@ -994,7 +1068,6 @@ const DoctorEditprofile = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Validate all fields and focus first error
     if (!runValidation()) return;
 
     const token = sessionStorage.getItem("superadmin_token");
@@ -1008,49 +1081,30 @@ const DoctorEditprofile = () => {
     try {
       setSaving(true);
 
-      const payload = new FormData();
+      const payload = {
+        ...formData,
 
-      Object.keys(formData).forEach((key) => {
-        const value = formData[key];
+        // Always send disease UUIDs, never objects.
+        health_diseases: normalizeHealthDiseases(
+          formData.health_diseases
+        ),
 
-        // Profile image: only send new File
-        if (key === "profile_image") {
-          if (value instanceof File) {
-            payload.append("profile_image", value);
-          }
-          return;
-        }
+        languages_spoken: formData.languages_spoken || [],
+        specialized_bio: formData.specialized_bio || [],
+        specialized_therapies: formData.specialized_therapies || [],
+        consultation_modes: formData.consultation_modes || [],
+      };
 
-        // Array fields
-        if (
-          [
-            "languages_spoken",
-            "specialized_bio",
-            "specialized_therapies",
-            "consultation_modes",
-          ].includes(key)
-        ) {
-          let arrayValue = Array.isArray(value)
-            ? value
-            : value
-              ? String(value).split(",").map((item) => item.trim()).filter(Boolean)
-              : [];
+      delete payload.profile_image;
+      delete payload.profile_file;
 
-          payload.append(key, JSON.stringify(arrayValue));
-          return;
-        }
+      if (formData.profile_image instanceof File) {
+        const uploadedImage = await uploadImage(formData.profile_image);
 
-        // Skip temporary fields
-        if (key === "profile_file") return;
+        if (!uploadedImage) return;
 
-        if (value !== null && value !== undefined) {
-          if (typeof value === "object") {
-            payload.append(key, JSON.stringify(value));
-          } else {
-            payload.append(key, value);
-          }
-        }
-      });
+        payload.profile_image = uploadedImage;
+      }
 
       const response = await fetch(
         `${BASE_URL}/doctors/admin/doctor/?id=${id}`,
@@ -1058,10 +1112,11 @@ const DoctorEditprofile = () => {
           method: "PATCH",
           headers: {
             Accept: "application/json",
+            "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
             "ngrok-skip-browser-warning": "true",
           },
-          body: payload,
+          body: JSON.stringify(payload),
         }
       );
 
@@ -1103,6 +1158,20 @@ const DoctorEditprofile = () => {
     fieldRefs,
   };
 
+  /* =========================
+     DISEASE SEARCH RESULTS
+  ========================= */
+
+  const filteredDiseases = diseaseList.filter(
+    (item) =>
+      item.is_active === true &&
+      item.name?.toLowerCase().includes(diseaseSearch.toLowerCase())
+  );
+
+  const selectedDiseaseIds = normalizeHealthDiseases(
+    formData.health_diseases
+  );
+
   return (
     <DoctorFormContext.Provider value={contextValue}>
       <div className="edit-doctor-page">
@@ -1125,11 +1194,7 @@ const DoctorEditprofile = () => {
           <button
             type="button"
             className="view-profile-btn"
-            onClick={() =>
-              navigate(`/Doctor/${id}`, {
-                state: { doctor: formData },
-              })
-            }
+            onClick={() => handleNavigateDoctor(id)}
           >
             <FaEye /> View Profile
           </button>
@@ -1280,6 +1345,7 @@ const DoctorEditprofile = () => {
                                 key={language}
                               >
                                 {language}
+
                                 <button
                                   type="button"
                                   onClick={(e) => {
@@ -1317,6 +1383,7 @@ const DoctorEditprofile = () => {
                                   handleLanguageToggle(language)
                                 }
                               />
+
                               {language}
                             </label>
                           ))}
@@ -1589,6 +1656,106 @@ const DoctorEditprofile = () => {
                   placeholder="Enter specialized bio"
                 />
               </Field>
+
+              {/* HEALTH DISEASES */}
+
+              <div className="doctor-health-disease-wrapper">
+                <label className="doctor-health-disease-label">
+                  Health Diseases
+                </label>
+
+                <div className="doctor-health-disease-dropdown">
+
+                  <div
+                    className="doctor-health-disease-select"
+                    onClick={() =>
+                      setDiseaseDropdownOpen((prev) => !prev)
+                    }
+                  >
+                    <div className="doctor-health-disease-selected-chips">
+
+                      {selectedDiseaseIds.length > 0 ? (
+                        selectedDiseaseIds.map((diseaseId) => {
+                          const disease = diseaseList.find(
+                            (item) => item.id === diseaseId
+                          );
+
+                          // Only active diseases are displayed.
+                          if (!disease) return null;
+
+                          return (
+                            <span
+                              className="doctor-health-disease-chip"
+                              key={diseaseId}
+                            >
+                              {disease.name}
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDiseaseToggle(diseaseId);
+                                }}
+                              >
+                                ×
+                              </button>
+                            </span>
+                          );
+                        })
+                      ) : (
+                        <span className="doctor-health-disease-placeholder">
+                          Select Health Diseases
+                        </span>
+                      )}
+
+                    </div>
+
+                    <span className="doctor-health-disease-arrow">
+                      ⌄
+                    </span>
+                  </div>
+
+                  {diseaseDropdownOpen && (
+                    <div className="doctor-health-disease-options">
+
+                      <input
+                        type="text"
+                        className="doctor-health-disease-search"
+                        placeholder="Search diseases..."
+                        value={diseaseSearch}
+                        onChange={(e) =>
+                          setDiseaseSearch(e.target.value)
+                        }
+                      />
+
+                      {filteredDiseases.length > 0 ? (
+                        filteredDiseases.map((item) => (
+                          <label
+                            className="doctor-health-disease-option"
+                            key={item.id}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selectedDiseaseIds.includes(item.id)}
+                              onChange={() =>
+                                handleDiseaseToggle(item.id)
+                              }
+                            />
+
+                            <span>{item.name}</span>
+                          </label>
+                        ))
+                      ) : (
+                        <p className="doctor-health-disease-empty">
+                          No active diseases found.
+                        </p>
+                      )}
+
+                    </div>
+                  )}
+
+                </div>
+              </div>
 
               <Field
                 label="Ayurveda Practice Years"

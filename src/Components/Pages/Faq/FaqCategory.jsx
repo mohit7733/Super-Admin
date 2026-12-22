@@ -13,7 +13,12 @@ import {
   FaFileExcel,
 } from "react-icons/fa";
 
-import { FiTrash2, FiUpload, FiEye, FiSearch as SearchIcon, FiRefreshCw } from "react-icons/fi";
+import {
+  FiTrash2,
+  FiUpload,
+  FiEye,
+  FiRefreshCw,
+} from "react-icons/fi";
 
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -70,7 +75,34 @@ const FaqCategory = () => {
 
   const API_URL = `${BASE_URL}/customers/admin/faq-categories/`;
 
-  
+  // Image Validation
+  const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+  const ALLOWED_IMAGE_TYPES = [
+    "image/jpeg",
+    "image/png",
+  ];
+
+  const validateCategoryImage = (file) => {
+    if (!file) {
+      return "Please select an image.";
+    }
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type?.toLowerCase())) {
+      return "Only PNG and JPG images are allowed.";
+    }
+
+    if (file.size <= 0) {
+      return "Selected image is empty or invalid.";
+    }
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      return "Image size must be 5 MB or less.";
+    }
+
+    return "";
+  };
+
   const calculateStats = (data) => {
     setStats({
       total: data.length,
@@ -79,7 +111,6 @@ const FaqCategory = () => {
     });
   };
 
-  
   const filterData = (data, search, status) => {
     let filtered = [...data];
 
@@ -174,6 +205,14 @@ const FaqCategory = () => {
       return null;
     }
 
+    // Validate image before uploading
+    const imageError = validateCategoryImage(file);
+
+    if (imageError) {
+      toast.error(imageError);
+      return null;
+    }
+
     try {
       const formData = new FormData();
 
@@ -210,7 +249,7 @@ const FaqCategory = () => {
     }
   };
 
- 
+  // Reset Add Form
   const resetAddForm = () => {
     setCategoryName("");
     setCategoryImage(null);
@@ -222,7 +261,7 @@ const FaqCategory = () => {
     }
   };
 
-  
+  // Add FAQ Category
   const handleAddCategory = async (e) => {
     e.preventDefault();
 
@@ -240,7 +279,14 @@ const FaqCategory = () => {
       newErrors.categoryName = "Category name is required";
     }
 
-   
+    if (categoryImage) {
+      const imageError = validateCategoryImage(categoryImage);
+
+      if (imageError) {
+        newErrors.categoryImage = imageError;
+        toast.error(imageError);
+      }
+    }
 
     setErrors(newErrors);
 
@@ -309,7 +355,7 @@ const FaqCategory = () => {
     }
   };
 
-  
+  // Reset Edit Form
   const resetEditForm = () => {
     setEditCategoryName("");
     setEditCategoryImage(null);
@@ -341,7 +387,14 @@ const FaqCategory = () => {
       newErrors.categoryName = "Category name is required";
     }
 
-  
+    if (editCategoryImage) {
+      const imageError = validateCategoryImage(editCategoryImage);
+
+      if (imageError) {
+        newErrors.categoryImage = imageError;
+        toast.error(imageError);
+      }
+    }
 
     setEditErrors(newErrors);
 
@@ -364,18 +417,15 @@ const FaqCategory = () => {
         is_active: isActive,
       };
 
-      const response = await fetch(
-        `${API_URL}?id=${editCategoryId}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-            "ngrok-skip-browser-warning": "true",
-          },
-          body: JSON.stringify(payload),
-        }
-      );
+      const response = await fetch(`${API_URL}?id=${editCategoryId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+        body: JSON.stringify(payload),
+      });
 
       if (response.status === 401 || response.status === 403) {
         sessionStorage.removeItem("superadmin_token");
@@ -413,7 +463,7 @@ const FaqCategory = () => {
     }
   };
 
-  
+  // Delete FAQ Category
   const handleDelete = async (id) => {
     const token = sessionStorage.getItem("superadmin_token");
 
@@ -457,7 +507,7 @@ const FaqCategory = () => {
     }
   };
 
- 
+  // Update Category Status
   const updateCategoryStatus = async (id, currentStatus) => {
     const token = sessionStorage.getItem("superadmin_token");
 
@@ -773,9 +823,7 @@ const FaqCategory = () => {
 
                   <td>
                     <div className="category-id-wrapper">
-                      <span className="category-id-text">
-                        {item.id}
-                      </span>
+                      <span className="category-id-text">{item.id}</span>
 
                       <button
                         type="button"
@@ -870,7 +918,6 @@ const FaqCategory = () => {
                 <td colSpan="7">
                   <div className="empty-filter-state">
                     <div className="empty-filter-icon">📂</div>
-
                     <h3>No FAQ Categories Found</h3>
 
                     <p>
@@ -948,28 +995,43 @@ const FaqCategory = () => {
                 )}
               </div>
 
+              {/* Add Image */}
               <div className="form-group">
-                <label>
-                  Category Image 
-                </label>
+                <label>Category Image</label>
 
                 <div className="upload-box1">
                   <input
                     ref={addFileRef}
                     type="file"
-                    accept="image/png,image/jpeg,image/jpg,image/webp"
+                    accept="image/png,image/jpeg,.png,.jpg,.jpeg"
                     id="faqCategoryUpload"
                     style={{ display: "none" }}
                     onChange={(e) => {
-                      const file = e.target.files[0];
+                      const file = e.target.files?.[0];
 
-                      if (file) {
-                        setCategoryImage(file);
+                      if (!file) return;
+
+                      const validationError = validateCategoryImage(file);
+
+                      if (validationError) {
+                        toast.error(validationError);
+                        e.target.value = "";
+                        setCategoryImage(null);
+
                         setErrors((prev) => ({
                           ...prev,
-                          categoryImage: "",
+                          categoryImage: validationError,
                         }));
+
+                        return;
                       }
+
+                      setCategoryImage(file);
+
+                      setErrors((prev) => ({
+                        ...prev,
+                        categoryImage: "",
+                      }));
                     }}
                   />
 
@@ -1021,14 +1083,16 @@ const FaqCategory = () => {
                         <span className="upload-icon">⬆</span>
                         <p>Click to upload FAQ category image</p>
                         <span className="upload-hint">
-                          PNG, JPG, JPEG, WEBP
+                          PNG, JPG (Max 5 MB)
                         </span>
                       </div>
                     </label>
                   )}
                 </div>
 
-                
+                {errors.categoryImage && (
+                  <p className="error-text">{errors.categoryImage}</p>
+                )}
               </div>
 
               <div className="form-group">
@@ -1127,6 +1191,7 @@ const FaqCategory = () => {
                 )}
               </div>
 
+              {/* Edit Image */}
               <div className="form-group">
                 <label>Category Image</label>
 
@@ -1134,19 +1199,35 @@ const FaqCategory = () => {
                   <input
                     ref={editFileRef}
                     type="file"
-                    accept="image/*"
+                    accept="image/png,image/jpeg,.png,.jpg,.jpeg"
                     id="editFaqCategoryUpload"
                     style={{ display: "none" }}
                     onChange={(e) => {
-                      const file = e.target.files[0];
+                      const file = e.target.files?.[0];
 
-                      if (file) {
-                        setEditCategoryImage(file);
+                      if (!file) return;
+
+                      const validationError = validateCategoryImage(file);
+
+                      if (validationError) {
+                        toast.error(validationError);
+                        e.target.value = "";
+                        setEditCategoryImage(null);
+
                         setEditErrors((prev) => ({
                           ...prev,
-                          categoryImage: "",
+                          categoryImage: validationError,
                         }));
+
+                        return;
                       }
+
+                      setEditCategoryImage(file);
+
+                      setEditErrors((prev) => ({
+                        ...prev,
+                        categoryImage: "",
+                      }));
                     }}
                   />
 
@@ -1212,13 +1293,19 @@ const FaqCategory = () => {
                       <div className="upload-content">
                         <span className="upload-icon">⬆</span>
                         <p>Click to upload FAQ category image</p>
-                        <span className="upload-hint">PNG, JPG, JPEG</span>
+                        <span className="upload-hint">
+                          PNG, JPG (Max 5 MB)
+                        </span>
                       </div>
                     </label>
                   )}
                 </div>
 
-              
+                {editErrors.categoryImage && (
+                  <p className="error-text">
+                    {editErrors.categoryImage}
+                  </p>
+                )}
               </div>
 
               <div className="form-group">
