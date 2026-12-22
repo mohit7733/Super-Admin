@@ -17,6 +17,32 @@ const initialAddForm = {
   question: "",
   choices: [],
 };
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+const validateChoiceImage = (file) => {
+  if (!file) return "";
+
+  const allowedTypes = [
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+  ];
+
+  const allowedExtensions = /\.(png|jpe?g|webp)$/i;
+
+  if (
+    !allowedTypes.includes(file.type) ||
+    !allowedExtensions.test(file.name)
+  ) {
+    return "Only PNG, JPG, JPEG and WEBP images are allowed";
+  }
+
+  if (file.size > MAX_IMAGE_SIZE) {
+    return "Image size must not exceed 5 MB";
+  }
+
+  return "";
+};
 
 const Prakriti = () => {
   const [editForm, setEditForm] = useState({
@@ -364,16 +390,9 @@ const filteredQuestions = QuestionData.filter((question) =>
     ?.toLowerCase()
     .includes(SearchQuestion.trim().toLowerCase())
 );
-const handleAddChoiceChange = (
-  index,
-  field,
-  value
-) => {
+const handleAddChoiceChange = (index, field, value) => {
   setAddForm((prev) => {
-
-    const updatedChoices = [
-      ...prev.choices,
-    ];
+    const updatedChoices = [...prev.choices];
 
     updatedChoices[index] = {
       ...updatedChoices[index],
@@ -387,47 +406,29 @@ const handleAddChoiceChange = (
   });
 
   setAddError((prev) => {
+    const updatedErrors = [...(prev.choiceErrors || [])];
 
-    const updatedErrors = [
-      ...(prev.choiceErrors || []),
-    ];
-
-    
-    const currentChoiceErrors =
-      Array.isArray(updatedErrors[index])
-        ? [...updatedErrors[index]]
-        : [];
+    const currentErrors = Array.isArray(updatedErrors[index])
+      ? [...updatedErrors[index]]
+      : [];
 
     if (field === "value") {
-
-      // Value enter karne par
-      // value error remove karo
-      const filteredErrors =
-        currentChoiceErrors.filter(
-          (err) =>
-            err !== "Choice value required"
-        );
+      const filteredErrors = currentErrors.filter(
+        (err) => err !== "Choice value required"
+      );
 
       updatedErrors[index] =
-        filteredErrors.length > 0
-          ? filteredErrors
-          : null;
+        filteredErrors.length > 0 ? filteredErrors : null;
     }
 
     if (field === "image") {
-
-      // Image select karne par
-      // image error remove karo
-      const filteredErrors =
-        currentChoiceErrors.filter(
-          (err) =>
-            err !== "Choice image required"
-        );
+      // Valid image select hone par saare image-related errors clear honge
+      const filteredErrors = currentErrors.filter(
+        (err) => err === "Choice value required"
+      );
 
       updatedErrors[index] =
-        filteredErrors.length > 0
-          ? filteredErrors
-          : null;
+        filteredErrors.length > 0 ? filteredErrors : null;
     }
 
     return {
@@ -993,7 +994,7 @@ const handleAddSubmit = async (e) => {
           )}
         </div>
 
-        {/* CHOICES */}
+      
         <div className="form-group">
 
           <div>
@@ -1083,27 +1084,37 @@ const handleAddSubmit = async (e) => {
                   className="choice-input"
                 />
 
-              
-                <input
-                  type="file"
-                  accept="image/*"
-                  id={`edit-choice-image-${index}`}
-                  className="hidden-file-input"
-                  onChange={(e) => {
+    <input
+  type="file"
+  accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+  id={`edit-choice-image-${index}`}
+  className="hidden-file-input"
+  onChange={(e) => {
+    const file = e.target.files?.[0];
 
-                    const file =
-                      e.target.files?.[0];
+    if (!file) return;
 
-                    if (file) {
-                      handleChoiceChange(
-                        index,
-                        "image",
-                        file
-                      );
-                    }
+    const validationError = validateChoiceImage(file);
 
-                  }}
-                />
+    if (validationError) {
+      setEditError((prev) => {
+        const updatedErrors = [...(prev.choiceErrors || [])];
+
+        updatedErrors[index] = validationError;
+
+        return {
+          ...prev,
+          choiceErrors: updatedErrors,
+        };
+      });
+
+      e.target.value = "";
+      return;
+    }
+
+    handleChoiceChange(index, "image", file);
+  }}
+/>
 
                 {/* IMAGE */}
                 {choice.image ? (
@@ -1215,12 +1226,11 @@ const handleAddSubmit = async (e) => {
               </div>
 
               {/* ERROR */}
-              {EditError.choiceErrors &&
-                EditError.choiceErrors[index] && (
-                  <p className="errortext">
-                    {EditError.choiceErrors[index]}
-                  </p>
-                )}
+             {EditError.choiceErrors?.[index] && (
+  <p className="errortext">
+    {EditError.choiceErrors[index]}
+  </p>
+)}
 
             </div>
 
@@ -1228,7 +1238,7 @@ const handleAddSubmit = async (e) => {
 
         </div>
 
-        {/* BUTTONS */}
+       
         <div className="form-buttons">
 
           <button
@@ -1363,7 +1373,7 @@ const handleAddSubmit = async (e) => {
 
 <input
   type="file"
-  accept="image/*"
+  accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
   id={`choice-image-${index}`}
   className="hidden-file-input"
   onChange={(e) => {
@@ -1371,8 +1381,37 @@ const handleAddSubmit = async (e) => {
 
     if (!file) return;
 
-    console.log("Selected image:", file);
+    const validationError = validateChoiceImage(file);
 
+    if (validationError) {
+      setAddError((prev) => {
+        const updatedErrors = [...(prev.choiceErrors || [])];
+
+        const currentErrors = Array.isArray(updatedErrors[index])
+          ? [...updatedErrors[index]]
+          : [];
+
+        updatedErrors[index] = [
+          ...currentErrors.filter(
+            (msg) =>
+              msg !== "Choice image required" &&
+              msg !== "Image size must not exceed 5 MB" &&
+              !msg.startsWith("Only PNG")
+          ),
+          validationError,
+        ];
+
+        return {
+          ...prev,
+          choiceErrors: updatedErrors,
+        };
+      });
+
+      e.target.value = "";
+      return;
+    }
+
+    // Valid image: file update + previous image errors clear
     handleAddChoiceChange(index, "image", file);
   }}
 />

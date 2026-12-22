@@ -172,7 +172,7 @@ const validateDoctorProfile = (data) => {
   const lastName = String(data.last_name || "").trim();
   const email = String(data.email || "").trim();
   const registrationNumber = String(data.registration_number || "").trim();
-  const registrationCouncil = String(data.registration_council || "").trim();
+  // const registrationCouncil = String(data.registration_council || "").trim();
   const qualification = String(data.qualification || "").trim();
   const pincode = String(data.pincode || "").trim();
   const city = String(data.city || "").trim();
@@ -232,12 +232,12 @@ const validateDoctorProfile = (data) => {
     errors.email = "Please enter a valid email address.";
   }
 
-  if (
-    !Array.isArray(data.languages_spoken) ||
-    data.languages_spoken.length === 0
-  ) {
-    errors.languages_spoken = "Please select at least one language.";
-  }
+  // if (
+  //   !Array.isArray(data.languages_spoken) ||
+  //   data.languages_spoken.length === 0
+  // ) {
+  //   errors.languages_spoken = "Please select at least one language.";
+  // }
 
   if (!qualification) {
     errors.qualification = "Please enter your qualification.";
@@ -253,23 +253,23 @@ const validateDoctorProfile = (data) => {
       "Enter a valid registration number (letters, numbers, / and - only).";
   }
 
-  if (!registrationCouncil) {
-    errors.registration_council = "Please enter your registration council.";
-  } else if (registrationCouncil.length < 2) {
-    errors.registration_council =
-      "Registration council must contain at least 2 characters.";
-  }
+  // if (!registrationCouncil) {
+  //   errors.registration_council = "Please enter your registration council.";
+  // } else if (registrationCouncil.length < 2) {
+  //   errors.registration_council =
+  //     "Registration council must contain at least 2 characters.";
+  // }
 
-  if (!data.registration_year) {
-    errors.registration_year = "Please enter your registration year.";
-  } else if (
-    !/^\d{4}$/.test(String(data.registration_year)) ||
-    Number(data.registration_year) < 1900 ||
-    Number(data.registration_year) > currentYear
-  ) {
-    errors.registration_year =
-      `Enter a valid registration year between 1900 and ${currentYear}.`;
-  }
+  // if (!data.registration_year) {
+  //   errors.registration_year = "Please enter your registration year.";
+  // } else if (
+  //   !/^\d{4}$/.test(String(data.registration_year)) ||
+  //   Number(data.registration_year) < 1900 ||
+  //   Number(data.registration_year) > currentYear
+  // ) {
+  //   errors.registration_year =
+  //     `Enter a valid registration year between 1900 and ${currentYear}.`;
+  // }
 
   if (
     data.experience_years === "" ||
@@ -284,19 +284,19 @@ const validateDoctorProfile = (data) => {
     errors.experience_years = "Experience must be between 0 and 60 years.";
   }
 
-  if (!data.practicing_since) {
-    errors.practicing_since = "Please select your practice start date.";
-  } else if (data.practicing_since > today) {
-    errors.practicing_since = "Practice start date cannot be in the future.";
-  }
+  // if (!data.practicing_since) {
+  //   errors.practicing_since = "Please select your practice start date.";
+  // } else if (data.practicing_since > today) {
+  //   errors.practicing_since = "Practice start date cannot be in the future.";
+  // }
 
-  if (!address) {
-    errors.address_line = "Please enter your complete address.";
-  } else if (address.length < 5) {
-    errors.address_line = "Address must contain at least 5 characters.";
-  } else if (address.length > 250) {
-    errors.address_line = "Address cannot exceed 250 characters.";
-  }
+  // if (!address) {
+  //   errors.address_line = "Please enter your complete address.";
+  // } else if (address.length < 5) {
+  //   errors.address_line = "Address must contain at least 5 characters.";
+  // } else if (address.length > 250) {
+  //   errors.address_line = "Address cannot exceed 250 characters.";
+  // }
 
   if (!city) {
     errors.city = "Please enter your city.";
@@ -321,85 +321,85 @@ const validateDoctorProfile = (data) => {
     errors.country = "Please enter your country.";
   }
 
-  if (data.consultation_fee !== "" && data.consultation_fee !== null) {
-    if (
-      !/^\d+(\.\d{1,2})?$/.test(String(data.consultation_fee)) ||
-      Number(data.consultation_fee) <= 0 ||
-      Number(data.consultation_fee) > 100000
-    ) {
-      errors.consultation_fee =
-        "Enter a valid consultation fee greater than ₹0.";
-    }
-  }
+  // if (data.consultation_fee !== "" && data.consultation_fee !== null) {
+  //   if (
+  //     !/^\d+(\.\d{1,2})?$/.test(String(data.consultation_fee)) ||
+  //     Number(data.consultation_fee) <= 0 ||
+  //     Number(data.consultation_fee) > 100000
+  //   ) {
+  //     errors.consultation_fee =
+  //       "Enter a valid consultation fee greater than ₹0.";
+  //   }
+  // }
 
-  if (data.followup_fee !== "" && data.followup_fee !== null) {
-    if (
-      !/^\d+(\.\d{1,2})?$/.test(String(data.followup_fee)) ||
-      Number(data.followup_fee) < 0
-    ) {
-      errors.followup_fee = "Please enter a valid follow-up fee.";
-    }
-  }
+  // if (data.followup_fee !== "" && data.followup_fee !== null) {
+  //   if (
+  //     !/^\d+(\.\d{1,2})?$/.test(String(data.followup_fee)) ||
+  //     Number(data.followup_fee) < 0
+  //   ) {
+  //     errors.followup_fee = "Please enter a valid follow-up fee.";
+  //   }
+  // }
 
-  if (data.secondary_number) {
-    if (!isValidIndianPhone(String(data.secondary_number))) {
-      errors.secondary_number =
-        "Enter a valid 10-digit secondary mobile number starting with 6–9.";
-    }
-  }
+  // if (data.secondary_number) {
+  //   if (!isValidIndianPhone(String(data.secondary_number))) {
+  //     errors.secondary_number =
+  //       "Enter a valid 10-digit secondary mobile number starting with 6–9.";
+  //   }
+  // }
 
-  const emergencyName = String(data.emergency_contact_name || "").trim();
-  const emergencyRelation = String(data.emergency_contact_relation || "").trim();
-  const emergencyPhone = String(data.emergency_contact_phone || "").trim();
+  // const emergencyName = String(data.emergency_contact_name || "").trim();
+  // const emergencyRelation = String(data.emergency_contact_relation || "").trim();
+  // const emergencyPhone = String(data.emergency_contact_phone || "").trim();
 
-  const hasEmergencyDetails =
-    emergencyName || emergencyRelation || emergencyPhone;
+  // const hasEmergencyDetails =
+  //   emergencyName || emergencyRelation || emergencyPhone;
 
-  if (hasEmergencyDetails) {
-    if (!emergencyName) {
-      errors.emergency_contact_name =
-        "Please enter the emergency contact person's name.";
-    } else if (!/^[A-Za-z][A-Za-z\s.'-]{1,59}$/.test(emergencyName)) {
-      errors.emergency_contact_name =
-        "Please enter a valid emergency contact name.";
-    }
-  }
+  // if (hasEmergencyDetails) {
+  //   if (!emergencyName) {
+  //     errors.emergency_contact_name =
+  //       "Please enter the emergency contact person's name.";
+  //   } else if (!/^[A-Za-z][A-Za-z\s.'-]{1,59}$/.test(emergencyName)) {
+  //     errors.emergency_contact_name =
+  //       "Please enter a valid emergency contact name.";
+  //   }
+  // }
 
-  if (
-    !/^\d+$/.test(String(data.max_patients_per_day)) ||
-    Number(data.max_patients_per_day) < 1 ||
-    Number(data.max_patients_per_day) > 500
-  ) {
-    errors.max_patients_per_day =
-      "Maximum patients must be a whole number between 1 and 500.";
-  }
+  // if (
+  //   !/^\d+$/.test(String(data.max_patients_per_day)) ||
+  //   Number(data.max_patients_per_day) < 1 ||
+  //   Number(data.max_patients_per_day) > 500
+  // ) {
+  //   errors.max_patients_per_day =
+  //     "Maximum patients must be a whole number between 1 and 500.";
+  // }
 
-  if (
-    data.average_consultation_time !== "" &&
-    data.average_consultation_time !== null
-  ) {
-    if (
-      !/^\d+$/.test(String(data.average_consultation_time)) ||
-      Number(data.average_consultation_time) < 1 ||
-      Number(data.average_consultation_time) > 240
-    ) {
-      errors.average_consultation_time =
-        "Consultation time must be between 1 and 240 minutes.";
-    }
-  }
+  // if (
+  //   data.average_consultation_time !== "" &&
+  //   data.average_consultation_time !== null
+  // ) {
+  //   if (
+  //     !/^\d+$/.test(String(data.average_consultation_time)) ||
+  //     Number(data.average_consultation_time) < 1 ||
+  //     Number(data.average_consultation_time) > 240
+  //   ) {
+  //     errors.average_consultation_time =
+  //       "Consultation time must be between 1 and 240 minutes.";
+  //   }
+  // }
 
-  if (
-    data.ayurveda_practice_years !== "" &&
-    data.ayurveda_practice_years !== null
-  ) {
-    if (
-      !/^\d+$/.test(String(data.ayurveda_practice_years)) ||
-      Number(data.ayurveda_practice_years) > 100
-    ) {
-      errors.ayurveda_practice_years =
-        "Ayurveda practice years must be between 0 and 100.";
-    }
-  }
+  // if (
+  //   data.ayurveda_practice_years !== "" &&
+  //   data.ayurveda_practice_years !== null
+  // ) {
+  //   if (
+  //     !/^\d+$/.test(String(data.ayurveda_practice_years)) ||
+  //     Number(data.ayurveda_practice_years) > 100
+  //   ) {
+  //     errors.ayurveda_practice_years =
+  //       "Ayurveda practice years must be between 0 and 100.";
+  //   }
+  // }
 
   if (data.sequence !== "" && data.sequence !== null) {
     if (!/^\d+$/.test(String(data.sequence)) || Number(data.sequence) < 0) {
@@ -407,23 +407,23 @@ const validateDoctorProfile = (data) => {
     }
   }
 
-  [
-    "linkedin_url",
-    "twitter_url",
-    "facebook_url",
-    "instagram_url",
-  ].forEach((field) => {
-    const value = String(data[field] || "").trim();
+  // [
+  //   "linkedin_url",
+  //   "twitter_url",
+  //   "facebook_url",
+  //   "instagram_url",
+  // ].forEach((field) => {
+  //   const value = String(data[field] || "").trim();
 
-    if (value && !isValidUrl(value)) {
-      errors[field] =
-        `Please enter a valid ${field.replace("_url", "").replace("_", " ")} URL starting with https://`;
-    }
-  });
+  //   if (value && !isValidUrl(value)) {
+  //     errors[field] =
+  //       `Please enter a valid ${field.replace("_url", "").replace("_", " ")} URL starting with https://`;
+  //   }
+  // });
 
-  if (data.bio && String(data.bio).trim().length > 1000) {
-    errors.bio = "Bio cannot exceed 1000 characters.";
-  }
+  // if (data.bio && String(data.bio).trim().length > 1000) {
+  //   errors.bio = "Bio cannot exceed 1000 characters.";
+  // }
 
   return errors;
 };
@@ -1426,14 +1426,14 @@ const DoctorEditprofile = () => {
                 <Field
                   label="Registration Council"
                   name="registration_council"
-                  required
+                 
                 />
 
                 <Field
                   label="Registration Year"
                   name="registration_year"
                   type="text"
-                  required
+                
                 />
 
                 <Field
@@ -1446,7 +1446,7 @@ const DoctorEditprofile = () => {
                   label="Practice Since"
                   name="practicing_since"
                   type="date"
-                  required
+                
                 />
 
                 <Field
@@ -1459,6 +1459,7 @@ const DoctorEditprofile = () => {
                   label="Sequence"
                   name="sequence"
                   type="number"
+                  required
                 />
 
                 <Field
@@ -1633,7 +1634,7 @@ const DoctorEditprofile = () => {
                   value={formData.bio || ""}
                   onChange={handleChange}
                   rows={3}
-                  maxLength={1000}
+               
                   placeholder="Enter doctor bio"
                 />
               </Field>

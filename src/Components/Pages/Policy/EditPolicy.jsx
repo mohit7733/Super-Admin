@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import {
   FaArrowLeft,
   FaSave,
@@ -1743,6 +1744,7 @@ const removeRole = (role) => {
   
 
   return (
+    <>
 
 <div className="policy-create-page">
 
@@ -2563,8 +2565,16 @@ const removeRole = (role) => {
   </form>
 
 </div>
+  <ToastContainer
+      position="top-right"
+      autoClose={3000}
+      theme="colored"
+      newestOnTop
+      closeOnClick
+      pauseOnHover
+    />
 
-
+</>
   );
 };
 
