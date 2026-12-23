@@ -118,10 +118,8 @@ const Category = () => {
       const data = await response.json();
 
       if (data.success) {
-        const sortedData = [...data.data].sort(
-          (a, b) => new Date(b.created_at) - new Date(a.created_at)
-        );
-        setData(sortedData);
+       
+        setData(data.data);
         calculateStats(data.data);
         setFilteredData(filterData(data.data, searchTerm, statusFilter));
       } else {
@@ -856,7 +854,7 @@ if (
             ) : Error ? (
               <tr>
                 <td
-                  colSpan="7"
+                  colSpan="9"
                   style={{
                     color: "#dc2626",
 
@@ -996,24 +994,12 @@ if (
                   {searchTerm || statusFilter !== "all" ? (
                     <div className="empty-filter-state">
 
-                      <div className="empty-filter-icon">
-                        <FiSearch />
-                      </div>
+                    
 
                       <h3>No Categories Found</h3>
 
-                      <p>
-                        We couldn't find any category matching your search or
-                        selected filters.
-                      </p>
-
-                      <button
-                        onClick={clearFilters}
-                      >
-                        <FiRefreshCw />
-                        Reset Filters
-                      </button>
-
+                    
+                     
                     </div>
                   ) : (
                     <div className="empty-filter-state">
@@ -1166,7 +1152,7 @@ if (
                     }));
                   }}
                   maxLength={5}
-                  placeholder="Enter category code"
+                 placeholder="e.g. MEDIC only characters are allowed "
                   className={errors.CategoryCode ? "error-input" : ""}
                 />
                 {errors.CategoryCode && (

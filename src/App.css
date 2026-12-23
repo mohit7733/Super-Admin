@@ -13712,3 +13712,29 @@ background: #e7f6ed;
   opacity: 0.6;
   cursor: not-allowed;
 }
+.clear-all-filter-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 16px;
+  background: #fff;
+  color: #dc2626;
+  border: 1px solid #dc2626;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.clear-all-filter-btn:hover:not(:disabled) {
+  background: #dc2626;
+  color: #fff;
+}
+
+.clear-all-filter-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

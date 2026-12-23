@@ -19,6 +19,7 @@ import {
   FiSearch,
   FiRefreshCw,
   FiCreditCard,
+  FiTrash2,
 } from "react-icons/fi";
 
 import { ToastContainer, toast } from "react-toastify";
@@ -223,24 +224,20 @@ const DietPlanPurchase = () => {
   // Backend already returns filtered records
   const filteredData = purchases;
 
-  // ================================
-  // CLEAR FILTERS
-  // ================================
+ const clearFilters = () => {
+  setSearchTerm("");
+  setDebouncedSearch("");
 
-  const clearFilters = () => {
-    setSearchTerm("");
-    setDebouncedSearch("");
+  setStatusFilter("");
+  setAssignmentFilter("");
 
-    setStatusFilter("");
-    setAssignmentFilter("");
+  setDietPlanId("");
+  setCustomerId("");
+  setPatientId("");
+  setPaymentGateway("");
 
-    setDietPlanId("");
-    setCustomerId("");
-    setPatientId("");
-    setPaymentGateway("");
-
-    setPage(1);
-  };
+  setPage(1);
+};
 
   // ================================
   // FORMAT PRICE
@@ -612,17 +609,38 @@ const DietPlanPurchase = () => {
         
 
         </div>
+{/* TOOLBAR ACTIONS */}
 
-        {/* EXCEL EXPORT */}
+<div className="dietpurchase-toolbar-actions">
 
-        <button
-          className="dietpurchase-export-btn"
-          onClick={exportToExcel}
-          disabled={!filteredData.length}
-        >
-          <FaFileExcel />
-          Export Excel
-        </button>
+  <button
+    type="button"
+    className="dietpurchase-clear-btn"
+    onClick={clearFilters}
+    disabled={
+      !searchTerm &&
+      !statusFilter &&
+      !assignmentFilter &&
+      !dietPlanId &&
+      !customerId &&
+      !patientId &&
+      !paymentGateway
+    }
+  >
+    <FiTrash2/>
+  </button>
+
+  <button
+    type="button"
+    className="dietpurchase-export-btn"
+    onClick={exportToExcel}
+    disabled={!filteredData.length}
+  >
+    <FaFileExcel />
+    Export Excel
+  </button>
+
+</div>
 
       </div>
 

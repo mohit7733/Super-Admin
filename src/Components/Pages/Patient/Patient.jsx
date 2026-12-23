@@ -5,7 +5,7 @@ import BASE_URL from "../../../Base";
 import { apiFetch } from "../../../fetchapi";
 import { BsSearch, BsThreeDots, BsThreeDotsVertical,BsDownload } from "react-icons/bs";
 
-import { FaUsers, FaChartLine, FaCalendarAlt,  } from 'react-icons/fa';
+import { FaUsers, FaChartLine, FaCalendarAlt, FaTimes,  } from 'react-icons/fa';
 import { FaEdit } from "react-icons/fa";
 import { FiTrash2 } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
@@ -142,18 +142,22 @@ const getAllpatientList = async (page = 1, search = searchTerm) => {
 
 useEffect(() => {
   const delay = setTimeout(() => {
-    if (searchTerm.trim() === "") {
+    const trimmedSearch = searchTerm.trim();
+
+    if (trimmedSearch === "") {
       getAllpatientList(1, "");
       return;
     }
 
-    if (searchTerm.trim().length >= 3) {
-      getAllpatientList(1, searchTerm);
+    if (trimmedSearch.length >= 3) {
+      getAllpatientList(1, trimmedSearch);
     }
   }, 500);
 
   return () => clearTimeout(delay);
 }, [searchTerm]);
+
+ 
  const handleToggle = async (id, currentStatus) => {
   const token = sessionStorage.getItem("superadmin_token");
   if(!token){
@@ -261,38 +265,36 @@ setSelectedPatient(null);
 
 </div>
 
+<div className="controls-section">
+  <div className="search-wrapper">
+    <BsSearch className="search-icon" />
 
-      <div className="controls-section">
-        <div className="search-wrapper">
-          <BsSearch className="search-icon" />
-          <input
-            type="text"
-            placeholder="Search patient by name ,phone number..."
-            className="search-input"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+    <input
+      type="text"
+      placeholder="Search patient by name, phone number..."
+      className="search-input"
+      value={searchTerm}
+      onChange={(e) => {
+        setSearchTerm(e.target.value);
+        setCurrentpage(1);
+      }}
+    />
 
-          />
-
-        </div>
-        <div className="action-buttons">
-          {/* <button className="add-customer-btn" onClick={() => setAddform(true)}>
-            + Add Patient
-          </button> */}
-
-
-          {/* <button className="btn-secondary" onClick={handleDownload}>
-            Export Details
-          </button> */}
-
-                    {/* <button className="btn-secondary" >
-                      <BsDownload size={16} />
-                      Export Details
-                    </button> */}
-        </div>
-
-
-      </div>
+    {searchTerm && (
+      <button
+        type="button"
+        className="clear-search"
+        onClick={() => {
+          setSearchTerm("");
+          setCurrentpage(1);
+        }}
+        title="Clear Search"
+      >
+        <FaTimes />
+      </button>
+    )}
+  </div>
+</div>
       <table className="data-table" >
         <thead>
           <tr>

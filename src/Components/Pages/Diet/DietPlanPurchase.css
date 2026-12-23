@@ -883,3 +883,47 @@
     padding: 7px 2px;
   }
 }
+.dietpurchase-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dietpurchase-clear-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 16px;
+  background: #fff;
+  color: #dc2626;
+  border: 1px solid #dc2626;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.dietpurchase-clear-btn:hover:not(:disabled) {
+  background: #dc2626;
+  color: #fff;
+}
+
+.dietpurchase-clear-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .dietpurchase-toolbar-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .dietpurchase-clear-btn,
+  .dietpurchase-export-btn {
+    flex: 1;
+  }
+}
