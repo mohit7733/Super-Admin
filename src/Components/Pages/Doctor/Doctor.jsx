@@ -199,6 +199,76 @@ const [showAddSlotModal, setShowAddSlotModal] = useState(false);
     setSequenceModal(true);
   };
 
+  const handleGeneralConsultationToggle = async (doctor) => {
+  const token = sessionStorage.getItem("superadmin_token");
+
+  if (!token) {
+    toast.error("Session expired. Please login again");
+    navigate("/login");
+    return;
+  }
+
+  const newStatus = !doctor.is_general_consultation;
+
+  try {
+    const response = await fetch(
+      `${BASE_URL}/doctors/admin/doctor/?id=${doctor.id}`,
+      {
+        method: "PATCH",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+        body: JSON.stringify({
+          is_general_consultation: newStatus,
+        }),
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem("superadmin_token");
+      toast.error("Session expired. Please login again");
+      navigate("/login");
+      return;
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data?.message || "Failed to update general consultation status"
+      );
+    }
+
+    setDoctorData((prev) =>
+      prev.map((item) =>
+        item.id === doctor.id
+          ? {
+              ...item,
+              is_general_consultation: newStatus,
+            }
+          : item
+      )
+    );
+
+    setOpenthreedotId(null);
+
+    toast.success(
+      newStatus
+        ? "Doctor added to General Consultation successfully"
+        : "Doctor removed from General Consultation successfully"
+    );
+
+  } catch (error) {
+    console.error("General Consultation Toggle Error:", error);
+    toast.error(
+      error.message || "Something went wrong while updating General Consultation"
+    );
+  }
+};
+
   const validatePhoneNumber = (phone) => {
     const errors = {};
 
@@ -1059,6 +1129,26 @@ const handleSaveDoctorSlots = async (payload) => {
           : "Add as Dietician"}
       </span>
     </button>
+    {/* General Consultation Toggle */}
+<button
+  className="action-btn1"
+  title={
+    item.is_general_consultation
+      ? "Remove General Consultation"
+      : "Add General Consultation"
+  }
+  onClick={() => handleGeneralConsultationToggle(item)}
+>
+  <span className="icon">
+    {item.is_general_consultation ? "✕" : <FaPlus />}
+  </span>
+
+  <span>
+    {item.is_general_consultation
+      ? "Remove General Consultant"
+      : "Add General Consultant"}
+  </span>
+</button>
 
     {/* Update Sequence */}
     <button

@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
@@ -10,18 +11,21 @@ import {
 } from "react-icons/fa";
 
 import { FiTrash2, FiEye, FiUpload } from "react-icons/fi";
-
 import { BsPlus } from "react-icons/bs";
 
 import BASE_URL from "../../../Base";
 
-
 const BRAND_PREFIX = "CategoryProduct/";
+const GENERAL_CONSULTANT_URL = "GeneralConsultationScreen";
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const Banner = () => {
   const navigate = useNavigate();
 
-  
+  // =========================================================
+  // BANNER STATES
+  // =========================================================
+
   const [BannerData, setBannerData] = useState([]);
   const [BannerLoading, setBannerLoading] = useState(false);
   const [Error, setError] = useState(null);
@@ -52,16 +56,19 @@ const Banner = () => {
   const [BrandLoading, setBrandLoading] = useState(false);
   const [BrandError, setBrandError] = useState(null);
 
-  // ADD: type + brand
+  // ADD STATES
   const [bannerType, setBannerType] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("");
+  const [isGeneralConsultant, setIsGeneralConsultant] = useState(false);
 
-  // EDIT: type + brand
+  // EDIT STATES
   const [editBannerType, setEditBannerType] = useState("");
   const [editSelectedBrand, setEditSelectedBrand] = useState("");
+  const [editIsGeneralConsultant, setEditIsGeneralConsultant] =
+    useState(false);
 
   // =========================================================
-  // EDIT STATES
+  // EDIT MODAL STATES
   // =========================================================
 
   const [showEditModal, setShowEditModal] = useState(false);
@@ -79,7 +86,6 @@ const Banner = () => {
   };
 
   const [bannerForm, setBannerForm] = useState(initialBannerForm);
-  const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 
   const initialEditBannerForm = {
     image_url: "",
@@ -89,10 +95,11 @@ const Banner = () => {
     is_active: false,
   };
 
-  const [editBannerForm, setEditBannerForm] = useState(initialEditBannerForm);
+  const [editBannerForm, setEditBannerForm] =
+    useState(initialEditBannerForm);
 
   // =========================================================
-  // MAPS
+  // CATEGORY MAPS
   // =========================================================
 
   const serviceCategoryMap = {
@@ -110,26 +117,70 @@ const Banner = () => {
 
     yoga: "yoga",
     yogas: "yoga",
+
+    "care plan": "packages",
+    "care plans": "packages",
   };
 
   const screenMap = {
-    doctors: { base: "ConsultScreen", detail: "DoctorProfile" },
-    doctor: { base: "ConsultScreen", detail: "DoctorProfile" },
+    doctors: {
+      base: "ConsultScreen",
+      detail: "DoctorProfile",
+    },
+    doctor: {
+      base: "ConsultScreen",
+      detail: "DoctorProfile",
+    },
 
-    products: { base: "ProductsScreen", detail: "ProductDetails" },
-    product: { base: "ProductsScreen", detail: "ProductDetails" },
+    products: {
+      base: "ProductsScreen",
+      detail: "ProductDetails",
+    },
+    product: {
+      base: "ProductsScreen",
+      detail: "ProductDetails",
+    },
 
-    diets: { base: "DietScreen", detail: "DietDetails" },
-    diet: { base: "DietScreen", detail: "DietDetails" },
+    diets: {
+      base: "DietScreen",
+      detail: "DietDetails",
+    },
+    diet: {
+      base: "DietScreen",
+      detail: "DietDetails",
+    },
 
-    medicine: { base: "MedicineScreen", detail: "ProductDetails" },
-    medicines: { base: "MedicineScreen", detail: "ProductDetails" },
+    medicine: {
+      base: "MedicineScreen",
+      detail: "ProductDetails",
+    },
+    medicines: {
+      base: "MedicineScreen",
+      detail: "ProductDetails",
+    },
 
-    yoga: { base: "YogaScreen", detail: "YogaSession" },
-    yogas: { base: "YogaScreen", detail: "YogaSession" },
+    yoga: {
+      base: "YogaScreen",
+      detail: "YogaSession",
+    },
+    yogas: {
+      base: "YogaScreen",
+      detail: "YogaSession",
+    },
+
+    "care plan": {
+      base: "PackagesScreen",
+      detail: "PackagesDetails",
+    },
+    "care plans": {
+      base: "PackagesScreen",
+      detail: "PackagesDetails",
+    },
   };
 
-  
+  // =========================================================
+  // HELPER FUNCTIONS
+  // =========================================================
 
   const getCategoryName = (categoryId) => {
     const category = CategoryData.find(
@@ -139,6 +190,9 @@ const Banner = () => {
     return category?.name?.trim().toLowerCase();
   };
 
+  const isDoctorCategory = (categoryName) =>
+    categoryName === "doctor" || categoryName === "doctors";
+
   const isVariantCategory = (categoryName) =>
     categoryName === "product" ||
     categoryName === "products" ||
@@ -146,7 +200,9 @@ const Banner = () => {
     categoryName === "medicines";
 
   const getServiceId = (service) => {
-    const categoryName = getCategoryName(bannerForm.service_category_id);
+    const categoryName = getCategoryName(
+      bannerForm.service_category_id
+    );
 
     if (isVariantCategory(categoryName)) {
       return service?.variant_id || "";
@@ -156,7 +212,9 @@ const Banner = () => {
   };
 
   const getEditServiceId = (service) => {
-    const categoryName = getCategoryName(editBannerForm.service_category_id);
+    const categoryName = getCategoryName(
+      editBannerForm.service_category_id
+    );
 
     if (isVariantCategory(categoryName)) {
       return service?.variant_id || "";
@@ -173,7 +231,6 @@ const Banner = () => {
     return service?.name || "Unnamed Service";
   };
 
-  // Sirf active services dikhane ke liye
   const getActiveServices = () =>
     ServiceData.filter((service) => service?.is_active !== false);
 
@@ -183,6 +240,10 @@ const Banner = () => {
     navigate("/login");
   };
 
+  // =========================================================
+  // RESET FORMS
+  // =========================================================
+
   const resetBannerForm = () => {
     setBannerForm(initialBannerForm);
     setBannerImage(null);
@@ -191,6 +252,7 @@ const Banner = () => {
     setServiceError(null);
     setBannerType("");
     setSelectedBrand("");
+    setIsGeneralConsultant(false);
   };
 
   const resetEditBannerForm = () => {
@@ -202,6 +264,7 @@ const Banner = () => {
     setServiceError(null);
     setEditBannerType("");
     setEditSelectedBrand("");
+    setEditIsGeneralConsultant(false);
   };
 
   // =========================================================
@@ -212,8 +275,7 @@ const Banner = () => {
     const token = sessionStorage.getItem("superadmin_token");
 
     if (!token) {
-      toast.error("Session expired. Please login again");
-      navigate("/login");
+      handleSessionExpired();
       return;
     }
 
@@ -271,8 +333,7 @@ const Banner = () => {
     const token = sessionStorage.getItem("superadmin_token");
 
     if (!token) {
-      toast.error("Session expired. Please login again");
-      navigate("/login");
+      handleSessionExpired();
       return;
     }
 
@@ -332,23 +393,32 @@ const Banner = () => {
   };
 
   // =========================================================
-  // TYPE HANDLERS (ADD + EDIT)
+  // ADD TYPE CHANGE
   // =========================================================
 
   const handleTypeChange = (type) => {
     setBannerType(type);
     setSelectedBrand("");
+    setIsGeneralConsultant(false);
     setBannerError({});
     setServiceData([]);
+    setServiceError(null);
+
+    const categoryName = getCategoryName(
+      bannerForm.service_category_id
+    );
+
+    const config = screenMap[categoryName];
+    const serviceCategory = serviceCategoryMap[categoryName];
 
     let redirectUrl = "";
 
     if (type === "service") {
-      const categoryName = getCategoryName(bannerForm.service_category_id);
-      redirectUrl = screenMap[categoryName]?.base || "";
+      redirectUrl = config?.base || "";
 
-      const serviceCategory = serviceCategoryMap[categoryName];
-      if (serviceCategory) getServiceList(serviceCategory);
+      if (serviceCategory) {
+        getServiceList(serviceCategory);
+      }
     }
 
     setBannerForm((prev) => ({
@@ -358,20 +428,33 @@ const Banner = () => {
     }));
   };
 
+  // =========================================================
+  // EDIT TYPE CHANGE
+  // =========================================================
+
   const handleEditTypeChange = (type) => {
     setEditBannerType(type);
     setEditSelectedBrand("");
+    setEditIsGeneralConsultant(false);
     setEditBannerError({});
     setServiceData([]);
+    setServiceError(null);
+
+    const categoryName = getCategoryName(
+      editBannerForm.service_category_id
+    );
+
+    const config = screenMap[categoryName];
+    const serviceCategory = serviceCategoryMap[categoryName];
 
     let redirectUrl = "";
 
     if (type === "service") {
-      const categoryName = getCategoryName(editBannerForm.service_category_id);
-      redirectUrl = screenMap[categoryName]?.base || "";
+      redirectUrl = config?.base || "";
 
-      const serviceCategory = serviceCategoryMap[categoryName];
-      if (serviceCategory) getServiceList(serviceCategory);
+      if (serviceCategory) {
+        getServiceList(serviceCategory);
+      }
     }
 
     setEditBannerForm((prev) => ({
@@ -382,40 +465,41 @@ const Banner = () => {
   };
 
   // =========================================================
-  // CHANGE HANDLER (ADD)
+  // ADD FORM CHANGE
   // =========================================================
 
   const handleChange = (e) => {
     const { name, value, checked, type } = e.target;
 
-    // ---------------- CATEGORY ----------------
     if (name === "service_category_id") {
       const categoryName = getCategoryName(value);
-      const serviceCategory = serviceCategoryMap[categoryName];
       const config = screenMap[categoryName];
 
       setServiceData([]);
+      setServiceError(null);
+      setIsGeneralConsultant(false);
 
-      // Brand type: category sirf save hogi, redirect_url nahi badlega
       if (bannerType === "brand") {
-        setBannerForm((prev) => ({ ...prev, service_category_id: value }));
+        setBannerForm((prev) => ({
+          ...prev,
+          service_category_id: value,
+          service_id: "",
+        }));
+
+        setBannerError((prev) => ({
+          ...prev,
+          service_category_id: "",
+        }));
+
         return;
       }
-
-      // Category hata di to Service type bhi hata do
-      if (!value) setBannerType("");
 
       setBannerForm((prev) => ({
         ...prev,
         service_category_id: value,
         service_id: "",
-        redirect_url:
-          value && bannerType === "service" ? config?.base || "" : "",
+        redirect_url: value ? config?.base || "" : "",
       }));
-
-      if (value && bannerType === "service" && serviceCategory) {
-        getServiceList(serviceCategory);
-      }
 
       setBannerError((prev) => ({
         ...prev,
@@ -427,20 +511,16 @@ const Banner = () => {
       return;
     }
 
-    // ---------------- SERVICE ----------------
     if (name === "service_id") {
-      const categoryName = getCategoryName(bannerForm.service_category_id);
+      const categoryName = getCategoryName(
+        bannerForm.service_category_id
+      );
+
       const config = screenMap[categoryName];
 
-      let redirectUrl = "";
-
-      if (config) {
-        if (value && config.detail) {
-          redirectUrl = `${config.detail}/${value}`;
-        } else {
-          redirectUrl = config.base;
-        }
-      }
+      const redirectUrl = value
+        ? `${config?.detail}/${value}`
+        : config?.base || "";
 
       setBannerForm((prev) => ({
         ...prev,
@@ -457,7 +537,6 @@ const Banner = () => {
       return;
     }
 
-    // ---------------- OTHER INPUTS ----------------
     setBannerForm((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
@@ -470,38 +549,41 @@ const Banner = () => {
   };
 
   // =========================================================
-  // CHANGE HANDLER (EDIT)
+  // EDIT FORM CHANGE
   // =========================================================
 
   const handleEditChange = (e) => {
     const { name, value, checked, type } = e.target;
 
-    // ---------------- CATEGORY ----------------
     if (name === "service_category_id") {
       const categoryName = getCategoryName(value);
-      const serviceCategory = serviceCategoryMap[categoryName];
       const config = screenMap[categoryName];
 
       setServiceData([]);
+      setServiceError(null);
+      setEditIsGeneralConsultant(false);
 
       if (editBannerType === "brand") {
-        setEditBannerForm((prev) => ({ ...prev, service_category_id: value }));
+        setEditBannerForm((prev) => ({
+          ...prev,
+          service_category_id: value,
+          service_id: "",
+        }));
+
+        setEditBannerError((prev) => ({
+          ...prev,
+          service_category_id: "",
+        }));
+
         return;
       }
-
-      if (!value) setEditBannerType("");
 
       setEditBannerForm((prev) => ({
         ...prev,
         service_category_id: value,
         service_id: "",
-        redirect_url:
-          value && editBannerType === "service" ? config?.base || "" : "",
+        redirect_url: value ? config?.base || "" : "",
       }));
-
-      if (value && editBannerType === "service" && serviceCategory) {
-        getServiceList(serviceCategory);
-      }
 
       setEditBannerError((prev) => ({
         ...prev,
@@ -513,20 +595,16 @@ const Banner = () => {
       return;
     }
 
-    // ---------------- SERVICE ----------------
     if (name === "service_id") {
-      const categoryName = getCategoryName(editBannerForm.service_category_id);
+      const categoryName = getCategoryName(
+        editBannerForm.service_category_id
+      );
+
       const config = screenMap[categoryName];
 
-      let redirectUrl = "";
-
-      if (config) {
-        if (value && config.detail) {
-          redirectUrl = `${config.detail}/${value}`;
-        } else {
-          redirectUrl = config.base;
-        }
-      }
+      const redirectUrl = value
+        ? `${config?.detail}/${value}`
+        : config?.base || "";
 
       setEditBannerForm((prev) => ({
         ...prev,
@@ -543,7 +621,6 @@ const Banner = () => {
       return;
     }
 
-    // ---------------- OTHER INPUTS ----------------
     setEditBannerForm((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
@@ -556,6 +633,50 @@ const Banner = () => {
   };
 
   // =========================================================
+  // GENERAL CONSULTANT: ADD
+  // =========================================================
+
+  const handleGeneralConsultantChange = (checked) => {
+    setIsGeneralConsultant(checked);
+    setBannerType("service");
+    setSelectedBrand("");
+    setServiceData([]);
+    setServiceError(null);
+
+    setBannerForm((prev) => ({
+      ...prev,
+      service_id: "",
+      redirect_url: checked
+        ? GENERAL_CONSULTANT_URL
+        : "ConsultScreen",
+    }));
+
+    setBannerError({});
+  };
+
+  // =========================================================
+  // GENERAL CONSULTANT: EDIT
+  // =========================================================
+
+  const handleEditGeneralConsultantChange = (checked) => {
+    setEditIsGeneralConsultant(checked);
+    setEditBannerType("service");
+    setEditSelectedBrand("");
+    setServiceData([]);
+    setServiceError(null);
+
+    setEditBannerForm((prev) => ({
+      ...prev,
+      service_id: "",
+      redirect_url: checked
+        ? GENERAL_CONSULTANT_URL
+        : "ConsultScreen",
+    }));
+
+    setEditBannerError({});
+  };
+
+  // =========================================================
   // API: UPLOAD IMAGE
   // =========================================================
 
@@ -563,8 +684,7 @@ const Banner = () => {
     const token = sessionStorage.getItem("superadmin_token");
 
     if (!token) {
-      toast.error("Session expired. Please login again");
-      navigate("/login");
+      handleSessionExpired();
       return null;
     }
 
@@ -608,17 +728,19 @@ const Banner = () => {
 
       const token = sessionStorage.getItem("superadmin_token");
 
-      const response = await fetch(`${BASE_URL}/vendors/admin/brand-name/`, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "ngrok-skip-browser-warning": "true",
-        },
-      });
+      const response = await fetch(
+        `${BASE_URL}/vendors/admin/brand-name/`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "ngrok-skip-browser-warning": "true",
+          },
+        }
+      );
 
       if (response.status === 401 || response.status === 403) {
-        sessionStorage.removeItem("superadmin_token");
-        navigate("/login");
+        handleSessionExpired();
         return;
       }
 
@@ -647,8 +769,7 @@ const Banner = () => {
     const token = sessionStorage.getItem("superadmin_token");
 
     if (!token) {
-      toast.error("Session expired. Please login again");
-      navigate("/login");
+      handleSessionExpired();
       return;
     }
 
@@ -703,8 +824,7 @@ const Banner = () => {
     const token = sessionStorage.getItem("superadmin_token");
 
     if (!token) {
-      toast.error("Session expired. Please login again");
-      navigate("/login");
+      handleSessionExpired();
       return;
     }
 
@@ -751,7 +871,9 @@ const Banner = () => {
         redirect_url: bannerForm.redirect_url,
         service_category_id: bannerForm.service_category_id || null,
         service_id:
-          bannerType === "service" ? bannerForm.service_id || null : null,
+          bannerType === "service" && !isGeneralConsultant
+            ? bannerForm.service_id || null
+            : null,
         is_active: bannerForm.is_active,
       };
 
@@ -808,7 +930,10 @@ const Banner = () => {
       errors.brand = "Please select a brand";
     }
 
-    if (editBannerType === "service" && !editBannerForm.service_category_id) {
+    if (
+      editBannerType === "service" &&
+      !editBannerForm.service_category_id
+    ) {
       errors.service_category_id = "Please select a category";
     }
 
@@ -830,8 +955,7 @@ const Banner = () => {
     const token = sessionStorage.getItem("superadmin_token");
 
     if (!token) {
-      toast.error("Session expired. Please login again");
-      navigate("/login");
+      handleSessionExpired();
       return;
     }
 
@@ -854,7 +978,7 @@ const Banner = () => {
         redirect_url: editBannerForm.redirect_url,
         service_category_id: editBannerForm.service_category_id || null,
         service_id:
-          editBannerType === "service"
+          editBannerType === "service" && !editIsGeneralConsultant
             ? editBannerForm.service_id || null
             : null,
         is_active: editBannerForm.is_active,
@@ -907,8 +1031,7 @@ const Banner = () => {
     const token = sessionStorage.getItem("superadmin_token");
 
     if (!token) {
-      toast.error("Session expired. Please login again");
-      navigate("/login");
+      handleSessionExpired();
       return;
     }
 
@@ -934,7 +1057,7 @@ const Banner = () => {
       const data = await response.json();
 
       if (response.ok && data.success !== false) {
-        toast.success("Banner deleted successfully 🗑️");
+        toast.success("Banner deleted successfully");
         setDeleteBannerModal(false);
         setSelectedBanner(null);
         await getBannerList();
@@ -955,8 +1078,7 @@ const Banner = () => {
     const token = sessionStorage.getItem("superadmin_token");
 
     if (!token) {
-      toast.error("Session expired. Please login again");
-      navigate("/login");
+      handleSessionExpired();
       return;
     }
 
@@ -1003,7 +1125,7 @@ const Banner = () => {
   };
 
   // =========================================================
-  // OPEN EDIT MODAL (PREFILL)
+  // GET SERVICE ID FOR EDIT
   // =========================================================
 
   const getBannerServiceId = (item) => {
@@ -1011,7 +1133,6 @@ const Banner = () => {
     if (item.variant_id) return String(item.variant_id);
     if (item.service?.id) return String(item.service.id);
 
-    // Fallback: redirect_url se id nikalo (e.g. ProductDetails/123)
     const url = item.redirect_url || "";
 
     if (url && !url.startsWith(BRAND_PREFIX) && url.includes("/")) {
@@ -1021,8 +1142,12 @@ const Banner = () => {
     return "";
   };
 
+  // =========================================================
+  // OPEN EDIT MODAL
+  // =========================================================
+
   const openEditModal = (item) => {
-    console.log("EDIT ITEM:", item, "SERVICE ID:", getBannerServiceId(item));
+    console.log("EDIT ITEM:", item);
 
     setEditBannerId(item.id);
 
@@ -1041,19 +1166,32 @@ const Banner = () => {
 
     const isBrand = item.redirect_url?.startsWith(BRAND_PREFIX);
 
+    const isGeneralConsultant =
+      item.redirect_url === GENERAL_CONSULTANT_URL;
+
     if (isBrand) {
       setEditBannerType("brand");
       setEditSelectedBrand(item.redirect_url.split("/")[1] || "");
+      setEditIsGeneralConsultant(false);
+    } else if (isGeneralConsultant) {
+      setEditBannerType("service");
+      setEditSelectedBrand("");
+      setEditIsGeneralConsultant(true);
     } else if (item.service_category_id) {
       setEditBannerType("service");
       setEditSelectedBrand("");
+      setEditIsGeneralConsultant(false);
     } else {
       setEditBannerType("");
       setEditSelectedBrand("");
+      setEditIsGeneralConsultant(false);
     }
 
-    // Service type ke liye services load karo
-    if (!isBrand && item.service_category_id) {
+    if (
+      !isBrand &&
+      !isGeneralConsultant &&
+      item.service_category_id
+    ) {
       const categoryName = getCategoryName(item.service_category_id);
       const serviceCategory = serviceCategoryMap[categoryName];
 
@@ -1085,10 +1223,12 @@ const Banner = () => {
     <>
       <div className="page-header">
         <h1>Banner Management</h1>
-
-        <p className="page-paragraph">Manage Banner, their details</p>
+        <p className="page-paragraph">
+          Manage Banner, their details
+        </p>
       </div>
 
+      {/* STATS */}
       <div className="vendors-stats stats2-grid">
         <div className="stat2-card">
           <div
@@ -1133,6 +1273,7 @@ const Banner = () => {
         </div>
       </div>
 
+      {/* ADD BUTTON */}
       <div className="Question-controls">
         <div className="filter-controls">
           <button
@@ -1148,6 +1289,7 @@ const Banner = () => {
         </div>
       </div>
 
+      {/* BANNER TABLE */}
       <div className="table-wrapper">
         <table className="data-table">
           <thead>
@@ -1192,7 +1334,9 @@ const Banner = () => {
                         borderRadius: "6px",
                         cursor: "pointer",
                       }}
-                      onClick={() => setBannerPreviewImage(item.image_url)}
+                      onClick={() =>
+                        setBannerPreviewImage(item.image_url)
+                      }
                     />
                   </td>
 
@@ -1202,10 +1346,12 @@ const Banner = () => {
                         type="checkbox"
                         checked={item.is_active}
                         onChange={() =>
-                          handleToggleBannerStatus(item.id, item.is_active)
+                          handleToggleBannerStatus(
+                            item.id,
+                            item.is_active
+                          )
                         }
                       />
-
                       <span className="slider round"></span>
                     </label>
                   </td>
@@ -1246,7 +1392,7 @@ const Banner = () => {
       </div>
 
       {/* ===================================================== */}
-      {/* ADD MODAL                                             */}
+      {/* ADD BANNER MODAL                                      */}
       {/* ===================================================== */}
 
       {showBannerModal && (
@@ -1257,7 +1403,10 @@ const Banner = () => {
             setShowBannerModal(false);
           }}
         >
-          <div className="prakriti-modal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="prakriti-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="prakriti-modal-header">
               <h2>Add Banner</h2>
 
@@ -1289,19 +1438,48 @@ const Banner = () => {
                       : "Select Category"}
                   </option>
 
-                  {CategoryData?.filter((cat) => cat.is_active === true).map(
-                    (cat) => (
+                  {CategoryData
+                    ?.filter((cat) => cat.is_active === true)
+                    .map((cat) => (
                       <option key={cat.id} value={cat.id}>
                         {cat.name}
                       </option>
-                    )
-                  )}
+                    ))}
                 </select>
 
                 {BannerError.service_category_id && (
-                  <p className="error-text">{BannerError.service_category_id}</p>
+                  <p className="error-text">
+                    {BannerError.service_category_id}
+                  </p>
                 )}
               </div>
+
+              {/* GENERAL CONSULTANT CHECKBOX */}
+              {isDoctorCategory(
+                getCategoryName(bannerForm.service_category_id)
+              ) && (
+                <div className="form-group">
+                  <label>General Consultant</label>
+
+                  <div className="checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={isGeneralConsultant}
+                      onChange={(e) =>
+                        handleGeneralConsultantChange(
+                          e.target.checked
+                        )
+                      }
+                    />
+
+                    <span>
+                      {isGeneralConsultant
+                        ? "General Consultant"
+                        : "Regular Doctor"}
+                    </span>
+                  </div>
+                </div>
+              )}
 
               {/* TYPE */}
               <div className="form-group">
@@ -1332,7 +1510,9 @@ const Banner = () => {
                 </div>
 
                 {BannerError.bannerType && (
-                  <p className="error-text">{BannerError.bannerType}</p>
+                  <p className="error-text">
+                    {BannerError.bannerType}
+                  </p>
                 )}
               </div>
 
@@ -1365,28 +1545,34 @@ const Banner = () => {
                     className="form-control"
                   >
                     <option value="">
-                      {BrandLoading ? "Loading brands..." : "Select Brand"}
+                      {BrandLoading
+                        ? "Loading brands..."
+                        : "Select Brand"}
                     </option>
 
-                    {BrandData.filter((brand) => brand.is_active).map(
-                      (brand) => (
+                    {BrandData
+                      .filter((brand) => brand.is_active)
+                      .map((brand) => (
                         <option key={brand.id} value={brand.id}>
                           {brand.name}
                         </option>
-                      )
-                    )}
+                      ))}
                   </select>
 
-                  {BrandError && <p className="error-text">{BrandError}</p>}
+                  {BrandError && (
+                    <p className="error-text">{BrandError}</p>
+                  )}
 
                   {BannerError.brand && (
-                    <p className="error-text">{BannerError.brand}</p>
+                    <p className="error-text">
+                      {BannerError.brand}
+                    </p>
                   )}
                 </div>
               )}
 
-              {/* SERVICE (sirf active) */}
-              {bannerType === "service" && (
+              {/* SERVICE */}
+              {bannerType === "service" && !isGeneralConsultant && (
                 <div className="form-group">
                   <label>Service</label>
 
@@ -1398,7 +1584,9 @@ const Banner = () => {
                     className="form-control"
                   >
                     <option value="">
-                      {ServiceLoading ? "Loading services..." : "Select Service"}
+                      {ServiceLoading
+                        ? "Loading services..."
+                        : "Select Service"}
                     </option>
 
                     {getActiveServices().map((service) => (
@@ -1408,13 +1596,17 @@ const Banner = () => {
                       >
                         {getServiceLabel(
                           service,
-                          getCategoryName(bannerForm.service_category_id)
+                          getCategoryName(
+                            bannerForm.service_category_id
+                          )
                         )}
                       </option>
                     ))}
                   </select>
 
-                  {ServiceError && <p className="error-text">{ServiceError}</p>}
+                  {ServiceError && (
+                    <p className="error-text">{ServiceError}</p>
+                  )}
                 </div>
               )}
 
@@ -1432,7 +1624,9 @@ const Banner = () => {
                 />
 
                 {BannerError.redirect_url && (
-                  <p className="error-text">{BannerError.redirect_url}</p>
+                  <p className="error-text">
+                    {BannerError.redirect_url}
+                  </p>
                 )}
               </div>
 
@@ -1446,46 +1640,48 @@ const Banner = () => {
                     accept="image/*"
                     id="categoryUpload"
                     style={{ display: "none" }}
-                  onChange={(e) => {
-  const file = e.target.files?.[0];
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
 
-  if (!file) return;
+                      if (!file) return;
 
-  // Validate image type
-  if (!file.type.startsWith("image/")) {
-    toast.error("Please select a valid image file.");
-    e.target.value = "";
-    setBannerImage(null);
-    return;
-  }
+                      if (!file.type.startsWith("image/")) {
+                        toast.error(
+                          "Please select a valid image file."
+                        );
+                        e.target.value = "";
+                        setBannerImage(null);
+                        return;
+                      }
 
-  // Validate image size (5 MB)
-  if (file.size > MAX_IMAGE_SIZE) {
-    toast.error("Image size cannot be greater than 5 MB.");
+                      if (file.size > MAX_IMAGE_SIZE) {
+                        toast.error(
+                          "Image size cannot be greater than 5 MB."
+                        );
 
-    setBannerImage(null);
+                        setBannerImage(null);
 
-    setBannerForm((prev) => ({
-      ...prev,
-      image_url: null,
-    }));
+                        setBannerForm((prev) => ({
+                          ...prev,
+                          image_url: null,
+                        }));
 
-    e.target.value = "";
-    return;
-  }
+                        e.target.value = "";
+                        return;
+                      }
 
-  setBannerImage(file);
+                      setBannerImage(file);
 
-  setBannerForm((prev) => ({
-    ...prev,
-    image_url: file,
-  }));
+                      setBannerForm((prev) => ({
+                        ...prev,
+                        image_url: file,
+                      }));
 
-  setBannerError((prev) => ({
-    ...prev,
-    image_url: "",
-  }));
-}}
+                      setBannerError((prev) => ({
+                        ...prev,
+                        image_url: "",
+                      }));
+                    }}
                   />
 
                   {BannerImage ? (
@@ -1529,20 +1725,23 @@ const Banner = () => {
                       </div>
                     </div>
                   ) : (
-                    <label htmlFor="categoryUpload" className="upload-label">
+                    <label
+                      htmlFor="categoryUpload"
+                      className="upload-label"
+                    >
                       <div className="upload-content">
                         <span className="upload-icon">⬆</span>
-
                         <p>Click to upload banner image</p>
-
-                        <small>PNG, JPG up to 2MB</small>
+                        <small>PNG, JPG up to 5MB</small>
                       </div>
                     </label>
                   )}
                 </div>
 
                 {BannerError.image_url && (
-                  <p className="error-text">{BannerError.image_url}</p>
+                  <p className="error-text">
+                    {BannerError.image_url}
+                  </p>
                 )}
               </div>
 
@@ -1558,7 +1757,9 @@ const Banner = () => {
                     onChange={handleChange}
                   />
 
-                  <span>{bannerForm.is_active ? "Active" : "Inactive"}</span>
+                  <span>
+                    {bannerForm.is_active ? "Active" : "Inactive"}
+                  </span>
                 </div>
               </div>
 
@@ -1589,7 +1790,7 @@ const Banner = () => {
       )}
 
       {/* ===================================================== */}
-      {/* EDIT MODAL                                            */}
+      {/* EDIT BANNER MODAL                                     */}
       {/* ===================================================== */}
 
       {showEditModal && (
@@ -1600,7 +1801,10 @@ const Banner = () => {
             setShowEditModal(false);
           }}
         >
-          <div className="prakriti-modal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="prakriti-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="prakriti-modal-header">
               <h2>Edit Banner</h2>
 
@@ -1615,7 +1819,10 @@ const Banner = () => {
               </button>
             </div>
 
-            <form className="prakriti-form" onSubmit={handleUpdateBanner}>
+            <form
+              className="prakriti-form"
+              onSubmit={handleUpdateBanner}
+            >
               {/* CATEGORY */}
               <div className="form-group">
                 <label>Select Category</label>
@@ -1632,13 +1839,13 @@ const Banner = () => {
                       : "Select Category"}
                   </option>
 
-                  {CategoryData?.filter((cat) => cat.is_active === true).map(
-                    (cat) => (
+                  {CategoryData
+                    ?.filter((cat) => cat.is_active === true)
+                    .map((cat) => (
                       <option key={cat.id} value={cat.id}>
                         {cat.name}
                       </option>
-                    )
-                  )}
+                    ))}
                 </select>
 
                 {editBannerError.service_category_id && (
@@ -1647,6 +1854,35 @@ const Banner = () => {
                   </p>
                 )}
               </div>
+
+              {/* GENERAL CONSULTANT CHECKBOX */}
+              {isDoctorCategory(
+                getCategoryName(
+                  editBannerForm.service_category_id
+                )
+              ) && (
+                <div className="form-group">
+                  <label>General Consultant</label>
+
+                  <div className="checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={editIsGeneralConsultant}
+                      onChange={(e) =>
+                        handleEditGeneralConsultantChange(
+                          e.target.checked
+                        )
+                      }
+                    />
+
+                    <span>
+                      {editIsGeneralConsultant
+                        ? "General Consultant"
+                        : "Regular Doctor"}
+                    </span>
+                  </div>
+                </div>
+              )}
 
               {/* TYPE */}
               <div className="form-group">
@@ -1658,7 +1894,9 @@ const Banner = () => {
                       type="radio"
                       name="edit_banner_type"
                       checked={editBannerType === "brand"}
-                      onChange={() => handleEditTypeChange("brand")}
+                      onChange={() =>
+                        handleEditTypeChange("brand")
+                      }
                     />
                     Brand
                   </label>
@@ -1669,7 +1907,9 @@ const Banner = () => {
                         type="radio"
                         name="edit_banner_type"
                         checked={editBannerType === "service"}
-                        onChange={() => handleEditTypeChange("service")}
+                        onChange={() =>
+                          handleEditTypeChange("service")
+                        }
                       />
                       Service
                     </label>
@@ -1677,7 +1917,9 @@ const Banner = () => {
                 </div>
 
                 {editBannerError.bannerType && (
-                  <p className="error-text">{editBannerError.bannerType}</p>
+                  <p className="error-text">
+                    {editBannerError.bannerType}
+                  </p>
                 )}
               </div>
 
@@ -1710,78 +1952,98 @@ const Banner = () => {
                     className="form-control"
                   >
                     <option value="">
-                      {BrandLoading ? "Loading brands..." : "Select Brand"}
+                      {BrandLoading
+                        ? "Loading brands..."
+                        : "Select Brand"}
                     </option>
 
-                    {BrandData.filter((brand) => brand.is_active).map(
-                      (brand) => (
+                    {BrandData
+                      .filter((brand) => brand.is_active)
+                      .map((brand) => (
                         <option key={brand.id} value={brand.id}>
                           {brand.name}
                         </option>
-                      )
-                    )}
+                      ))}
                   </select>
 
-                  {BrandError && <p className="error-text">{BrandError}</p>}
+                  {BrandError && (
+                    <p className="error-text">{BrandError}</p>
+                  )}
 
                   {editBannerError.brand && (
-                    <p className="error-text">{editBannerError.brand}</p>
+                    <p className="error-text">
+                      {editBannerError.brand}
+                    </p>
                   )}
                 </div>
               )}
 
               {/* SERVICE */}
-              {editBannerType === "service" && (
-                <div className="form-group">
-                  <label>Service</label>
-
-                  <select
-                    name="service_id"
-                    value={editBannerForm.service_id}
-                    onChange={handleEditChange}
-                    disabled={ServiceLoading}
-                  >
-                    <option value="">
-                      {ServiceLoading ? "Loading services..." : "Select Service"}
-                    </option>
-
-                    {getActiveServices().map((service) => (
-                      <option
-                        key={getEditServiceId(service)}
-                        value={getEditServiceId(service)}
-                      >
-                        {getServiceLabel(
-                          service,
-                          getCategoryName(editBannerForm.service_category_id)
-                        )}
-                      </option>
-                    ))}
-
-                    {editBannerForm.service_id &&
-                      !ServiceLoading &&
-                      !getActiveServices().some(
-                        (s) =>
-                          String(getEditServiceId(s)) ===
-                          String(editBannerForm.service_id)
-                      ) && (
-                        <option value={editBannerForm.service_id}>
-                          Current service ({editBannerForm.service_id})
-                        </option>
-                      )}
-                  </select>
-
-                  {ServiceError && <p className="error-text">{ServiceError}</p>}
-
-                  {editBannerError.service_id && (
-                    <p className="error-text">{editBannerError.service_id}</p>
-                  )}
-                </div>
-              )}
-
-              {/* VARIANT INFO (product / medicine) */}
               {editBannerType === "service" &&
+                !editIsGeneralConsultant && (
+                  <div className="form-group">
+                    <label>Service</label>
+
+                    <select
+                      name="service_id"
+                      value={editBannerForm.service_id}
+                      onChange={handleEditChange}
+                      disabled={ServiceLoading}
+                      className="form-control"
+                    >
+                      <option value="">
+                        {ServiceLoading
+                          ? "Loading services..."
+                          : "Select Service"}
+                      </option>
+
+                      {getActiveServices().map((service) => (
+                        <option
+                          key={getEditServiceId(service)}
+                          value={getEditServiceId(service)}
+                        >
+                          {getServiceLabel(
+                            service,
+                            getCategoryName(
+                              editBannerForm.service_category_id
+                            )
+                          )}
+                        </option>
+                      ))}
+
+                      {editBannerForm.service_id &&
+                        !ServiceLoading &&
+                        !getActiveServices().some(
+                          (s) =>
+                            String(getEditServiceId(s)) ===
+                            String(editBannerForm.service_id)
+                        ) && (
+                          <option value={editBannerForm.service_id}>
+                            Current service (
+                            {editBannerForm.service_id})
+                          </option>
+                        )}
+                    </select>
+
+                    {ServiceError && (
+                      <p className="error-text">{ServiceError}</p>
+                    )}
+
+                    {editBannerError.service_id && (
+                      <p className="error-text">
+                        {editBannerError.service_id}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+              {/* VARIANT INFO */}
+              {editBannerType === "service" &&
+                !editIsGeneralConsultant &&
                 isVariantCategory(
-                  getCategoryName(editBannerForm.service_category_id)
+                  getCategoryName(
+                    editBannerForm.service_category_id
+                  )
                 ) &&
                 editBannerForm.service_id && (
                   <div
@@ -1827,13 +2089,15 @@ const Banner = () => {
 
                           {selectedService.size && (
                             <div>
-                              <strong>Size:</strong> {selectedService.size}
+                              <strong>Size:</strong>{" "}
+                              {selectedService.size}
                             </div>
                           )}
 
                           {selectedService.weightage && (
                             <div>
-                              <strong>Unit:</strong> {selectedService.weightage}
+                              <strong>Unit:</strong>{" "}
+                              {selectedService.weightage}
                             </div>
                           )}
 
@@ -1862,7 +2126,9 @@ const Banner = () => {
                 />
 
                 {editBannerError.redirect_url && (
-                  <p className="error-text">{editBannerError.redirect_url}</p>
+                  <p className="error-text">
+                    {editBannerError.redirect_url}
+                  </p>
                 )}
               </div>
 
@@ -1876,35 +2142,37 @@ const Banner = () => {
                     accept="image/*"
                     id="editBannerUpload"
                     style={{ display: "none" }}
-                  onChange={(e) => {
-  const file = e.target.files?.[0];
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
 
-  if (!file) return;
+                      if (!file) return;
 
-  // Validate image type
-  if (!file.type.startsWith("image/")) {
-    toast.error("Please select a valid image file.");
-    e.target.value = "";
-    setEditBannerImage(null);
-    return;
-  }
+                      if (!file.type.startsWith("image/")) {
+                        toast.error(
+                          "Please select a valid image file."
+                        );
+                        e.target.value = "";
+                        setEditBannerImage(null);
+                        return;
+                      }
 
-  // Validate image size (5 MB)
-  if (file.size > MAX_IMAGE_SIZE) {
-    toast.error("Image size cannot be greater than 5 MB.");
+                      if (file.size > MAX_IMAGE_SIZE) {
+                        toast.error(
+                          "Image size cannot be greater than 5 MB."
+                        );
 
-    setEditBannerImage(null);
-    e.target.value = "";
-    return;
-  }
+                        setEditBannerImage(null);
+                        e.target.value = "";
+                        return;
+                      }
 
-  setEditBannerImage(file);
+                      setEditBannerImage(file);
 
-  setEditBannerError((prev) => ({
-    ...prev,
-    image_url: "",
-  }));
-}}
+                      setEditBannerError((prev) => ({
+                        ...prev,
+                        image_url: "",
+                      }));
+                    }}
                   />
 
                   {editBannerImage || editBannerForm.image_url ? (
@@ -1941,7 +2209,9 @@ const Banner = () => {
                           type="button"
                           className="preview-btn"
                           onClick={() =>
-                            document.getElementById("editBannerUpload")?.click()
+                            document
+                              .getElementById("editBannerUpload")
+                              ?.click()
                           }
                         >
                           <FiUpload />
@@ -1964,20 +2234,23 @@ const Banner = () => {
                       </div>
                     </div>
                   ) : (
-                    <label htmlFor="editBannerUpload" className="upload-label">
+                    <label
+                      htmlFor="editBannerUpload"
+                      className="upload-label"
+                    >
                       <div className="upload-content">
                         <span className="upload-icon">⬆</span>
-
                         <p>Click to upload banner image</p>
-
-                        <small>PNG, JPG up to 2MB</small>
+                        <small>PNG, JPG up to 5MB</small>
                       </div>
                     </label>
                   )}
                 </div>
 
                 {editBannerError.image_url && (
-                  <p className="error-text">{editBannerError.image_url}</p>
+                  <p className="error-text">
+                    {editBannerError.image_url}
+                  </p>
                 )}
               </div>
 
@@ -1994,7 +2267,9 @@ const Banner = () => {
                   />
 
                   <span>
-                    {editBannerForm.is_active ? "Active" : "Inactive"}
+                    {editBannerForm.is_active
+                      ? "Active"
+                      : "Inactive"}
                   </span>
                 </div>
               </div>
@@ -2017,7 +2292,9 @@ const Banner = () => {
                   className="save-btn"
                   disabled={updateBannerLoading}
                 >
-                  {updateBannerLoading ? "Updating..." : "Update Banner"}
+                  {updateBannerLoading
+                    ? "Updating..."
+                    : "Update Banner"}
                 </button>
               </div>
             </form>
@@ -2064,7 +2341,10 @@ const Banner = () => {
           className="prakriti-modal-overlay"
           onClick={() => setBannerPreviewImage("")}
         >
-          <div className="prakriti-modal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="prakriti-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="prakriti-modal-header">
               <h2>Image Preview</h2>
 
@@ -2099,9 +2379,9 @@ const Banner = () => {
             </div>
           </div>
         </div>
-        
       )}
-         <ToastContainer position="top-center" autoClose={2000} />
+
+      <ToastContainer position="top-center" autoClose={2000} />
     </>
   );
 };

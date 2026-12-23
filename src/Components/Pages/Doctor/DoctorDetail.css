@@ -3262,4 +3262,66 @@ p {
   .consultation-reset-btn {
     width: 100%;
   }
+}/* Dietician and Consultant Status Layout */
+
+.dietician-status-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.dietician-status-left {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.dietician-status-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.dietician-status-line {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-height: 24px;
+}
+
+.dietician-action-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.dietician-action-group .dietician-action-btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .dietician-status-card {
+    align-items: flex-start;
+  }
+
+  .dietician-status-left {
+    width: 100%;
+  }
+
+  .dietician-status-line {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .dietician-action-group {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
 }

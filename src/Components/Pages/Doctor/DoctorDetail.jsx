@@ -909,6 +909,42 @@ const [consultationTime, setConsultationTime] = useState("");
     setBankErrors(e);
     return Object.keys(e).length === 0;
   };
+  const toggleGeneralConsultation = async () => {
+  try {
+    const token = sessionStorage.getItem("superadmin_token");
+
+    const response = await fetch(
+      `${BASE_URL}/doctors/admin/doctor/?id=${DoctorId}`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+        body: JSON.stringify({
+          is_general_consultation: !doctorData?.is_general_consultation,
+        }),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result?.message || "Failed to update General Consultant");
+    }
+
+    toast.success(
+      doctorData?.is_general_consultation
+        ? "General Consultant removed successfully"
+        : "General Consultant added successfully"
+    );
+
+    getDoctorDetail();
+  } catch (error) {
+    toast.error(error.message || "Something went wrong");
+  }
+};
 
   const handleSaveBank = async () => {
     if (!validateBank()) return;
@@ -1508,40 +1544,92 @@ const getConsultationhistory = async (
             </div>
           </div>
 
-          <div className="dietician-status-card">
-            <div className="dietician-status-left">
-              <div className="dietician-icon">
-                <BiLeaf size={20} />
-              </div>
-              <div className="dietician-status-content">
-                <span className="dietician-title">Dietician Status</span>
-                <span
-                  className={`dietician-status ${
-                    doctorData?.is_dietitian ? "dietician-active" : "dietician-inactive"
-                  }`}
-                >
-                  <span className="dietician-dot"></span>
-                  {doctorData?.is_dietitian ? "Dietician" : "Not a Dietician"}
-                </span>
-              </div>
-            </div>
+    <div className="dietician-status-card">
+  <div className="dietician-status-left">
+    <div className="dietician-icon">
+      <BiLeaf size={20} />
+    </div>
 
-            <button
-              type="button"
-              className={`dietician-action-btn ${
-                doctorData?.is_dietitian ? "remove-dietician-btn" : "make-dietician-btn"
-              }`}
-              onClick={handleDieticianToggle}
-              disabled={loadingAction}
-            >
-              <BiLeaf size={17} />
-              {loadingAction
-                ? "Updating..."
-                : doctorData?.is_dietitian
-                ? "Remove As a Dietician"
-                : "Make Dietician"}
-            </button>
-          </div>
+    <div className="dietician-status-content">
+
+      {/* Dietician Status */}
+      <div className="dietician-status-line">
+        <span className="dietician-title">Dietician Status</span>
+
+        <span
+          className={`dietician-status ${
+            doctorData?.is_dietitian
+              ? "dietician-active"
+              : "dietician-inactive"
+          }`}
+        >
+          <span className="dietician-dot"></span>
+          {doctorData?.is_dietitian
+            ? "Dietician"
+            : "Not a Dietician"}
+        </span>
+      </div>
+
+      {/* General Consultant Status */}
+      <div className="dietician-status-line">
+        <span className="dietician-title">Consultant Status</span>
+
+        <span
+          className={`dietician-status ${
+            doctorData?.is_general_consultation
+              ? "dietician-active"
+              : "dietician-inactive"
+          }`}
+        >
+          <span className="dietician-dot"></span>
+          {doctorData?.is_general_consultation
+            ? "General Consultant"
+            : "Not a Consultant"}
+        </span>
+      </div>
+
+    </div>
+  </div>
+
+  {/* Right Side Buttons */}
+  <div className="dietician-action-group">
+    <button
+      type="button"
+      className={`dietician-action-btn ${
+        doctorData?.is_dietitian
+          ? "remove-dietician-btn"
+          : "make-dietician-btn"
+      }`}
+      onClick={handleDieticianToggle}
+      disabled={loadingAction}
+    >
+      <BiLeaf size={17} />
+      {loadingAction
+        ? "Updating..."
+        : doctorData?.is_dietitian
+        ? "Remove As a Dietician"
+        : "Make Dietician"}
+    </button>
+
+    <button
+      type="button"
+      className={`dietician-action-btn ${
+        doctorData?.is_general_consultation
+          ? "remove-dietician-btn"
+          : "make-dietician-btn"
+      }`}
+      onClick={toggleGeneralConsultation}
+      disabled={loadingAction}
+    >
+      <BiLeaf size={17} />
+      {loadingAction
+        ? "Updating..."
+        : doctorData?.is_general_consultation
+        ? "Remove General Consultant"
+        : "Make General Consultant"}
+    </button>
+  </div>
+</div>
         </div>
 
         {/* ================= TABS ================= */}
