@@ -284,7 +284,21 @@ if (
   errors.max_uses_per_customer =
     "Maximum uses per customer must be at least 1.";
 }
+if (!couponForm.starts_at) {
+  errors.starts_at = "Start date and time is required.";
+}
 
+if (!couponForm.expires_at) {
+  errors.expires_at = "Expire date and time is required.";
+} else if (couponForm.starts_at) {
+  const startDate = new Date(couponForm.starts_at);
+  const expiryDate = new Date(couponForm.expires_at);
+
+  if (expiryDate <= startDate) {
+    errors.expires_at =
+      "Expiry date and time must be after the start date and time.";
+  }
+}
  
   if (!couponForm.visibility) {
     errors.visibility = "Please select coupon visibility.";
@@ -935,6 +949,22 @@ const validateCouponData = (form) => {
     errors.discount_value =
       "Percentage discount cannot exceed 100%.";
   }
+  if (!form.starts_at) {
+  errors.starts_at = "Start date and time is required.";
+}
+
+
+if (!form.expires_at) {
+  errors.expires_at = "Expire date and time is required.";
+} else if (form.starts_at) {
+  const startDate = new Date(form.starts_at);
+  const expiryDate = new Date(form.expires_at);
+
+  if (expiryDate <= startDate) {
+    errors.expires_at =
+      "Expiry date and time must be after the start date and time.";
+  }
+}
 
   if (
     minAmount !== null &&
@@ -3457,6 +3487,7 @@ const handleEditCouponChange = (e) => {
 
           <label>
             Select Date and Time
+            <span>*</span>
           </label>
 
           <input
@@ -3486,6 +3517,7 @@ const handleEditCouponChange = (e) => {
 
           <label>
             Select Expire Date and Time
+            <span>*</span>
           </label>
 
           <input
@@ -4511,6 +4543,11 @@ const handleEditCouponChange = (e) => {
                 : ""
             }
           />
+          {editCouponErrors.starts_at && (
+  <span className="field-error">
+    {editCouponErrors.starts_at}
+  </span>
+)}
 
         </div>
 

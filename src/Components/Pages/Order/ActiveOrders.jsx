@@ -16,6 +16,7 @@ import {
    FaTimes,
 } from "react-icons/fa";
 import { BsSearch } from "react-icons/bs";
+import { FiTrash2 } from "react-icons/fi";
 const ActiveOrders = () => {
 const [orderStats, setOrderStats] = useState({
   total: 0,
@@ -175,7 +176,15 @@ const getOrderList = async (
     setOrderLoading(false);
   }
 };
-
+const handleClearAllFilters = () => {
+  setOrderSearch("");
+  setDebouncedOrderSearch("");
+  setOrderStatusFilter("All");
+  setPaymentTypeFilter("All");
+  setDateFilter("");
+  setSortBy("newest");
+  setCurrentPage(1);
+};
 
 useEffect(() => {
   const timer = setTimeout(() => {
@@ -252,36 +261,51 @@ useEffect(() => {
 </div>
 
 
-      <div className="controls-section">
-<div className="search-wrapper">
-  <BsSearch className="search-icon" />
+    <div className="controls-section">
+  <div className="search-wrapper">
+    <BsSearch className="search-icon" />
 
-  <input
-    type="text"
-    placeholder="Search order, customer, email, phone, product or SKU..."
-    value={orderSearch}
-    onChange={(e) => setOrderSearch(e.target.value)}
-    className="search-input"
-  />
+    <input
+      type="text"
+      placeholder="Search order, customer, email, phone..."
+      value={orderSearch}
+      onChange={(e) => setOrderSearch(e.target.value)}
+      className="search-input"
+    />
 
-  {orderSearch && (
-    <button
-      type="button"
-      className="clear-search"
-      onClick={() => setOrderSearch("")}
-    >
-      <FaTimes />
-    </button>
-  )}
-</div>
+    {orderSearch && (
+      <button
+        type="button"
+        className="clear-search"
+        onClick={() => setOrderSearch("")}
+      >
+        <FaTimes />
+      </button>
+    )}
+  </div>
 
   <div className="action-buttons">
-
-    
+     <button
+      type="button"
+      className="clear-all-filter-btn"
+      onClick={handleClearAllFilters}
+      disabled={
+        !orderSearch &&
+        orderStatusFilter === "All" &&
+        paymentTypeFilter === "All" &&
+        !dateFilter
+      }
+    >
+      <FiTrash2/>
+     
+    </button>
     <select
       className="status-filter"
       value={orderStatusFilter}
-      onChange={(e) => setOrderStatusFilter(e.target.value)}
+      onChange={(e) => {
+        setOrderStatusFilter(e.target.value);
+        setCurrentPage(1);
+      }}
     >
       <option value="All">All Status</option>
       <option value="pending">Pending</option>
@@ -295,11 +319,13 @@ useEffect(() => {
       <option value="returned">Returned</option>
     </select>
 
-    {/* Payment Type */}
     <select
       className="status-filter"
       value={paymentTypeFilter}
-      onChange={(e) => setPaymentTypeFilter(e.target.value)}
+      onChange={(e) => {
+        setPaymentTypeFilter(e.target.value);
+        setCurrentPage(1);
+      }}
     >
       <option value="All">All Payment Types</option>
       <option value="cod">COD</option>
@@ -307,20 +333,18 @@ useEffect(() => {
     </select>
 
     <div className="date-filter-wrapper">
-            {/* <FaCalendarAlt className="date-filter-icon" /> */}
-<input
-  type="date"
-  value={dateFilter}
-  onChange={(e) => {
-    setDateFilter(e.target.value);
-    setCurrentPage(1);
-  }}
-  className="status-filter date-filter"
-/>
-          </div>
-   
- 
+      <input
+        type="date"
+        value={dateFilter}
+        onChange={(e) => {
+          setDateFilter(e.target.value);
+          setCurrentPage(1);
+        }}
+        className="status-filter date-filter"
+      />
+    </div>
 
+   
   </div>
 </div>
 <div className="table-wrapper">

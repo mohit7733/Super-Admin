@@ -1447,16 +1447,16 @@ const getConsultationhistory = async (
                 <span className="tag">
                   <BiFirstAid size={14} /> {doctorData?.qualification}
                 </span>
-                {doctorData?.specialized_therapies?.map((item, i) => (
-                  <span className="tag" key={i}>
-                    <BiLeaf size={14} /> {item}
-                  </span>
-                ))}
-                {doctorData?.primary_dosha_expertise && (
+    {doctorData?.health_diseases?.map((item) => (
+  <span className="tag" key={item.id}>
+    <BiLeaf size={14} /> {item.name}
+  </span>
+))}
+                {/* {doctorData?.primary_dosha_expertise && (
                   <span className="tag">
                     <BiUser size={14} /> {doctorData.primary_dosha_expertise} Expert
                   </span>
-                )}
+                )} */}
               </div>
             </div>
           </div>
@@ -1725,7 +1725,7 @@ const getConsultationhistory = async (
           </>
         )}
 
-        {/* ================= CONSULTATION ================= */}
+     
         {activeTab === "Consultation" && (
           <div className="consultation-main-card">
             <div className="consultation-header">

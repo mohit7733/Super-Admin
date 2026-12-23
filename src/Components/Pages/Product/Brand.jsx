@@ -98,7 +98,7 @@ const validateImageFile = (file) => {
     return matchesSearch && matchesStatus;
   });
 
-  // Clear search and status filters
+  
   const clearFilters = () => {
     setSearchTerm("");
     setStatusFilter("all");
@@ -716,9 +716,9 @@ const validateImageFile = (file) => {
                 type="button"
                 className="clear-search"
                 onClick={() => setSearchTerm("")}
-                aria-label="Clear search"
+              
               >
-                <BsX />
+              <FaTimes/>
               </button>
             )}
           </div>
@@ -799,7 +799,7 @@ const validateImageFile = (file) => {
                 ))
             ) : Error ? (
               <tr>
-                <td colSpan="6" style={{ color: "red" }}>
+                <td colSpan="9" style={{ color: "red" }}>
                   {Error}
                 </td>
               </tr>

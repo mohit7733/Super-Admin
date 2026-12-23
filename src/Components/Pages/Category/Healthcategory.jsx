@@ -1085,11 +1085,14 @@ const removeSymptomField = (index) => {
                     </span>
                     <br />
                     <label className="switch">
-                      <input
-                        type="checkbox"
-                        checked={item.is_active}
-                            onChange={() => handleToggle(item.id, item.is_active)}
-                      />
+                    <input
+  type="checkbox"
+  checked={item.is_active}
+  onChange={() => {
+    setSelectedCategory(item);
+    setStatusModal(true);
+  }}
+/>
                       <span className="slider round"></span>
                     </label>
                   </td>
@@ -1794,48 +1797,102 @@ const removeSymptomField = (index) => {
 
  
 
-     
-      {statusModal && selectedCategory && (
-        <div
-          className="modal-overlay"
+{statusModal && selectedCategory && (
+  <div
+    className="activeModal-overlay"
+    onClick={() => {
+      if (!isStatusChanging) {
+        setStatusModal(false);
+        setSelectedCategory(null);
+      }
+    }}
+  >
+    <div
+      className="activeModal"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <button
+        className="activeModal-close"
+        disabled={isStatusChanging}
+        onClick={() => {
+          setStatusModal(false);
+          setSelectedCategory(null);
+        }}
+      >
+        ×
+      </button>
+
+      <div className="activeModal-icon">
+        ⚠️
+      </div>
+
+      <h2 className="activeModal-title">
+        Confirm Status Change
+      </h2>
+
+      <p className="activeModal-text">
+        Are you sure you want to
+        <span
+          className={
+            selectedCategory.is_active
+              ? "inactive-text"
+              : "active-text"
+          }
+        >
+          {selectedCategory.is_active
+            ? " Inactive "
+            : " Active "}
+        </span>
+        this Health Category?
+      </p>
+
+      <div className="activeModal-card">
+        <h4>{selectedCategory.name}</h4>
+      </div>
+
+      <div className="activeModal-footer">
+        <button
+          className="activeModal-cancel"
+          disabled={isStatusChanging}
           onClick={() => {
             setStatusModal(false);
             setSelectedCategory(null);
           }}
         >
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3>Confirm Status Change</h3>
-            <p>
-              Are you sure you want to <strong>{selectedCategory.is_active ? "deactivate" : "activate"}</strong>{" "}
-              "{selectedCategory.name}"?
-            </p>
-            <div className="form-buttons">
-              <button
-                className={`btn-${selectedCategory.is_active ? "danger" : "success"}`}
-                disabled={isStatusChanging}
-                onClick={() => {
-                  handleToggle(selectedCategory.id, selectedCategory.is_active);
-                  setStatusModal(false);
-                  setSelectedCategory(null);
-                }}
-              >
-                {isStatusChanging
-                  ? "Updating..."
-                  : `Yes, ${selectedCategory.is_active ? "Deactivate" : "Activate"}`}
-              </button>
-              <button
-                className="btn-secondary"
-                onClick={() => {
-                  setStatusModal(false);
-                  setSelectedCategory(null);
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          Cancel
+        </button>
+
+        <button
+          disabled={isStatusChanging}
+          className={`activeModal-confirm ${
+            selectedCategory.is_active
+              ? "deactivate-btn"
+              : "activate-btn"
+          }`}
+          onClick={async () => {
+            const success = await handleToggle(
+              selectedCategory.id,
+              selectedCategory.is_active
+            );
+
+            if (success) {
+              setStatusModal(false);
+              setSelectedCategory(null);
+            }
+          }}
+        >
+          {isStatusChanging
+            ? "Updating..."
+            : `Yes, ${
+                selectedCategory.is_active
+                  ? "Deactivate"
+                  : "Activate"
+              }`}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
 
       
       {previewImage && (

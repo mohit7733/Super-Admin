@@ -9,6 +9,7 @@ import {
   FaTrash,
   FaBolt,
 } from "react-icons/fa6";
+import { FiTrash2 } from 'react-icons/fi';
 
 import {
   FaSearch,
@@ -1030,7 +1031,7 @@ const Reward = () => {
                             setDeleteModal(true);
                           }}
                         >
-                          <FaTrash />
+                  <FiTrash2 />
                         </button>
 
                       </div>

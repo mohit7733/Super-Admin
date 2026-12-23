@@ -943,19 +943,21 @@ tax_class_id:item.tax_class_id||"N/A",
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
-      <select
+    <select
   className="status-filter-select product-category-filter-select"
   value={productCategoryFilter}
   onChange={(e) => setProductCategoryFilter(e.target.value)}
 >
   <option value="all">All Product Categories</option>
 
-  {SubCategoryData.map((category) => (
-    <option key={category.id} value={category.id}>
-      {category.name}
-      {category.code ? ` (${category.code})` : ""}
-    </option>
-  ))}
+  {SubCategoryData
+    .filter((category) => category.is_active === true)
+    .map((category) => (
+      <option key={category.id} value={category.id}>
+        {category.name}
+        {category.code ? ` (${category.code})` : ""}
+      </option>
+    ))}
 </select>
 
           {(searchTerm || statusFilter !== "all" || productCategoryFilter !== "all") && (
@@ -1141,9 +1143,7 @@ tax_class_id:item.tax_class_id||"N/A",
                   {searchTerm || statusFilter !== "all" ? (
                     <div>
                       <p>No matching sub categories found</p>
-                      <button className="clear-filters-btn" onClick={clearFilters}>
-                        Clear Filters
-                      </button>
+                   
                     </div>
                   ) : (
                     <p>No sub product categories found. Click "Add Sub Product Category" to create one.</p>
