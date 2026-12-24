@@ -1620,7 +1620,7 @@ const handleEditCouponChange = (e) => {
 
       <input
         type="text"
-        placeholder="Search by code, source or status..."
+        placeholder="Search by code, source ...."
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
         className="search-input"

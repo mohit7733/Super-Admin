@@ -111,7 +111,7 @@ const handleVariantStatusToggle = async (variant) => {
         : "Variant deactivated successfully"
     );
 
-    await fetchProducts(currentPage, searchTerm);
+    await fetchProducts(currentPage, searchTerm, variantStatus, catalogType);
 
   } catch (error) {
     console.error("Variant Status Error:", error);
@@ -125,7 +125,7 @@ const handleVariantStatusToggle = async (variant) => {
   page = 1,
   search = "",
   status = variantStatus,
-    catalog = catalogType
+  catalog = catalogType
 ) => {
   const token = sessionStorage.getItem("superadmin_token");
 
@@ -140,18 +140,17 @@ const handleVariantStatusToggle = async (variant) => {
 
   try {
     const params = new URLSearchParams();
-    params.set("page", page);
-  
-if (catalog) {
-  params.set("catalog", catalog);
-}
+    params.set("page", String(page));
+    params.set("catalog", catalog || "all");
 
     if (search.trim()) {
       params.set("search", search.trim());
     }
 
+    // API accepts both `status` and `approval_status`.
+    // Use approval_status to make it clear this is the variant approval filter.
     if (status) {
-      params.set("status", status);
+      params.set("approval_status", status);
     }
 
     const response = await fetch(
@@ -199,8 +198,8 @@ useEffect(() => {
 
   const page = Math.max(1, Number(params.get("page")) || 1);
   const search = params.get("search") || "";
-  const status = params.get("status") || "";
-  const catalog = params.get("catalog") || "";
+  const status = params.get("approval_status") || params.get("status") || "";
+  const catalog = params.get("catalog") || "all";
 
   setCurrentPage(page);
   setSearchTerm(search);
@@ -213,25 +212,18 @@ useEffect(() => {
 
 
   
-  const handleSearch = (e) => {
-    e.preventDefault();
 
-    setCurrentPage(1);
-    setExpandedProductId(null);
-
-    fetchProducts(1, searchTerm);
-  };
 
  const handleViewProduct = (id) => {
   const params = new URLSearchParams();
-
-  params.set("page", currentPage);
-  params.set("search", searchTerm);
-  params.set("status", variantStatus);
-  params.set("catalog", catalogType);
+  params.set("page", String(currentPage));
+  if (searchTerm.trim()) params.set("search", searchTerm.trim());
+  if (variantStatus) params.set("approval_status", variantStatus);
+  params.set("catalog", catalogType || "all");
 
   navigate(`/Productdetail/${id}?${params.toString()}`);
 };
+
 
   
 
@@ -468,8 +460,23 @@ const getSystemSku = (variant) => {
   className="mainproduct-search-section"
   onSubmit={(e) => {
     e.preventDefault();
+    const params = new URLSearchParams(location.search);
+    params.set("page", "1");
+    params.set("catalog", catalogType || "all");
+
+    if (searchTerm.trim()) params.set("search", searchTerm.trim());
+    else params.delete("search");
+
+    if (variantStatus) {
+      params.set("approval_status", variantStatus);
+      params.delete("status");
+    } else {
+      params.delete("approval_status");
+      params.delete("status");
+    }
+
     setExpandedProductId(null);
-    fetchProducts(1, searchTerm, variantStatus);
+    navigate(`${location.pathname}?${params.toString()}`);
   }}
 >
   <div className="mainproduct-search-wrapper">
@@ -494,13 +501,16 @@ const getSystemSku = (variant) => {
     className="mainproduct-status-filter"
     value={catalogType}
     onChange={(e) => {
-      setCatalogType(e.target.value);
-      setCurrentPage(1);
+      const value = e.target.value || "all";
+      const params = new URLSearchParams(location.search);
+      params.set("page", "1");
+      params.set("catalog", value);
       setExpandedProductId(null);
+      navigate(`${location.pathname}?${params.toString()}`);
     }}
     aria-label="Filter catalogue type"
   >
-    <option value="">All</option>
+    <option value="all">All</option>
     <option value="products">Products (Non-Medicine)</option>
     <option value="medicines">Medicines</option>
   </select>
@@ -513,9 +523,19 @@ const getSystemSku = (variant) => {
       className="mainproduct-status-filter"
       value={variantStatus}
       onChange={(e) => {
-        setVariantStatus(e.target.value);
-        setCurrentPage(1);
+        const value = e.target.value;
+        const params = new URLSearchParams(location.search);
+        params.set("page", "1");
+
+        if (value) {
+          params.set("approval_status", value);
+        } else {
+          params.delete("approval_status");
+          params.delete("status");
+        }
+
         setExpandedProductId(null);
+        navigate(`${location.pathname}?${params.toString()}`);
       }}
       aria-label="Filter products by variant status"
     >
