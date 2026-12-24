@@ -907,50 +907,32 @@ const BannerEvent = () => {
  const loadServices = async (slug) => {
   if (!slug) return [];
 
-  if (servicesRef.current[slug]) {
-    return servicesRef.current[slug];
-  }
-
-  if (loadingSlugs.current.has(slug)) {
-    return [];
-  }
-
-  loadingSlugs.current.add(slug);
   setServiceLoadingSlug(slug);
 
   try {
-    const endpoint = `/user/admin/services/?category=${encodeURIComponent(
-      slug
-    )}`;
-
-    console.log("Services API:", endpoint);
-
-    const result = await request(endpoint);
+    const result = await request(
+      `/user/admin/services/?category=${encodeURIComponent(slug)}`
+    );
 
     if (!result) return [];
 
-    console.log("Services API Response:", result.data);
+    const data = result.data;
 
-    const list = readList(result.data).filter(
-      (service) => service?.is_active === true
-    );
+    // pehle code ki tarah data.data.services bhi padho
+    const list = (
+      Array.isArray(data?.data?.services)
+        ? data.data.services
+        : readList(data)
+    ).filter((service) => service?.is_active !== false);
 
-    servicesRef.current[slug] = list;
-
-    setServicesBySlug((prev) => ({
-      ...prev,
-      [slug]: list,
-    }));
+    setServicesBySlug((prev) => ({ ...prev, [slug]: list }));
 
     return list;
   } catch (error) {
     console.error("Service list error:", error);
-
     toast.error("Failed to fetch services");
-
     return [];
   } finally {
-    loadingSlugs.current.delete(slug);
     setServiceLoadingSlug("");
   }
 };
@@ -1251,20 +1233,24 @@ const BannerEvent = () => {
       redirect_link: redirectLink,
     });
   };
+const handleTypeChange = (index, type) => {
+  const item = bannerForm.media[index];
 
-  const handleTypeChange = (index, type) => {
-    const item = bannerForm.media[index];
+  updateMedia(index, {
+    link_type: type,
+    brand_id: "",
+    service_id: "",
+    redirect_link: item.is_general_consultation
+      ? "GeneralConsultationScreen"
+      : "",
+  });
 
-    updateMedia(index, {
-      link_type: type,
-      brand_id: "",
-      service_id: "",
-
-      redirect_link: item.is_general_consultation
-        ? "GeneralConsultationScreen"
-        : "",
-    });
-  };
+  if (type === "service") {
+    const slug = categorySlugOf(item.service_category_id);
+    console.log("Service slug:", slug);
+    if (slug) loadServices(slug);
+  }
+};
 
   const handleBrandChange = (index, brandId) => {
     if (!brandId) {
@@ -2568,58 +2554,7 @@ const BannerEvent = () => {
                           </select>
                         </div>
 
-                        {/* GENERAL CONSULTATION CHECKBOX */}
-                        {isDoctorCategory(
-                          media.service_category_id
-                        ) && (
-                          <div
-                            className="banner-general-consultation-option"
-                            style={{
-                              gridColumn: "1 / -1",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "10px",
-                              padding: "12px",
-                              background: "#f0fdf4",
-                              border: "1px solid #bbf7d0",
-                              borderRadius: "8px",
-                              marginTop: "4px",
-                            }}
-                          >
-                            <input
-                              type="checkbox"
-                              id={`general-consultation-${index}`}
-                              checked={Boolean(
-                                media.is_general_consultation
-                              )}
-                              onChange={(e) =>
-                                handleGeneralConsultationChange(
-                                  index,
-                                  e.target.checked
-                                )
-                              }
-                              style={{
-                                width: "16px",
-                                height: "16px",
-                                accentColor: "#0D614E",
-                                cursor: "pointer",
-                              }}
-                            />
-
-                            <label
-                              htmlFor={`general-consultation-${index}`}
-                              style={{
-                                margin: 0,
-                                cursor: "pointer",
-                                color: "#0D614E",
-                                fontWeight: 600,
-                              }}
-                            >
-                              General Consultation
-                            </label>
-                          </div>
-                        )}
-
+                      
                         {/* REDIRECT TYPE */}
                         <div className="banner-form-group">
                           <label>Redirect Type</label>
@@ -2810,6 +2745,37 @@ const BannerEvent = () => {
                               </div>
                             );
                           })()}
+
+                          {/* GENERAL CONSULTATION CHECKBOX */}
+{isDoctorCategory(media.service_category_id) && (
+  <div
+    style={{
+      gridColumn: "1 / -1",
+      display: "flex",
+      alignItems: "center",
+      gap: "10px",
+      padding: "12px",
+      background: "#f0fdf4",
+      border: "1px solid #bbf7d0",
+      borderRadius: "8px",
+    }}
+  >
+    <input
+      type="checkbox"
+      id={`general-consultation-${index}`}
+      checked={Boolean(media.is_general_consultation)}
+      onChange={(e) =>
+        handleGeneralConsultationChange(index, e.target.checked)
+      }
+    />
+    <label
+      htmlFor={`general-consultation-${index}`}
+      style={{ margin: 0, cursor: "pointer" }}
+    >
+      General Consultation
+    </label>
+  </div>
+)}
                       </div>
 
                       {/* REDIRECT LINK DISPLAY */}

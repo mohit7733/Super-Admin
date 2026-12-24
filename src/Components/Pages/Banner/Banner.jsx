@@ -178,9 +178,7 @@ const Banner = () => {
     },
   };
 
-  // =========================================================
-  // HELPER FUNCTIONS
-  // =========================================================
+ 
 
   const getCategoryName = (categoryId) => {
     const category = CategoryData.find(
@@ -471,45 +469,22 @@ const Banner = () => {
   const handleChange = (e) => {
     const { name, value, checked, type } = e.target;
 
-    if (name === "service_category_id") {
-      const categoryName = getCategoryName(value);
-      const config = screenMap[categoryName];
+  if (name === "service_category_id") {
+  setBannerType("");          // Type khali
+  setSelectedBrand("");
+  setIsGeneralConsultant(false);
+  setServiceData([]);
+  setServiceError(null);
+setBannerForm((prev) => ({
+  ...prev,
+  service_category_id: value,
+  service_id: "",
+  redirect_url: screenMap[getCategoryName(value)]?.base || "", // ✅
+}));
 
-      setServiceData([]);
-      setServiceError(null);
-      setIsGeneralConsultant(false);
-
-      if (bannerType === "brand") {
-        setBannerForm((prev) => ({
-          ...prev,
-          service_category_id: value,
-          service_id: "",
-        }));
-
-        setBannerError((prev) => ({
-          ...prev,
-          service_category_id: "",
-        }));
-
-        return;
-      }
-
-      setBannerForm((prev) => ({
-        ...prev,
-        service_category_id: value,
-        service_id: "",
-        redirect_url: value ? config?.base || "" : "",
-      }));
-
-      setBannerError((prev) => ({
-        ...prev,
-        service_category_id: "",
-        service_id: "",
-        redirect_url: "",
-      }));
-
-      return;
-    }
+  setBannerError({});
+  return;
+}
 
     if (name === "service_id") {
       const categoryName = getCategoryName(
@@ -554,46 +529,22 @@ const Banner = () => {
 
   const handleEditChange = (e) => {
     const { name, value, checked, type } = e.target;
+if (name === "service_category_id") {
+  setEditBannerType("");
+  setEditSelectedBrand("");
+  setEditIsGeneralConsultant(false);
+  setServiceData([]);
+  setServiceError(null);
 
-    if (name === "service_category_id") {
-      const categoryName = getCategoryName(value);
-      const config = screenMap[categoryName];
-
-      setServiceData([]);
-      setServiceError(null);
-      setEditIsGeneralConsultant(false);
-
-      if (editBannerType === "brand") {
-        setEditBannerForm((prev) => ({
-          ...prev,
-          service_category_id: value,
-          service_id: "",
-        }));
-
-        setEditBannerError((prev) => ({
-          ...prev,
-          service_category_id: "",
-        }));
-
-        return;
-      }
-
-      setEditBannerForm((prev) => ({
-        ...prev,
-        service_category_id: value,
-        service_id: "",
-        redirect_url: value ? config?.base || "" : "",
-      }));
-
-      setEditBannerError((prev) => ({
-        ...prev,
-        service_category_id: "",
-        service_id: "",
-        redirect_url: "",
-      }));
-
-      return;
-    }
+ setEditBannerForm((prev) => ({
+  ...prev,
+  service_category_id: value,
+  service_id: "",
+  redirect_url: screenMap[getCategoryName(value)]?.base || "", // ✅
+}));
+  setEditBannerError({});
+  return;
+}
 
     if (name === "service_id") {
       const categoryName = getCategoryName(
