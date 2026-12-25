@@ -1,5 +1,6 @@
 
 import React from "react";
+import { Link } from "react-router-dom";
 import {
   Users,
   Stethoscope,
@@ -70,7 +71,14 @@ const DashboardMetricCard = ({ metric }) => {
   const chartColor = colors[metric.tone] || colors.green;
 
   return (
-    <article className={`metric-card ${metric.tone || ""}`}>
+      <Link
+    to={metric.path}
+    style={{ display: "grid", color: "inherit", textDecoration: "none" }}
+  >
+
+     <article className={`metric-card ${metric.tone || ""}`}
+    
+    >
       <div className="metric-card-top">
         <div className={`metric-icon ${metric.tone || ""}`}>
           <Icon size={22} />
@@ -164,6 +172,7 @@ const DashboardMetricCard = ({ metric }) => {
         </svg>
       </div>
     </article>
+    </Link>
   );
 };
 

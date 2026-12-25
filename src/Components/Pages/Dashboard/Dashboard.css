@@ -1376,3 +1376,22 @@ background: #e07746;
     font-size: 10px;
   }
 }
+.sk-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.sk {
+  flex: none;
+  max-width: 100%;
+  background: linear-gradient(90deg, #e9edf1 25%, #f6f8fa 50%, #e9edf1 75%);
+  background-size: 200% 100%;
+  animation: sk-shimmer 1.4s infinite linear;
+}
+
+@keyframes sk-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}

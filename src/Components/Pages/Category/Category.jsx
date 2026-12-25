@@ -25,6 +25,18 @@ const Category = () => {
   const [Sequence,setSequence]=useState("");
   const[EditSequence,setEditSequence]=useState("");
   const [isProductSale, setIsProductSale] = useState(false);
+  const [showRelatedDrawer, setShowRelatedDrawer] = useState(false);
+const [relatedLoading, setRelatedLoading] = useState(false);
+const [relatedData, setRelatedData] = useState(null);
+
+const [selectedRelatedServiceCategory, setSelectedRelatedServiceCategory] =
+  useState(null);
+
+const [selectedRelatedProductCategory, setSelectedRelatedProductCategory] =
+  useState(null);
+
+const [selectedRelatedSubcategory, setSelectedRelatedSubcategory] =
+  useState(null);
 
   const [deleteModal, setDeleteModal] = useState(false);
   const [categoryId, setCategoryId] = useState(null);
@@ -145,6 +157,7 @@ const Category = () => {
     {label:"Packages",value:"PackagesScreen"},
    
   ];
+  
 
 
 
@@ -353,6 +366,64 @@ if (
       setSubmitLoading(false);
     }
   };
+const fetchRelatedCategories = async (serviceCategoryId) => {
+  const token = sessionStorage.getItem("superadmin_token");
+
+  if (!token) {
+    toast.error("Session expired. Please login again");
+    navigate("/login");
+    return;
+  }
+
+  try {
+    setRelatedLoading(true);
+    setRelatedData(null);
+
+    const response = await fetch(
+      `${BASE_URL}/user/admin/category-related/?service_category_id=${serviceCategoryId}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem("superadmin_token");
+      toast.error("Session expired. Please login again");
+      navigate("/login");
+      return;
+    }
+
+    const result = await response.json();
+
+    if (!response.ok || result.success === false) {
+      toast.error(result.message || "Failed to fetch related categories");
+      return;
+    }
+
+    setRelatedData(result.data);
+
+  } catch (error) {
+    console.error("Related Category API Error:", error);
+    toast.error("Something went wrong while fetching related details");
+  } finally {
+    setRelatedLoading(false);
+  }
+};
+
+
+const handleOpenRelatedDrawer = (category) => {
+  setSelectedRelatedServiceCategory(category);
+  setSelectedRelatedProductCategory(null);
+  setSelectedRelatedSubcategory(null);
+  setShowRelatedDrawer(true);
+
+  fetchRelatedCategories(category.id);
+};
 
   const validateImageSize = (file) => {
   if (!file) return true;
@@ -599,6 +670,40 @@ if (
     setSearchTerm("");
     setStatusFilter("all");
   };
+  const related = relatedData?.related || {};
+
+const relatedProductCategories = related.product_categories || [];
+const relatedSubcategories = related.product_subcategories || [];
+const relatedBrands = related.brands || [];
+const relatedProducts = related.products || [];
+
+const filteredRelatedSubcategories = selectedRelatedProductCategory
+  ? relatedSubcategories.filter(
+      (sub) =>
+        sub.product_category_id === selectedRelatedProductCategory.id
+    )
+  : relatedSubcategories;
+
+const filteredRelatedProducts = relatedProducts.filter((product) => {
+  const matchesCategory =
+    !selectedRelatedProductCategory ||
+    product.product_category_id === selectedRelatedProductCategory.id;
+
+  const matchesSubcategory =
+    !selectedRelatedSubcategory ||
+    product.product_subcategory_id === selectedRelatedSubcategory.id;
+
+  return matchesCategory && matchesSubcategory;
+});
+
+const handleRelatedProductCategorySelect = (category) => {
+  setSelectedRelatedProductCategory(category);
+  setSelectedRelatedSubcategory(null);
+};
+
+const handleRelatedSubcategorySelect = (subcategory) => {
+  setSelectedRelatedSubcategory(subcategory);
+};
   const exportToExcel = async () => {
     if (!FilteredData?.length) {
       toast.error("No category data available to export");
@@ -870,7 +975,14 @@ if (
                   <td>{index + 1}</td>
 
                   <td>
-                    <strong>{item.name || "N/A"}</strong>
+     
+  <strong
+    className="service-category-related-click"
+    onClick={() => handleOpenRelatedDrawer(item)}
+    title="View Related Categories"
+  >
+    {item.name || "N/A"}
+  </strong>
                     {item.id && (
                       <div className="category-id-wrapper">
                         <span className="category-id-text">
@@ -1641,6 +1753,7 @@ if (
           </div>
         </div>
       )}
+      
 
 
       {statusModal && selectedCategory && (
@@ -1731,6 +1844,323 @@ if (
           </div>
         </div>
       )}
+      {showRelatedDrawer && (
+  <div
+    className="related-drawer-overlay"
+    onMouseDown={(e) => {
+      if (e.target === e.currentTarget) {
+        setShowRelatedDrawer(false);
+      }
+    }}
+  >
+    <div className="related-drawer">
+
+      {/* Header */}
+      <div className="related-drawer-header">
+        <div>
+          <h2>Related Category Details</h2>
+          <p>
+            Explore all categories connected to this service.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="related-drawer-close"
+          onClick={() => setShowRelatedDrawer(false)}
+        >
+          <FaTimes />
+        </button>
+      </div>
+
+      {relatedLoading ? (
+        <div className="related-drawer-loading">
+          Loading related details...
+        </div>
+      ) : relatedData ? (
+        <div className="related-drawer-body">
+
+          {/* Selected Service Category */}
+          <div className="related-service-card">
+            <div className="related-service-image">
+              {relatedData.selection?.service_category?.image_url ? (
+                <img
+                  src={relatedData.selection.service_category.image_url}
+                  alt="Service Category"
+                />
+              ) : (
+                <span>📁</span>
+              )}
+            </div>
+
+            <div>
+              <span className="related-small-label">
+                SERVICE CATEGORY
+              </span>
+
+              <h3>
+                {relatedData.selection?.service_category?.name || "N/A"}
+              </h3>
+
+              <span className="related-code">
+                {relatedData.selection?.service_category?.code || "N/A"}
+              </span>
+            </div>
+          </div>
+
+          {/* Summary */}
+          <div className="related-summary-grid">
+            <div className="related-summary-card">
+              <span>Product Categories</span>
+              <strong>{relatedProductCategories.length}</strong>
+            </div>
+
+            <div className="related-summary-card">
+              <span>Subcategories</span>
+              <strong>{relatedSubcategories.length}</strong>
+            </div>
+
+            <div className="related-summary-card">
+              <span>Brands</span>
+              <strong>{relatedBrands.length}</strong>
+            </div>
+
+            <div className="related-summary-card">
+              <span>Products</span>
+              <strong>{relatedProducts.length}</strong>
+            </div>
+          </div>
+
+          {/* Product Categories */}
+          <div className="related-section">
+
+            <div className="related-section-heading">
+              <h3>Product Categories</h3>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedRelatedProductCategory(null);
+                  setSelectedRelatedSubcategory(null);
+                }}
+              >
+                View All
+              </button>
+            </div>
+
+            <div className="related-list">
+
+              {relatedProductCategories.length > 0 ? (
+                relatedProductCategories.map((category) => (
+                  <div
+                    key={category.id}
+                    className={`related-list-item ${
+                      selectedRelatedProductCategory?.id === category.id
+                        ? "related-item-active"
+                        : ""
+                    }`}
+                    onClick={() =>
+                      handleRelatedProductCategorySelect(category)
+                    }
+                  >
+                    <div className="related-list-image">
+                      {category.image_url ? (
+                        <img src={category.image_url} alt={category.name} />
+                      ) : (
+                        "📁"
+                      )}
+                    </div>
+
+                    <div className="related-list-info">
+                      <strong>{category.name}</strong>
+                      <span>{category.code}</span>
+                    </div>
+
+                    <span className="related-arrow">›</span>
+                  </div>
+                ))
+              ) : (
+                <p className="related-empty">No product categories found.</p>
+              )}
+
+            </div>
+          </div>
+
+          {/* Subcategories */}
+          <div className="related-section">
+
+            <div className="related-section-heading">
+              <h3>
+                Subcategories
+                {selectedRelatedProductCategory &&
+                  ` - ${selectedRelatedProductCategory.name}`}
+              </h3>
+
+              {selectedRelatedProductCategory && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedRelatedSubcategory(null)}
+                >
+                  View All
+                </button>
+              )}
+            </div>
+
+            <div className="related-list">
+
+              {filteredRelatedSubcategories.length > 0 ? (
+                filteredRelatedSubcategories.map((subcategory) => (
+                  <div
+                    key={subcategory.id}
+                    className={`related-list-item ${
+                      selectedRelatedSubcategory?.id === subcategory.id
+                        ? "related-item-active"
+                        : ""
+                    }`}
+                    onClick={() =>
+                      handleRelatedSubcategorySelect(subcategory)
+                    }
+                  >
+                    <div className="related-list-image">
+                      {subcategory.image_url ? (
+                        <img
+                          src={subcategory.image_url}
+                          alt={subcategory.name}
+                        />
+                      ) : (
+                        "📁"
+                      )}
+                    </div>
+
+                    <div className="related-list-info">
+                      <strong>{subcategory.name}</strong>
+                      <span>{subcategory.code}</span>
+                    </div>
+
+                    <span className="related-arrow">›</span>
+                  </div>
+                ))
+              ) : (
+                <p className="related-empty">No subcategories found.</p>
+              )}
+
+            </div>
+          </div>
+
+          {/* Brands */}
+          <div className="related-section">
+
+            <div className="related-section-heading">
+              <h3>Related Brands</h3>
+            </div>
+
+            <div className="related-brand-grid">
+
+              {relatedBrands.length > 0 ? (
+                relatedBrands.map((brand) => (
+                  <div className="related-brand-card" key={brand.id}>
+                    {brand.logo ? (
+                      <img src={brand.logo} alt={brand.name} />
+                    ) : (
+                      <span>🏷️</span>
+                    )}
+
+                    <strong>{brand.name}</strong>
+                  </div>
+                ))
+              ) : (
+                <p className="related-empty">No brands found.</p>
+              )}
+
+            </div>
+          </div>
+
+          {/* Products */}
+          <div className="related-section">
+
+            <div className="related-section-heading">
+              <h3>
+                Related Products ({filteredRelatedProducts.length})
+              </h3>
+
+              {selectedRelatedSubcategory && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedRelatedSubcategory(null)}
+                >
+                  View All
+                </button>
+              )}
+            </div>
+
+            <div className="related-products-list">
+
+              {filteredRelatedProducts.length > 0 ? (
+                filteredRelatedProducts.map((product) => (
+                  <div className="related-product-card" key={product.id}>
+
+                    <div className="related-product-details">
+                      <strong>{product.name}</strong>
+
+                      <span>
+                        Category: {product.product_category_name || "N/A"}
+                      </span>
+
+                      <span>
+                        Subcategory: {product.product_subcategory_name || "N/A"}
+                      </span>
+
+                      <span>
+                        Brand: {product.brand_name || "N/A"}
+                      </span>
+
+                      <span>
+                        Status: {product.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </div>
+
+                    <div className="related-variants">
+                      <span>
+                        {product.variants?.length || 0} Variants
+                      </span>
+
+                      {product.variants?.map((variant) => (
+                        <div
+                          key={variant.id}
+                          className="related-variant-item"
+                        >
+                          <span>{variant.title}</span>
+
+                          {variant.is_default && (
+                            <span className="related-default-badge">
+                              Default
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                  </div>
+                ))
+              ) : (
+                <p className="related-empty">
+                  No related products found.
+                </p>
+              )}
+
+            </div>
+          </div>
+
+        </div>
+      ) : (
+        <div className="related-drawer-loading">
+          No related details available.
+        </div>
+      )}
+
+    </div>
+  </div>
+)}
       <ToastContainer
         position="top-center"
         autoClose={5000}

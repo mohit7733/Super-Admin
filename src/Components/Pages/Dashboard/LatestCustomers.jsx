@@ -5,6 +5,7 @@ import { UserRound } from "lucide-react";
 
 const LatestCustomers = ({ customers = [] }) => {
   const navigate = useNavigate();
+   const goToActiveOrders = () => navigate("/Customer")
   const safeCustomers = Array.isArray(customers) ? customers : [];
 
   const formatDate = (dateString) => {
@@ -25,7 +26,18 @@ const LatestCustomers = ({ customers = [] }) => {
   };
 
   return (
-    <div className="panel latest-customers">
+    <div className="panel latest-customers"
+     onClick={goToActiveOrders}
+  onKeyDown={(e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      goToActiveOrders();
+    }
+  }}
+  role="link"
+  tabIndex={0}
+    style={{ cursor: "pointer" }}
+    >
       <div className="panel-heading">
         <h2>Latest Customers</h2>
 

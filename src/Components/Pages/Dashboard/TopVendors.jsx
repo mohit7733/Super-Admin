@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 const TopVendors = ({ vendors = [] }) => {
   const navigate = useNavigate();
   const safeVendors = Array.isArray(vendors) ? vendors : [];
+   const goToActiveOrders = () => navigate("/Vendor");
 
   const formatCurrency = (value) =>
     new Intl.NumberFormat("en-IN", {
@@ -36,7 +37,18 @@ const TopVendors = ({ vendors = [] }) => {
   };
 
   return (
-    <section className="panel">
+    <section className="panel"
+    onClick={goToActiveOrders}
+  onKeyDown={(e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      goToActiveOrders();
+    }
+  }}
+  role="link"
+  tabIndex={0}
+    style={{ cursor: "pointer" }}
+    >
       <div className="panel-heading">
         <h2>Top Vendors</h2>
 

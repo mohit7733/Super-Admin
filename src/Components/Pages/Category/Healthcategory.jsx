@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from "react-router-dom";
+import Categoryrelated from './Categoryrelated'
 import { BiPlus } from 'react-icons/bi';
 import {
   FaUsers,
@@ -76,7 +77,9 @@ const Healthcategory = () => {
 
   const [editErrors, setEditErrors] = useState({});
   const [addErrors, setAddErrors] = useState({});
-
+const [showRelatedDrawer, setShowRelatedDrawer] = useState(false);
+const [relatedLoading, setRelatedLoading] = useState(false);
+const [relatedData, setRelatedData] = useState(null);
  
   const calculateStats = (data) => {
     const total = data.length;
@@ -254,6 +257,7 @@ const validateImageFile = (file) => {
     }
   };
 
+  
   const getCategoryList = async () => {
     const token = sessionStorage.getItem("superadmin_token");
 
@@ -898,6 +902,57 @@ const removeSymptomField = (index) => {
     });
     setEditErrors((prev) => ({ ...prev, symptoms: "" }));
   };
+  const fetchRelatedCategories = async (healthCategoryId) => {
+  const token = sessionStorage.getItem("superadmin_token");
+
+  if (!token) {
+    toast.error("Session expired. Please login again");
+    navigate("/login");
+    return;
+  }
+
+  setRelatedLoading(true);
+  setRelatedData(null);
+
+  try {
+    const response = await fetch(
+      `${BASE_URL}/user/admin/category-related/?health_category_id=${healthCategoryId}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem("superadmin_token");
+      toast.error("Session expired. Please login again");
+      navigate("/login");
+      return;
+    }
+
+    const result = await response.json();
+
+    if (response.ok && result.success) {
+      setRelatedData(result.data);
+    } else {
+      toast.error(result.message || "Failed to fetch related details");
+    }
+  } catch (error) {
+    console.error("Related Category Error:", error);
+    toast.error("Failed to fetch related details");
+  } finally {
+    setRelatedLoading(false);
+  }
+};
+
+const handleOpenRelatedDrawer = (category) => {
+  setShowRelatedDrawer(true);
+  fetchRelatedCategories(category.id);
+};
 
   return (
     <>
@@ -1049,7 +1104,13 @@ const removeSymptomField = (index) => {
                 <tr key={item.id}>
                   <td>{index + 1}</td>
                   <td>
-                    <strong>{item.name}</strong>
+      <strong
+  className="healthcategory-clickable-name"
+  onClick={() => handleOpenRelatedDrawer(item)}
+  title="View Related Details"
+>
+  {item.name}
+</strong>
                              {item.id && (
                                      <div className="category-id-wrapper">
                                        <span className="category-id-text">
@@ -1930,6 +1991,16 @@ const removeSymptomField = (index) => {
           </div>
         </div>
       )}
+      <Categoryrelated
+      
+  isOpen={showRelatedDrawer}
+  onClose={() => {
+    setShowRelatedDrawer(false);
+    setRelatedData(null);
+  }}
+  loading={relatedLoading}
+  relatedData={relatedData}
+/>
            <ToastContainer position="top-center" autoClose={2000} />
     </>
   );

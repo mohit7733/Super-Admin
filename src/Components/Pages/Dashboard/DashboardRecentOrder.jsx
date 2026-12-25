@@ -1,6 +1,10 @@
 import React from "react";
+import {useNavigate} from "react-router-dom"
+
 
 const DashboardRecentOrder = ({ orders = [] }) => {
+  const navigate = useNavigate();
+  const goToActiveOrders = () => navigate("/ActiveOrder")
   const safeOrders = Array.isArray(orders) ? orders : [];
 
   const formatAmount = (amount) =>
@@ -19,7 +23,18 @@ const DashboardRecentOrder = ({ orders = [] }) => {
   };
 
   return (
-    <section className="panel recent-orders">
+    <section className="panel recent-orders"
+      onClick={goToActiveOrders}
+  onKeyDown={(e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      goToActiveOrders();
+    }
+  }}
+  role="link"
+  tabIndex={0}
+    style={{ cursor: "pointer" }}
+    >
       <div className="panel-heading">
         <h2>Recent Orders</h2>
       </div>

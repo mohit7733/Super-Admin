@@ -1,6 +1,9 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 
 const DashboardOrderOverView = ({ ordersOverview = {} }) => {
+  const navigate = useNavigate();
+   const goToActiveOrders = () => navigate("/ActiveOrder");
   const overview =
     ordersOverview &&
     typeof ordersOverview === "object" &&
@@ -62,7 +65,18 @@ const DashboardOrderOverView = ({ ordersOverview = {} }) => {
   })();
 
   return (
-    <section className="panel orders-panel">
+    <section className="panel orders-panel"
+    onClick={goToActiveOrders}
+  onKeyDown={(e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      goToActiveOrders();
+    }
+  }}
+  role="link"
+  tabIndex={0}
+    style={{ cursor: "pointer" }}
+    >
       <div className="panel-heading">
         <h2>Orders Overview</h2>
       </div>
