@@ -674,7 +674,7 @@ const FaqCategory = () => {
         </p>
       </div>
 
-      {/* Statistics */}
+     
       <div className="stats2-grid">
         <div className="stat2-card" style={{ borderTopColor: "#0D614E" }}>
           <div
@@ -780,7 +780,8 @@ const FaqCategory = () => {
         </div>
       </div>
 
-      {/* Table */}
+    
+
       <div className="table-wrapper">
         <table className="data-table">
           <thead>
@@ -917,7 +918,7 @@ const FaqCategory = () => {
               <tr>
                 <td colSpan="7">
                   <div className="empty-filter-state">
-                    <div className="empty-filter-icon">📂</div>
+                  
                     <h3>No FAQ Categories Found</h3>
 
                     <p>
@@ -926,12 +927,7 @@ const FaqCategory = () => {
                         : "Create your first FAQ category to get started."}
                     </p>
 
-                    {(searchTerm || statusFilter !== "all") && (
-                      <button onClick={clearFilters}>
-                        <FiRefreshCw />
-                        Reset Filters
-                      </button>
-                    )}
+                   
                   </div>
                 </td>
               </tr>
@@ -939,8 +935,6 @@ const FaqCategory = () => {
           </tbody>
         </table>
       </div>
-
-      {/* Add Modal */}
       {showModal && (
         <div
           className="prakriti-modal-overlay"
@@ -1134,7 +1128,7 @@ const FaqCategory = () => {
         </div>
       )}
 
-      {/* Edit Modal */}
+   
       {editModal && (
         <div
           className="prakriti-modal-overlay"

@@ -806,7 +806,7 @@ const handleStatusToggle = async () => {
         </button>
       </div>
 
-      {/* FAQ TABLE */}
+    
       <div className="faq-table-wrapper">
         <table className="faq-table">
           <thead className="faq-table-head">

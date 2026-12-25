@@ -35,7 +35,8 @@ const [editRoleId, setEditRoleId] = useState(null);
 const [editLoading, setEditLoading] = useState(false);
 const [showEditModal, setShowEditModal] = useState(false);
 const [editPermissionSearch, setEditPermissionSearch] = useState("");
-const [showPermissionModal, setShowPermissionModal] = useState(false);
+const [showPermissionModal, setShowPermissionModal] = useState(
+  false);
 const [permissionName, setPermissionName] = useState("");
 const [permissionCode, setPermissionCode] = useState("");
 const [permissionDescription, setPermissionDescription] = useState("");
@@ -989,7 +990,7 @@ useEffect(()=>{
                     }}
                   />
 
-                  {/* Permission Details */}
+
                   <div className="permission-info">
 
                     <div className="permission-title">
@@ -1030,7 +1031,6 @@ useEffect(()=>{
 
         </div>
 
-        {/* Footer */}
         <div className="modal-footer">
 
           <button
@@ -1067,7 +1067,11 @@ useEffect(()=>{
       }
     }}
   >
-    <div className="prakriti-modal">
+    
+    <div
+  className="prakriti-modal"
+  onClick={(e) => e.stopPropagation()}
+>
 
       <div className="prakriti-modal-header">
         <h2>Add Permission</h2>
