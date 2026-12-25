@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { CalendarDays, ChevronDown, RefreshCw } from "lucide-react";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import DashboardSkeleton from "./DashboardSkeleton";
 
 import BASE_URL from "../../../Base";
 import "./Dashboard.css";
@@ -22,45 +23,13 @@ import QuickActions from "./QuickActions";
 const API_URL = `${BASE_URL}/users/admin/dashboard/`;
 
 const metricConfig = [
-  {
-    key: "total_customers",
-    title: "Total Customers",
-    icon: "Users",
-    tone: "blue",
-  },
-  {
-    key: "total_doctors",
-    title: "Total Doctors",
-    icon: "Stethoscope",
-    tone: "green",
-  },
-  {
-    key: "total_vendors",
-    title: "Total Vendors",
-    icon: "Store",
-    tone: "purple",
-  },
-  {
-    key: "total_orders",
-    title: "Total Orders",
-    icon: "ShoppingBag",
-    tone: "orange",
-  },
-  {
-    key: "total_revenue",
-    title: "Total Revenue",
-    icon: "WalletCards",
-    tone: "mint",
-    currency: true,
-  },
-  {
-    key: "total_products",
-    title: "Total Products",
-    icon: "Box",
-    tone: "blue",
-  },
+  { key: "total_customers", title: "Total Customers", icon: "Users", tone: "blue", path: "/Customer" },
+  { key: "total_doctors", title: "Total Doctors", icon: "Stethoscope", tone: "green", path: "/Doctor" },
+  { key: "total_vendors", title: "Total Vendors", icon: "Store", tone: "purple", path: "/Vendor" },
+  { key: "total_orders", title: "Total Orders", icon: "ShoppingBag", tone: "orange", path: "/ActiveOrder" },
+  { key: "total_revenue", title: "Total Revenue", icon: "WalletCards", tone: "mint", currency: true, },
+  { key: "total_products", title: "Total Products", icon: "Box", tone: "blue", path: "/Product" },
 ];
-
 const formatNumber = (value) =>
   new Intl.NumberFormat("en-IN", {
     maximumFractionDigits: 2,
@@ -214,14 +183,9 @@ const Dashboard = () => {
     created_at: order.created_at,
   }));
 
-  if (loading) {
-    return (
-      <div className="dashboard-state">
-        <div className="dashboard-loader" />
-        <p>Loading dashboard...</p>
-      </div>
-    );
-  }
+ if (loading) {
+  return <DashboardSkeleton />;
+}
 
   if (error && !dashboardData) {
     return (

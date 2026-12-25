@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import Categoryrelated from "../Category/Categoryrelated";
 import {
   FaUsers,
   FaChartLine,
@@ -53,6 +54,10 @@ const [serviceCategoryFilter, setServiceCategoryFilter] = useState("all");
 
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+ 
+const [isRelatedDrawerOpen, setIsRelatedDrawerOpen] = useState(false);
+const [relatedLoading, setRelatedLoading] = useState(false);
+const [relatedData, setRelatedData] = useState(null);
 
   const [stats, setStats] = useState({
     total: 0,
@@ -940,7 +945,46 @@ if (EditImage && !validateImageSize(EditImage)) {
       toast.error("Failed to export Excel file");
     }
   };
+const handleOpenRelatedDrawer = async (item) => {
+  const token = getToken();
+  if (!token) return;
 
+  setIsRelatedDrawerOpen(true);
+  setRelatedLoading(true);
+  setRelatedData(null);
+
+  try {
+    const response = await fetch(
+      `${BASE_URL}/user/admin/category-related/?product_category_id=${item.id}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+      }
+    );
+
+    if (handleUnauthorized(response)) return;
+
+    const result = await parseResponse(response);
+
+    if (!response.ok || result.success === false) {
+      toast.error(result.message || "Failed to fetch related details");
+      setIsRelatedDrawerOpen(false);
+      return;
+    }
+
+    setRelatedData(result.data);
+  } catch (error) {
+    console.error("Related Details Error:", error);
+    toast.error("Failed to fetch related details");
+    setIsRelatedDrawerOpen(false);
+  } finally {
+    setRelatedLoading(false);
+  }
+};
   return (
     <>
       <div className="page-header">
@@ -1130,24 +1174,30 @@ if (EditImage && !validateImageSize(EditImage)) {
                   <tr key={item.id}>
                     <td>{index + 1}</td>
 
-                    <td>
-                      <strong>{item.name}</strong>
+                  <td>
+  <strong
+    className="productcategory-clickable-name"
+    onClick={() => handleOpenRelatedDrawer(item)}
+    title="View Related Details"
+  >
+    {item.name}
+  </strong>
 
-                      {item.id && (
-                        <div className="category-id-wrapper">
-                          <span className="category-id-text">{item.id}</span>
+  {item.id && (
+    <div className="category-id-wrapper">
+      <span className="category-id-text">{item.id}</span>
 
-                          <button
-                            type="button"
-                            className="copy-id-btn"
-                            onClick={() => copyCategoryId(item.id)}
-                            title="Copy Category ID"
-                          >
-                            <FaCopy size={12} />
-                          </button>
-                        </div>
-                      )}
-                    </td>
+      <button
+        type="button"
+        className="copy-id-btn"
+        onClick={() => copyCategoryId(item.id)}
+        title="Copy Category ID"
+      >
+        <FaCopy size={12} />
+      </button>
+    </div>
+  )}
+</td>
 
                     <td>
                       <span className="service-category-badge">
@@ -2005,6 +2055,15 @@ onChange={(e) => {
           </div>
         </div>
       )}
+      <Categoryrelated
+  isOpen={isRelatedDrawerOpen}
+  onClose={() => {
+    setIsRelatedDrawerOpen(false);
+    setRelatedData(null);
+  }}
+  loading={relatedLoading}
+  relatedData={relatedData}
+/>
 
       <ToastContainer
         position="top-center"

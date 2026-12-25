@@ -19,12 +19,14 @@ import BASE_URL from "../../../Base";
 
 const RecentActivities = () => {
   const navigate = useNavigate();
+     const goToActiveOrders = () => navigate("/all-activities");
 
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const getRecentActivities = useCallback(async () => {
+    
     const token = sessionStorage.getItem("superadmin_token");
 
     if (!token) {
@@ -216,7 +218,18 @@ const RecentActivities = () => {
   const displayedActivities = activities.slice(0, 5);
 
   return (
-    <section className="panel">
+    <section className="panel"
+      onClick={goToActiveOrders}
+  onKeyDown={(e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      goToActiveOrders();
+    }
+  }}
+  role="link"
+  tabIndex={0}
+    style={{ cursor: "pointer" }}
+    >
       <div className="panel-heading">
         <h2>Recent Activities</h2>
 

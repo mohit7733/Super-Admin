@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 const TopDoctors = ({ doctors = [] }) => {
   const navigate = useNavigate();
   const safeDoctors = Array.isArray(doctors) ? doctors : [];
+    const goToActiveOrders = () => navigate("/Doctor");
 
   const photoClasses = ["blue-photo", "rose-photo", "teal-photo"];
 
@@ -43,7 +44,18 @@ const TopDoctors = ({ doctors = [] }) => {
 
   return (
     <section className="panel">
-      <div className="panel-heading">
+      <div className="panel-heading"
+        onClick={goToActiveOrders}
+  onKeyDown={(e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      goToActiveOrders();
+    }
+  }}
+  role="link"
+  tabIndex={0}
+    style={{ cursor: "pointer" }}
+      >
         <h2>Top Doctors</h2>
 
         <button
