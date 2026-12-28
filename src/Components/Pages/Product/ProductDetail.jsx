@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useLocation, useParams, useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
+import ProductDetailskeleton from "./ProductDetailskeleton";
 import {
   BsSearch,
   BsX,
@@ -375,17 +376,9 @@ function ProductDetail() {
   };
 
   /* ---------------- early returns ---------------- */
-  if (loading) {
-    return (
-      <div className="pdx-loading-container">
-        <div className="pdx-spinner"></div>
-        <p className="pdx-loading-text">Loading product details...</p>
-        <div className="pdx-loading-progress-bar">
-          <div className="pdx-progress-fill"></div>
-        </div>
-      </div>
-    );
-  }
+if (loading) {
+  return <ProductDetailskeleton />;
+}
 
   if (error) {
     return (

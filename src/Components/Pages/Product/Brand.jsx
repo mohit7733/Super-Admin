@@ -11,12 +11,13 @@ import {
   FaTimes,
   FaFileExcel,
 } from "react-icons/fa";
-import { BsSearch, BsPlus, BsX } from "react-icons/bs";
+import { BsSearch, BsPlus } from "react-icons/bs";
 import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 import BASE_URL from "../../../Base";
+import Categoryrelated from "../Category/Categoryrelated";
 
 const Brand = () => {
   const navigate = useNavigate();
@@ -40,6 +41,12 @@ const Brand = () => {
   const [deleteModal, setDeleteModal] = useState(false);
   const [BrandId, setBrandId] = useState(null);
   const [editModal, setEditModal] = useState(false);
+  const [editErrors, setEditErrors] = useState({});
+
+  // Related details drawer states
+  const [showRelatedDrawer, setShowRelatedDrawer] = useState(false);
+  const [relatedLoading, setRelatedLoading] = useState(false);
+  const [relatedData, setRelatedData] = useState(null);
 
   const [BrandForm, setBrandForm] = useState({
     name: "",
@@ -58,29 +65,29 @@ const Brand = () => {
     logo: null,
   });
 
-  const [editErrors, setEditErrors] = useState({});
-const validateImageFile = (file) => {
-  const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
-  const maxSize = 5 * 1024 * 1024; // 5 MB
+  // Image validation
+  const validateImageFile = (file) => {
+    const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
+    const maxSize = 5 * 1024 * 1024;
 
-  if (!allowedTypes.includes(file.type)) {
-    toast.error("Only PNG, JPG, JPEG and WEBP images are allowed.");
-    return false;
-  }
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("Only PNG, JPG, JPEG and WEBP images are allowed.");
+      return false;
+    }
 
-  if (file.size > maxSize) {
-    toast.error("Image size must not exceed 5 MB.");
-    return false;
-  }
+    if (file.size > maxSize) {
+      toast.error("Image size must not exceed 5 MB.");
+      return false;
+    }
 
-  return true;
-};
-  
+    return true;
+  };
+
   const isActiveBrand = (item) =>
     item?.is_active === true ||
     String(item?.is_active).toLowerCase() === "true";
 
-  
+  // Filter brands
   const filteredBrands = allBrandData.filter((item) => {
     const keyword = searchTerm.trim().toLowerCase();
 
@@ -98,18 +105,17 @@ const validateImageFile = (file) => {
     return matchesSearch && matchesStatus;
   });
 
-  
   const clearFilters = () => {
     setSearchTerm("");
     setStatusFilter("all");
   };
 
- 
+  // Statistics
   const totalBrands = allBrandData.length;
   const activeBrands = allBrandData.filter(isActiveBrand).length;
   const inactiveBrands = totalBrands - activeBrands;
 
-  
+  // Reset add form
   const resetBrandForm = () => {
     setBrandForm({
       name: "",
@@ -126,7 +132,7 @@ const validateImageFile = (file) => {
     }
   };
 
-
+  // Add form input handler
   const handleBrandChange = (e) => {
     const { name, value, type, checked } = e.target;
 
@@ -151,50 +157,51 @@ const validateImageFile = (file) => {
     }));
   };
 
-
+  // Upload image
   const uploadImage = async (file) => {
-  if (!file || !validateImageFile(file)) {
-    return null;
-  }
-
-  const token = sessionStorage.getItem("superadmin_token");
-
-  try {
-    const formData = new FormData();
-    formData.append("image", file);
-    formData.append("dir", "health_issues");
-
-    const response = await fetch(`${BASE_URL}/user/upload/`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "ngrok-skip-browser-warning": "true",
-      },
-      body: formData,
-    });
-
-    const data = await response.json();
-
-    if (response.status === 401 || response.status === 403) {
-      sessionStorage.removeItem("superadmin_token");
-      toast.error("Session expired. Please login again");
-      navigate("/login");
+    if (!file || !validateImageFile(file)) {
       return null;
     }
 
-    if (!response.ok) {
-      toast.error(data?.message || "Image upload failed");
+    const token = sessionStorage.getItem("superadmin_token");
+
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      formData.append("dir", "health_issues");
+
+      const response = await fetch(`${BASE_URL}/user/upload/`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        toast.error("Session expired. Please login again");
+        navigate("/login");
+        return null;
+      }
+
+      if (!response.ok) {
+        toast.error(data?.message || "Image upload failed");
+        return null;
+      }
+
+      return data?.data?.url || null;
+    } catch (error) {
+      console.error("Image upload error:", error);
+      toast.error("Image upload failed");
       return null;
     }
+  };
 
-    return data?.data?.url || null;
-  } catch (error) {
-    console.error("Image upload error:", error);
-    toast.error("Image upload failed");
-    return null;
-  }
-};
-
+  // Get brand list
   const getbrandlist = async () => {
     const token = sessionStorage.getItem("superadmin_token");
 
@@ -230,9 +237,7 @@ const validateImageFile = (file) => {
       }
 
       if (response.ok) {
-        setAllBrandData(
-          Array.isArray(data?.data) ? data.data : []
-        );
+        setAllBrandData(Array.isArray(data?.data) ? data.data : []);
       } else {
         setError(data?.message || "Failed to fetch brands");
         toast.error(data?.message || "Failed to fetch brands");
@@ -248,6 +253,7 @@ const validateImageFile = (file) => {
 
   useEffect(() => {
     getbrandlist();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Activate / deactivate brand
@@ -313,7 +319,8 @@ const validateImageFile = (file) => {
       String(BrandForm.sequence).trim() === "" ||
       !Number.isInteger(Number(BrandForm.sequence))
     ) {
-      newErrors.sequence = "Sequence is required and must be a valid integer";
+      newErrors.sequence =
+        "Sequence is required and must be a valid integer";
     }
 
     if (!BrandForm.logo) {
@@ -377,6 +384,7 @@ const validateImageFile = (file) => {
         await getbrandlist();
       } else {
         const apiErrors = data?.errors || {};
+
         setAddErrors((prev) => ({
           ...prev,
           ...(apiErrors.name?.[0] ? { name: apiErrors.name[0] } : {}),
@@ -414,7 +422,8 @@ const validateImageFile = (file) => {
       String(editForm.sequence).trim() === "" ||
       !Number.isInteger(Number(editForm.sequence))
     ) {
-      newErrors.sequence = "Sequence is required and must be a valid integer";
+      newErrors.sequence =
+        "Sequence is required and must be a valid integer";
     }
 
     setEditErrors(newErrors);
@@ -477,6 +486,7 @@ const validateImageFile = (file) => {
         await getbrandlist();
       } else {
         const apiErrors = data?.errors || {};
+
         setEditErrors((prev) => ({
           ...prev,
           ...(apiErrors.name?.[0] ? { name: apiErrors.name[0] } : {}),
@@ -537,10 +547,7 @@ const validateImageFile = (file) => {
         return;
       }
 
-      setAllBrandData((prev) =>
-        prev.filter((item) => item.id !== id)
-      );
-
+      setAllBrandData((prev) => prev.filter((item) => item.id !== id));
       toast.success("Brand deleted successfully");
     } catch (error) {
       console.error("Delete brand error:", error);
@@ -548,7 +555,7 @@ const validateImageFile = (file) => {
     }
   };
 
-  // Export currently filtered brands to Excel
+  // Export filtered brands to Excel
   const handleExportExcel = async () => {
     if (!filteredBrands.length) {
       toast.info("No brands available to export");
@@ -646,6 +653,81 @@ const validateImageFile = (file) => {
     }
   };
 
+  // Open related details drawer
+  const handleOpenRelatedDrawer = async (item) => {
+    if (!item?.id) {
+      toast.error("Brand ID not found");
+      return;
+    }
+
+    const token = sessionStorage.getItem("superadmin_token");
+
+    if (!token) {
+      toast.error("Session expired. Please login again");
+      navigate("/login");
+      return;
+    }
+
+    setShowRelatedDrawer(true);
+    setRelatedLoading(true);
+    setRelatedData(null);
+
+    try {
+      const response = await fetch(
+        `${BASE_URL}/user/admin/category-related/?brand_id=${item.id}`,
+        {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+            "ngrok-skip-browser-warning": "true",
+          },
+        }
+      );
+
+      const result = await response.json();
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        setShowRelatedDrawer(false);
+        toast.error("Session expired. Please login again");
+        navigate("/login");
+        return;
+      }
+
+      if (!response.ok) {
+        toast.error(
+          result?.message || "Failed to fetch related details"
+        );
+        return;
+      }
+
+      setRelatedData(result?.data || null);
+    } catch (error) {
+      console.error("Brand related details error:", error);
+      toast.error("Something went wrong while fetching related details");
+    } finally {
+      setRelatedLoading(false);
+    }
+  };
+
+  // Close related details drawer
+  const closeRelatedDrawer = () => {
+    setShowRelatedDrawer(false);
+    setRelatedData(null);
+  };
+
+  // Navigate to product detail page
+  const handleRelatedProductSelect = (product) => {
+    if (!product?.id) {
+      toast.error("Product ID not found");
+      return;
+    }
+
+    closeRelatedDrawer();
+    navigate(`/Product/${product.id}`);
+  };
+
   return (
     <>
       <div className="page-header">
@@ -716,9 +798,8 @@ const validateImageFile = (file) => {
                 type="button"
                 className="clear-search"
                 onClick={() => setSearchTerm("")}
-              
               >
-              <FaTimes/>
+                <FaTimes />
               </button>
             )}
           </div>
@@ -799,7 +880,7 @@ const validateImageFile = (file) => {
                 ))
             ) : Error ? (
               <tr>
-                <td colSpan="9" style={{ color: "red" }}>
+                <td colSpan="6" style={{ color: "red" }}>
                   {Error}
                 </td>
               </tr>
@@ -812,7 +893,13 @@ const validateImageFile = (file) => {
                     <td>{index + 1}</td>
 
                     <td>
-                      <strong>{item.name || "N/A"}</strong>
+                      <strong
+                        className="healthcategory-clickable-name"
+                        onClick={() => handleOpenRelatedDrawer(item)}
+                        title="View Related Details"
+                      >
+                        {item.name || "N/A"}
+                      </strong>
 
                       {item.id && (
                         <div className="category-id-wrapper">
@@ -1024,32 +1111,33 @@ const validateImageFile = (file) => {
                 </label>
 
                 <div className="upload-box1">
-                <input
-  ref={brandLogoRef}
-  type="file"
-  accept="image/png, image/jpeg, image/webp"
-  id="brandLogoUpload"
-  onChange={(e) => {
-    const file = e.target.files?.[0];
+                  <input
+                    ref={brandLogoRef}
+                    type="file"
+                    accept="image/png, image/jpeg, image/webp"
+                    id="brandLogoUpload"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
 
-    if (!file) return;
+                      if (!file) return;
 
-    if (!validateImageFile(file)) {
-      e.target.value = "";
-      return;
-    }
+                      if (!validateImageFile(file)) {
+                        e.target.value = "";
+                        return;
+                      }
 
-    setBrandForm((prev) => ({
-      ...prev,
-      logo: file,
-    }));
+                      setBrandForm((prev) => ({
+                        ...prev,
+                        logo: file,
+                      }));
 
-    setAddErrors((prev) => ({
-      ...prev,
-      logo: "",
-    }));
-  }}
-/>
+                      setAddErrors((prev) => ({
+                        ...prev,
+                        logo: "",
+                      }));
+                    }}
+                  />
+
                   {BrandForm.logo ? (
                     <div className="banner-preview-wrapper">
                       <div className="banner-preview-left">
@@ -1100,7 +1188,9 @@ const validateImageFile = (file) => {
                       <div className="upload-content">
                         <span className="upload-icon">⬆</span>
                         <p>Click to upload brand logo</p>
-                        <span className="upload-hint">PNG, JPG, JPEG</span>
+                        <span className="upload-hint">
+                          PNG, JPG, JPEG, WEBP
+                        </span>
                       </div>
                     </label>
                   )}
@@ -1224,34 +1314,33 @@ const validateImageFile = (file) => {
                 <label>Brand Logo</label>
 
                 <div className="upload-box1">
-                <input
-  ref={editLogoRef}
-  type="file"
-  accept="image/png, image/jpeg, image/webp"
-  id="editBrandLogoUpload"
-  style={{ display: "none" }}
-  onChange={(e) => {
-    const file = e.target.files?.[0];
+                  <input
+                    ref={editLogoRef}
+                    type="file"
+                    accept="image/png, image/jpeg, image/webp"
+                    id="editBrandLogoUpload"
+                    style={{ display: "none" }}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
 
-    if (!file) return;
+                      if (!file) return;
 
-    if (!validateImageFile(file)) {
-      e.target.value = "";
-      return;
-    }
+                      if (!validateImageFile(file)) {
+                        e.target.value = "";
+                        return;
+                      }
 
-    setEditForm((prev) => ({
-      ...prev,
-      logo: file,
-    }));
+                      setEditForm((prev) => ({
+                        ...prev,
+                        logo: file,
+                      }));
 
-    setEditErrors((prev) => ({
-      ...prev,
-      logo: "",
-    }));
-  }}
-/>
-                  
+                      setEditErrors((prev) => ({
+                        ...prev,
+                        logo: "",
+                      }));
+                    }}
+                  />
 
                   {editForm.logo || existingLogo ? (
                     <div className="banner-preview-wrapper">
@@ -1377,7 +1466,6 @@ const validateImageFile = (file) => {
 
             <div className="form-buttons">
               <button
-                
                 className="otp-btn verify-btn"
                 onClick={async () => {
                   const id = BrandId;
@@ -1458,6 +1546,15 @@ const validateImageFile = (file) => {
           </div>
         </div>
       )}
+
+      {/* Related Details Drawer */}
+      <Categoryrelated
+        isOpen={showRelatedDrawer}
+        onClose={closeRelatedDrawer}
+        loading={relatedLoading}
+        relatedData={relatedData}
+        onProductClick={handleRelatedProductSelect}
+      />
 
       <ToastContainer position="top-center" autoClose={2000} />
     </>

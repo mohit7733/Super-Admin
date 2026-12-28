@@ -1,98 +1,140 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FaUsers, FaChartLine, FaCalendarAlt, FaEdit, FaSearch, FaTimes, FaCopy, FaFileExcel, } from 'react-icons/fa';
-import { FiTrash2, FiUpload, FiEye } from 'react-icons/fi';
+
+import React, { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  FaUsers,
+  FaChartLine,
+  FaCalendarAlt,
+  FaEdit,
+  FaSearch,
+  FaTimes,
+  FaCopy,
+  FaFileExcel,
+} from "react-icons/fa";
+import { FiTrash2, FiUpload, FiEye } from "react-icons/fi";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import BASE_URL from "../../../Base";
-import { BiPlus } from 'react-icons/bi';
-import { FiSearch, FiRefreshCw } from "react-icons/fi";
+import { BiPlus } from "react-icons/bi";
 import ExcelJS from "exceljs";
 
-
 const Category = () => {
+  const navigate = useNavigate();
+
+  // --------------------------------------------------
+  // STATES
+  // --------------------------------------------------
+
   const [Loading, setLoading] = useState(true);
   const [Error, setError] = useState(null);
   const [Data, setData] = useState([]);
   const [FilteredData, setFilteredData] = useState([]);
+
   const [showModal, setShowModal] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
+
   const [categoryName, setCategoryName] = useState("");
   const [redirectUrl, setRedirectUrl] = useState("");
   const [CategoryCode, setCategoryCode] = useState("");
   const [categoryImage, setCategoryImage] = useState(null);
   const [isActive, setIsActive] = useState(false);
-  const [Sequence,setSequence]=useState("");
-  const[EditSequence,setEditSequence]=useState("");
+  const [Sequence, setSequence] = useState("");
+  const [EditSequence, setEditSequence] = useState("");
   const [isProductSale, setIsProductSale] = useState(false);
+
+  // RELATED DRAWER
   const [showRelatedDrawer, setShowRelatedDrawer] = useState(false);
-const [relatedLoading, setRelatedLoading] = useState(false);
-const [relatedData, setRelatedData] = useState(null);
+  const [relatedLoading, setRelatedLoading] = useState(false);
+  const [relatedData, setRelatedData] = useState(null);
 
-const [selectedRelatedServiceCategory, setSelectedRelatedServiceCategory] =
-  useState(null);
+  const [selectedRelatedServiceCategory, setSelectedRelatedServiceCategory] =
+    useState(null);
 
-const [selectedRelatedProductCategory, setSelectedRelatedProductCategory] =
-  useState(null);
+  const [selectedRelatedProductCategory, setSelectedRelatedProductCategory] =
+    useState(null);
 
-const [selectedRelatedSubcategory, setSelectedRelatedSubcategory] =
-  useState(null);
+  const [selectedRelatedSubcategory, setSelectedRelatedSubcategory] =
+    useState(null);
 
+  // DELETE
   const [deleteModal, setDeleteModal] = useState(false);
   const [categoryId, setCategoryId] = useState(null);
+
+  // EDIT
   const [existingImage, setExistingImage] = useState("");
   const [editModal, setEditModal] = useState(false);
   const [editCategoryName, setEditCategoryName] = useState("");
   const [editCategoryImage, setEditCategoryImage] = useState(null);
   const [editCategoryId, setEditCategoryId] = useState(null);
+  const [editCategoryCode, setEditCategoryCode] = useState("");
+
+  // VALIDATION
   const [errors, setErrors] = useState({});
-  const navigate = useNavigate();
+  const [editErrors, setEditErrors] = useState({});
+
+  // OTHER
   const [previewImage, setPreviewImage] = useState("");
   const [statusModal, setStatusModal] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(null);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [editCategoryCode, setEditCategoryCode] = useState("");
-  const [editErrors, setEditErrors] = useState({});
+
   const [stats, setStats] = useState({
     total: 0,
     active: 0,
-    inactive: 0
+    inactive: 0,
   });
+
   const hasFetched = useRef(false);
   const addFileRef = useRef(null);
   const editFileRef = useRef(null);
 
+  const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
+  const redirectScreenOptions = [
+    { label: "Prakriti", value: "PrakritiProfile" },
+    { label: "Medicine", value: "MedicineScreen" },
+    { label: "Diet", value: "DietScreen" },
+    { label: "Products", value: "ProductsScreen" },
+    { label: "Yoga", value: "YogaScreen" },
+    { label: "Doctor", value: "ConsultScreen" },
+    { label: "Packages", value: "PackagesScreen" },
+  ];
+
+  // --------------------------------------------------
+  // CATEGORY LIST AND FILTERS
+  // --------------------------------------------------
 
   const calculateStats = (data) => {
     const total = data.length;
-    const active = data.filter(item => item.is_active === true).length;
-    const inactive = data.filter(item => item.is_active === false).length;
+    const active = data.filter((item) => item.is_active === true).length;
+    const inactive = data.filter((item) => item.is_active === false).length;
+
     setStats({ total, active, inactive });
   };
 
   const filterData = (data, search, status) => {
-    let filtered = data;
+    let filtered = [...data];
 
     if (search.trim()) {
       const term = search.toLowerCase().trim();
-      filtered = filtered.filter(item =>
-        item.name.toLowerCase().includes(term) ||
-        item.code?.toLowerCase().includes(term)
+
+      filtered = filtered.filter(
+        (item) =>
+          item.name?.toLowerCase().includes(term) ||
+          item.code?.toLowerCase().includes(term)
       );
     }
 
-
     if (status === "active") {
-      filtered = filtered.filter(item => item.is_active === true);
+      filtered = filtered.filter((item) => item.is_active === true);
     } else if (status === "inactive") {
-      filtered = filtered.filter(item => item.is_active === false);
+      filtered = filtered.filter((item) => item.is_active === false);
     }
 
     return filtered;
   };
-  const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 
   const getCategoryList = async () => {
     const token = sessionStorage.getItem("superadmin_token");
@@ -113,7 +155,6 @@ const [selectedRelatedSubcategory, setSelectedRelatedSubcategory] =
           method: "GET",
           headers: {
             Accept: "application/json",
-            "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
             "ngrok-skip-browser-warning": "true",
           },
@@ -127,18 +168,18 @@ const [selectedRelatedSubcategory, setSelectedRelatedSubcategory] =
         return;
       }
 
-      const data = await response.json();
+      const result = await response.json();
 
-      if (data.success) {
-       
-        setData(data.data);
-        calculateStats(data.data);
-        setFilteredData(filterData(data.data, searchTerm, statusFilter));
+      if (response.ok && result.success) {
+        const categories = result.data || [];
+
+        setData(categories);
+        calculateStats(categories);
+        setFilteredData(filterData(categories, searchTerm, statusFilter));
       } else {
-        toast.error(data.message || "Failed to get categories");
-        setError(data.message || "Failed to fetch categories");
+        toast.error(result.message || "Failed to get categories");
+        setError(result.message || "Failed to fetch categories");
       }
-
     } catch (error) {
       console.error("Category Fetch Error:", error);
       setError("Something went wrong while fetching data.");
@@ -147,19 +188,6 @@ const [selectedRelatedSubcategory, setSelectedRelatedSubcategory] =
       setLoading(false);
     }
   };
-  const redirectScreenOptions = [
-    { label: "Prakriti", value: "PrakritiProfile" },
-    { label: "Medicine", value: "MedicineScreen" },
-    { label: "Diet", value: "DietScreen" },
-    { label: "Products", value: "ProductsScreen" },
-    { label: "Yoga", value: "YogaScreen" },
-    { label: "Doctor", value: "ConsultScreen" },
-    {label:"Packages",value:"PackagesScreen"},
-   
-  ];
-  
-
-
 
   useEffect(() => {
     if (hasFetched.current) return;
@@ -172,11 +200,31 @@ const [selectedRelatedSubcategory, setSelectedRelatedSubcategory] =
     setFilteredData(filterData(Data, searchTerm, statusFilter));
   }, [Data, searchTerm, statusFilter]);
 
+  // --------------------------------------------------
+  // IMAGE VALIDATION AND UPLOAD
+  // --------------------------------------------------
+
+  const validateImageSize = (file) => {
+    if (!file) return true;
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      toast.error("Image size must be 5 MB or less.");
+      return false;
+    }
+
+    if (!["image/png", "image/jpeg", "image/jpg"].includes(file.type)) {
+      toast.error("Only PNG, JPG and JPEG images are allowed.");
+      return false;
+    }
+
+    return true;
+  };
 
   const uploadImage = async (file) => {
     const token = sessionStorage.getItem("superadmin_token");
+
     if (!token) {
-      toast.error("Session Expired, Please Login Again");
+      toast.error("Session expired. Please login again");
       navigate("/login");
       return null;
     }
@@ -186,16 +234,13 @@ const [selectedRelatedSubcategory, setSelectedRelatedSubcategory] =
       formData.append("image", file);
       formData.append("dir", "health_issues");
 
-      const response = await fetch(
-        `${BASE_URL}/user/upload/`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: formData,
-        }
-      );
+      const response = await fetch(`${BASE_URL}/user/upload/`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
 
       if (response.status === 401 || response.status === 403) {
         sessionStorage.removeItem("superadmin_token");
@@ -204,17 +249,14 @@ const [selectedRelatedSubcategory, setSelectedRelatedSubcategory] =
         return null;
       }
 
-     const data = await response.json();
+      const result = await response.json();
 
-if (!response.ok || data.success === false) {
-  toast.error(
-    data.message || "Image upload failed. Please try again."
-  );
-  return null;
-}
+      if (!response.ok || result.success === false) {
+        toast.error(result.message || "Image upload failed.");
+        return null;
+      }
 
-return data?.data?.url || null;
-  
+      return result?.data?.url || null;
     } catch (error) {
       console.error("Upload Error:", error);
       toast.error("Image upload failed");
@@ -222,34 +264,55 @@ return data?.data?.url || null;
     }
   };
 
+  // --------------------------------------------------
+  // ADD CATEGORY
+  // --------------------------------------------------
+
+  const resetAddForm = () => {
+    setCategoryName("");
+    setCategoryCode("");
+    setCategoryImage(null);
+    setSequence("");
+    setRedirectUrl("");
+    setIsActive(false);
+    setIsProductSale(false);
+    setErrors({});
+
+    if (addFileRef.current) {
+      addFileRef.current.value = "";
+    }
+  };
+
   const handleAddCategory = async (e) => {
     e.preventDefault();
 
     const token = sessionStorage.getItem("superadmin_token");
+
     if (!token) {
       toast.error("Session expired. Please login again");
       navigate("/login");
       return;
     }
 
-    let newErrors = {};
+    const newErrors = {};
+    const code = CategoryCode.trim().toUpperCase();
+    const sequenceValue = String(Sequence ?? "").trim();
+
     if (!categoryName.trim()) {
       newErrors.categoryName = "Category name is required";
     }
-    const code = CategoryCode.trim().toUpperCase();
+
     if (!redirectUrl) {
-  newErrors.redirectUrl = "Please select a redirect screen .if redirect screen  is not service-related. Please contact the developer to add a new redirect screen";
-}
+      newErrors.redirectUrl = "Please select a redirect screen";
+    }
 
-const sequenceValue = String(Sequence ?? "").trim();
-
-if (
-  sequenceValue === "" ||
-  !Number.isInteger(Number(sequenceValue)) ||
-  Number(sequenceValue) <= 0
-) {
-  newErrors.Sequence = "Please enter a valid integer for sequence";
-}
+    if (
+      !sequenceValue ||
+      !Number.isInteger(Number(sequenceValue)) ||
+      Number(sequenceValue) <= 0
+    ) {
+      newErrors.Sequence = "Please enter a valid integer for sequence";
+    }
 
     if (!code) {
       newErrors.CategoryCode = "Category Code is required";
@@ -258,41 +321,31 @@ if (
     } else if (!/^[A-Z]+$/.test(code)) {
       newErrors.CategoryCode = "Only uppercase letters are allowed";
     }
+
     if (!categoryImage) {
       newErrors.categoryImage = "Category image is required";
     }
 
     setErrors(newErrors);
 
-    if (Object.keys(newErrors).length > 0) {
-      return;
-    }
+    if (Object.keys(newErrors).length > 0) return;
 
     try {
       setSubmitLoading(true);
 
-      let imageUrl = "";
-      if (categoryImage) {
-        imageUrl = await uploadImage(categoryImage);
-        if (!imageUrl) {
-          toast.error("Image upload failed");
-          return;
-        }
-      }
+      const imageUrl = await uploadImage(categoryImage);
+
+      if (!imageUrl) return;
 
       const payload = {
         name: categoryName.trim(),
         image_url: imageUrl,
         is_active: isActive,
-        code: CategoryCode.toUpperCase().trim(),
+        code,
         redirect_url: redirectUrl,
-   sequence: Number(String(Sequence ?? "").trim()),
-        is_product_sale: Boolean(isProductSale)
-
-
-
+        sequence: Number(sequenceValue),
+        is_product_sale: Boolean(isProductSale),
       };
-
 
       const response = await fetch(
         `${BASE_URL}/user/admin/service-category/`,
@@ -314,50 +367,22 @@ if (
         return;
       }
 
-      const data = await response.json();
+      const result = await response.json();
 
-      if (response.ok && data.success !== false) {
+      if (response.ok && result.success !== false) {
         toast.success("Category added successfully");
         setShowModal(false);
-        setCategoryName("");
-        setCategoryCode("");
-        setCategoryImage(null);
-        setSequence("");
-        setRedirectUrl("");
-        setIsActive(false);
-        setIsProductSale(false);
-        setErrors({});
+        resetAddForm();
         getCategoryList();
+      } else if (result.errors) {
+        Object.entries(result.errors).forEach(([key, value]) => {
+          const message = Array.isArray(value)
+            ? value.join(", ")
+            : String(value);
+          toast.error(`${key}: ${message}`);
+        });
       } else {
-        const apiErrors = {};
-        const fieldMap = {
-          name: "categoryName",
-          code: "CategoryCode",
-          image_url: "categoryImage",
-          is_product_sale: "isProductSale",
-        };
-
-        if (data.errors && typeof data.errors === "object" && Object.keys(data.errors).length > 0) {
-        
-         
-          Object.entries(data.errors).forEach(([key, value]) => {
-            const message = Array.isArray(value)
-              ? value.join(", ")
-              : String(value ?? "Invalid value");
-            const fieldName = fieldMap[key];
-
-            // if (fieldName) {
-            //   apiErrors[fieldName] = message;
-            
-
-            
-            toast.error(`${key}: ${message}`);
-          });
-
-          setErrors((prev) => ({ ...prev, ...apiErrors }));
-        } else {
-          toast.error( "Failed to add category");
-        }
+        toast.error(result.message || "Failed to add category");
       }
     } catch (error) {
       console.error("Add Category Error:", error);
@@ -366,126 +391,94 @@ if (
       setSubmitLoading(false);
     }
   };
-const fetchRelatedCategories = async (serviceCategoryId) => {
-  const token = sessionStorage.getItem("superadmin_token");
 
-  if (!token) {
-    toast.error("Session expired. Please login again");
-    navigate("/login");
-    return;
-  }
+  // --------------------------------------------------
+  // EDIT CATEGORY
+  // --------------------------------------------------
 
-  try {
-    setRelatedLoading(true);
-    setRelatedData(null);
+  const resetEditForm = () => {
+    setEditCategoryName("");
+    setEditCategoryCode("");
+    setEditCategoryImage(null);
+    setExistingImage("");
+    setEditCategoryId(null);
+    setEditErrors({});
+    setEditSequence("");
+    setRedirectUrl("");
+    setIsActive(false);
+    setIsProductSale(false);
 
-    const response = await fetch(
-      `${BASE_URL}/user/admin/category-related/?service_category_id=${serviceCategoryId}`,
-      {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${token}`,
-          "ngrok-skip-browser-warning": "true",
-        },
-      }
+    if (editFileRef.current) {
+      editFileRef.current.value = "";
+    }
+  };
+
+  const openEditModal = (item) => {
+    setEditCategoryId(item.id);
+    setEditCategoryName(item.name || "");
+    setEditCategoryCode(item.code || "");
+    setExistingImage(item.image_url || "");
+    setIsActive(item.is_active === true);
+    setEditSequence(String(item.sequence ?? ""));
+    setRedirectUrl(item.redirect_url || "");
+
+    setIsProductSale(
+      item.is_product_sale === true ||
+      item.is_product_sale === "true" ||
+      item.is_product_sale === 1
     );
 
-    if (response.status === 401 || response.status === 403) {
-      sessionStorage.removeItem("superadmin_token");
-      toast.error("Session expired. Please login again");
-      navigate("/login");
-      return;
-    }
-
-    const result = await response.json();
-
-    if (!response.ok || result.success === false) {
-      toast.error(result.message || "Failed to fetch related categories");
-      return;
-    }
-
-    setRelatedData(result.data);
-
-  } catch (error) {
-    console.error("Related Category API Error:", error);
-    toast.error("Something went wrong while fetching related details");
-  } finally {
-    setRelatedLoading(false);
-  }
-};
-
-
-const handleOpenRelatedDrawer = (category) => {
-  setSelectedRelatedServiceCategory(category);
-  setSelectedRelatedProductCategory(null);
-  setSelectedRelatedSubcategory(null);
-  setShowRelatedDrawer(true);
-
-  fetchRelatedCategories(category.id);
-};
-
-  const validateImageSize = (file) => {
-  if (!file) return true;
-
-  if (file.size > MAX_IMAGE_SIZE) {
-    toast.error("Image size must be 5 MB or less.");
-
-    return false;
-  }
-
-  return true;
-};
+    setEditErrors({});
+    setEditCategoryImage(null);
+    setEditModal(true);
+  };
 
   const handleUpdateCategory = async (e) => {
     e.preventDefault();
 
     const token = sessionStorage.getItem("superadmin_token");
+
     if (!token) {
       toast.error("Session expired. Please login again");
       navigate("/login");
       return;
     }
 
-    let newErrors = {};
+    const newErrors = {};
+    const sequenceValue = String(EditSequence ?? "").trim();
 
     if (!editCategoryName.trim()) {
       newErrors.categoryName = "Category name is required";
     }
 
-if (!redirectUrl) {
-  newErrors.redirectUrl = "Please select a redirect screen .if redirect screen  is not service-related. Please contact the developer to add a new redirect scr ";
-}
+    if (!redirectUrl) {
+      newErrors.redirectUrl = "Please select a redirect screen";
+    }
 
-const editSequenceValue = String(EditSequence ?? "").trim();
+    if (
+      !sequenceValue ||
+      !Number.isInteger(Number(sequenceValue)) ||
+      Number(sequenceValue) <= 0
+    ) {
+      newErrors.EditSequence = "Please enter a valid integer for sequence";
+    }
 
-if (
-  editSequenceValue === "" ||
-  !Number.isInteger(Number(editSequenceValue)) ||
-  Number(editSequenceValue) <= 0
-) {
-  newErrors.EditSequence = "Please enter a valid integer for sequence";
-}
     if (!editCategoryImage && !existingImage) {
       newErrors.categoryImage = "Category image is required";
     }
 
     setEditErrors(newErrors);
 
-    if (Object.keys(newErrors).length > 0) {
-      return;
-    }
+    if (Object.keys(newErrors).length > 0) return;
 
     try {
       setSubmitLoading(true);
 
       let imageUrl = existingImage;
+
       if (editCategoryImage) {
         imageUrl = await uploadImage(editCategoryImage);
-        if (!imageUrl) {
-          toast.error("Image upload failed");
-          return;
-        }
+        if (!imageUrl) return;
       }
 
       const payload = {
@@ -493,7 +486,7 @@ if (
         image_url: imageUrl,
         is_active: isActive,
         redirect_url: redirectUrl,
-      sequence: Number(String(EditSequence ?? "").trim()),
+        sequence: Number(sequenceValue),
         is_product_sale: Boolean(isProductSale),
       };
 
@@ -517,51 +510,22 @@ if (
         return;
       }
 
-      const data = await response.json();
+      const result = await response.json();
 
-      if (response.ok && data.success !== false) {
+      if (response.ok && result.success !== false) {
         toast.success("Category updated successfully");
         setEditModal(false);
-        setEditCategoryName("");
-        setEditCategoryCode("");
-        setEditCategoryImage(null);
-        setEditCategoryId(null);
-        setExistingImage("");
-        setEditErrors({});
-        setEditSequence("");
-        setRedirectUrl("");
-        setIsActive(false);
-        setIsProductSale(false);
+        resetEditForm();
         getCategoryList();
+      } else if (result.errors) {
+        Object.entries(result.errors).forEach(([key, value]) => {
+          const message = Array.isArray(value)
+            ? value.join(", ")
+            : String(value);
+          toast.error(`${key}: ${message}`);
+        });
       } else {
-        const apiErrors = {};
-        const fieldMap = {
-          name: "categoryName",
-          code: "CategoryCode",
-          image_url: "categoryImage",
-          is_product_sale: "isProductSale",
-        };
-
-        if (data.errors && typeof data.errors === "object" && Object.keys(data.errors).length > 0) {
-          // Show the general backend message as well as field-level errors.
-          // if (data.message) toast.error(data.message);
-          Object.entries(data.errors).forEach(([key, value]) => {
-            const message = Array.isArray(value)
-              ? value.join(", ")
-              : String(value ?? "Invalid value");
-            const fieldName = fieldMap[key];
-
-            if (fieldName) {
-              apiErrors[fieldName] = message;
-            }
-
-            toast.error(`${key}: ${message}`);
-          });
-
-          setEditErrors((prev) => ({ ...prev, ...apiErrors }));
-        } else {
-          toast.error(data.message || "Failed to update category");
-        }
+        toast.error(result.message || "Failed to update category");
       }
     } catch (error) {
       console.error("Update Category Error:", error);
@@ -571,8 +535,13 @@ if (
     }
   };
 
+  // --------------------------------------------------
+  // DELETE CATEGORY
+  // --------------------------------------------------
+
   const handleDelete = async (id) => {
     const token = sessionStorage.getItem("superadmin_token");
+
     if (!token) {
       toast.error("Session expired. Please login again");
       navigate("/login");
@@ -586,7 +555,6 @@ if (
           method: "DELETE",
           headers: {
             Accept: "application/json",
-            "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
             "ngrok-skip-browser-warning": "true",
           },
@@ -600,28 +568,32 @@ if (
         return;
       }
 
-      const data = await response.json();
+      const result = await response.json();
 
-      if (!response.ok || data.success === false) {
-        const errorMsg = data?.message || "Failed to delete category";
-        toast.error(errorMsg);
+      if (!response.ok || result.success === false) {
+        toast.error(result.message || "Failed to delete category");
         return;
       }
 
       toast.success("Category deleted successfully");
       setDeleteModal(false);
+      setCategoryId(null);
       getCategoryList();
-
     } catch (error) {
       console.error("Delete Error:", error);
       toast.error("Something went wrong while deleting category");
     }
   };
 
+  // --------------------------------------------------
+  // STATUS UPDATE
+  // --------------------------------------------------
+
   const updateCategoryStatus = async (id, currentStatus) => {
     const token = sessionStorage.getItem("superadmin_token");
+
     if (!token) {
-      toast.error("Session Expired, please login Again");
+      toast.error("Session expired. Please login again");
       navigate("/login");
       return;
     }
@@ -650,15 +622,17 @@ if (
         return;
       }
 
-      const data = await response.json();
+      const result = await response.json();
 
-      if (response.ok) {
+      if (response.ok && result.success !== false) {
         toast.success(
-          !currentStatus ? "Category Activated Successfully" : "Category Deactivated Successfully"
+          !currentStatus
+            ? "Category Activated Successfully"
+            : "Category Deactivated Successfully"
         );
         getCategoryList();
       } else {
-        toast.error(data.message || "Failed to update status");
+        toast.error(result.message || "Failed to update status");
       }
     } catch (error) {
       console.error("Status Update Error:", error);
@@ -666,44 +640,185 @@ if (
     }
   };
 
-  const clearFilters = () => {
-    setSearchTerm("");
-    setStatusFilter("all");
+  // --------------------------------------------------
+  // RELATED CATEGORY API
+  // --------------------------------------------------
+
+  const fetchRelatedCategories = async (serviceCategoryId) => {
+    const token = sessionStorage.getItem("superadmin_token");
+
+    if (!token) {
+      toast.error("Session expired. Please login again");
+      navigate("/login");
+      return;
+    }
+
+    try {
+      setRelatedLoading(true);
+      setRelatedData(null);
+
+      const response = await fetch(
+        `${BASE_URL}/user/admin/category-related/?service_category_id=${serviceCategoryId}`,
+        {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+            "ngrok-skip-browser-warning": "true",
+          },
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        toast.error("Session expired. Please login again");
+        navigate("/login");
+        return;
+      }
+
+      const result = await response.json();
+
+      if (!response.ok || result.success === false) {
+        toast.error(result.message || "Failed to fetch related categories");
+        return;
+      }
+
+      setRelatedData(result.data);
+    } catch (error) {
+      console.error("Related Category API Error:", error);
+      toast.error("Something went wrong while fetching related details");
+    } finally {
+      setRelatedLoading(false);
+    }
   };
+
+  const handleOpenRelatedDrawer = (category) => {
+    setSelectedRelatedServiceCategory(category);
+    setSelectedRelatedProductCategory(null);
+    setSelectedRelatedSubcategory(null);
+    setRelatedData(null);
+    setShowRelatedDrawer(true);
+
+    fetchRelatedCategories(category.id);
+  };
+
+  const closeRelatedDrawer = () => {
+    setShowRelatedDrawer(false);
+    setSelectedRelatedProductCategory(null);
+    setSelectedRelatedSubcategory(null);
+  };
+
+  // --------------------------------------------------
+  // RELATED CATEGORY NAVIGATION
+  // --------------------------------------------------
+
+  const handleRelatedProductCategorySelect = (category) => {
+    if (!category?.id) {
+      toast.error("Product Category ID not found");
+      return;
+    }
+
+    navigate("/main/productcategory", {
+      state: {
+        categoryId: category.id,
+        categoryName: category.name,
+        serviceCategoryId: selectedRelatedServiceCategory?.id,
+      },
+    });
+
+    closeRelatedDrawer();
+  };
+
+  const handleRelatedSubcategorySelect = (subcategory) => {
+    if (!subcategory?.id) {
+      toast.error("Subcategory ID not found");
+      return;
+    }
+
+    navigate("/main/subcategory", {
+      state: {
+        subcategoryId: subcategory.id,
+        subcategoryName: subcategory.name,
+        productCategoryId: subcategory.product_category_id,
+        serviceCategoryId: selectedRelatedServiceCategory?.id,
+      },
+    });
+
+    closeRelatedDrawer();
+  };
+
+  // BRAND NAVIGATION
+  const handleRelatedBrandSelect = (brand) => {
+    if (!brand?.id) {
+      toast.error("Brand ID not found");
+      return;
+    }
+
+    navigate(`/product/brandname`, {
+      state: {
+        brandId: brand.id,
+        brandName: brand.name,
+        serviceCategoryId: selectedRelatedServiceCategory?.id,
+      },
+    });
+
+    closeRelatedDrawer();
+  };
+
+  // PRODUCT NAVIGATION
+  const handleRelatedProductSelect = (product) => {
+    if (!product?.id) {
+      toast.error("Product ID not found");
+      return;
+    }
+
+    navigate(`/Productdetail/${product.id}`, {
+      state: {
+        productId: product.id,
+        serviceCategoryId: selectedRelatedServiceCategory?.id,
+      },
+    });
+
+    closeRelatedDrawer();
+  };
+
+  // --------------------------------------------------
+  // RELATED DATA AND FILTERING
+  // --------------------------------------------------
+
   const related = relatedData?.related || {};
 
-const relatedProductCategories = related.product_categories || [];
-const relatedSubcategories = related.product_subcategories || [];
-const relatedBrands = related.brands || [];
-const relatedProducts = related.products || [];
+  const relatedProductCategories = related.product_categories || [];
+  const relatedSubcategories = related.product_subcategories || [];
+  const relatedBrands = related.brands || [];
+  const relatedProducts = related.products || [];
 
-const filteredRelatedSubcategories = selectedRelatedProductCategory
-  ? relatedSubcategories.filter(
-      (sub) =>
-        sub.product_category_id === selectedRelatedProductCategory.id
-    )
-  : relatedSubcategories;
+  const filteredRelatedSubcategories = selectedRelatedProductCategory
+    ? relatedSubcategories.filter(
+        (sub) =>
+          String(sub.product_category_id) ===
+          String(selectedRelatedProductCategory.id)
+      )
+    : relatedSubcategories;
 
-const filteredRelatedProducts = relatedProducts.filter((product) => {
-  const matchesCategory =
-    !selectedRelatedProductCategory ||
-    product.product_category_id === selectedRelatedProductCategory.id;
+  const filteredRelatedProducts = relatedProducts.filter((product) => {
+    const matchesCategory =
+      !selectedRelatedProductCategory ||
+      String(product.product_category_id) ===
+        String(selectedRelatedProductCategory.id);
 
-  const matchesSubcategory =
-    !selectedRelatedSubcategory ||
-    product.product_subcategory_id === selectedRelatedSubcategory.id;
+    const matchesSubcategory =
+      !selectedRelatedSubcategory ||
+      String(product.product_subcategory_id) ===
+        String(selectedRelatedSubcategory.id);
 
-  return matchesCategory && matchesSubcategory;
-});
+    return matchesCategory && matchesSubcategory;
+  });
 
-const handleRelatedProductCategorySelect = (category) => {
-  setSelectedRelatedProductCategory(category);
-  setSelectedRelatedSubcategory(null);
-};
+  // --------------------------------------------------
+  // EXCEL EXPORT
+  // --------------------------------------------------
 
-const handleRelatedSubcategorySelect = (subcategory) => {
-  setSelectedRelatedSubcategory(subcategory);
-};
   const exportToExcel = async () => {
     if (!FilteredData?.length) {
       toast.error("No category data available to export");
@@ -716,8 +831,8 @@ const handleRelatedSubcategorySelect = (subcategory) => {
 
       worksheet.columns = [
         { header: "#", key: "index", width: 8 },
-        { header: " Service Category Name", key: "name", width: 30 },
-        { header: " Service Category ID", key: "id", width: 40 },
+        { header: "Service Category Name", key: "name", width: 30 },
+        { header: "Service Category ID", key: "id", width: 40 },
         { header: "Category Code", key: "code", width: 20 },
         { header: "Image Link", key: "image", width: 50 },
         { header: "Status", key: "status", width: 15 },
@@ -737,7 +852,6 @@ const handleRelatedSubcategorySelect = (subcategory) => {
             : "N/A",
         });
 
-       
         if (item.image_url) {
           const imageCell = row.getCell("image");
 
@@ -752,7 +866,6 @@ const handleRelatedSubcategorySelect = (subcategory) => {
           };
         }
       });
-
 
       worksheet.getRow(1).font = {
         bold: true,
@@ -770,31 +883,16 @@ const handleRelatedSubcategorySelect = (subcategory) => {
         horizontal: "center",
       };
 
-      // Borders
       worksheet.eachRow((row) => {
         row.eachCell((cell) => {
           cell.border = {
-            top: {
-              style: "thin",
-              color: { argb: "D1D5DB" },
-            },
-            left: {
-              style: "thin",
-              color: { argb: "D1D5DB" },
-            },
-            bottom: {
-              style: "thin",
-              color: { argb: "D1D5DB" },
-            },
-            right: {
-              style: "thin",
-              color: { argb: "D1D5DB" },
-            },
+            top: { style: "thin", color: { argb: "D1D5DB" } },
+            left: { style: "thin", color: { argb: "D1D5DB" } },
+            bottom: { style: "thin", color: { argb: "D1D5DB" } },
+            right: { style: "thin", color: { argb: "D1D5DB" } },
           };
 
-          cell.alignment = {
-            vertical: "middle",
-          };
+          cell.alignment = { vertical: "middle" };
         });
       });
 
@@ -815,7 +913,6 @@ const handleRelatedSubcategorySelect = (subcategory) => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-
       window.URL.revokeObjectURL(url);
 
       toast.success("Excel exported successfully!");
@@ -824,18 +921,35 @@ const handleRelatedSubcategorySelect = (subcategory) => {
       toast.error("Failed to export Excel");
     }
   };
-  
+
+  // --------------------------------------------------
+  // REUSABLE IMAGE PREVIEW
+  // --------------------------------------------------
+
+  const getImagePreview = (file) => {
+    return file ? URL.createObjectURL(file) : "";
+  };
+
+  // --------------------------------------------------
+  // RENDER
+  // --------------------------------------------------
+
   return (
     <>
       <div className="page-header">
         <h1>Service Category Management</h1>
-        <p className="page-paragraph">Manage categories and their details</p>
+        <p className="page-paragraph">
+          Manage categories and their details
+        </p>
       </div>
 
-
+      {/* STATS */}
       <div className="stats2-grid">
         <div className="stat2-card" style={{ borderTopColor: "#0D614E" }}>
-          <div className="stat2-icon" style={{ background: "#0D614E20", color: "#0D614E" }}>
+          <div
+            className="stat2-icon"
+            style={{ background: "#0D614E20", color: "#0D614E" }}
+          >
             <FaUsers size={16} />
           </div>
           <div className="stat2-info">
@@ -843,8 +957,12 @@ const handleRelatedSubcategorySelect = (subcategory) => {
             <div className="stat2-value">{stats.total}</div>
           </div>
         </div>
+
         <div className="stat2-card" style={{ borderTopColor: "#0D614E" }}>
-          <div className="stat2-icon" style={{ background: "#0D614E20", color: "#0D614E" }}>
+          <div
+            className="stat2-icon"
+            style={{ background: "#0D614E20", color: "#0D614E" }}
+          >
             <FaChartLine size={16} />
           </div>
           <div className="stat2-info">
@@ -852,23 +970,27 @@ const handleRelatedSubcategorySelect = (subcategory) => {
             <div className="stat2-value">{stats.active}</div>
           </div>
         </div>
+
         <div className="stat2-card" style={{ borderTopColor: "#0D614E" }}>
-          <div className="stat2-icon" style={{ background: "#0D614E20", color: "#0D614E" }}>
+          <div
+            className="stat2-icon"
+            style={{ background: "#0D614E20", color: "#0D614E" }}
+          >
             <FaCalendarAlt size={16} />
           </div>
-          <div
-           className="stat2-info">
+          <div className="stat2-info">
             <h3>Inactive</h3>
             <div className="stat2-value">{stats.inactive}</div>
           </div>
         </div>
       </div>
 
-
+      {/* FILTERS */}
       <div className="filter-category">
         <div className="filter-controls">
           <div className="search-wrapper">
             <FaSearch className="search-icon" />
+
             <input
               type="text"
               placeholder="Search by name or code..."
@@ -876,8 +998,12 @@ const handleRelatedSubcategorySelect = (subcategory) => {
               onChange={(e) => setSearchTerm(e.target.value)}
               className="search-input"
             />
+
             {searchTerm && (
-              <button className="clear-search" onClick={() => setSearchTerm("")}>
+              <button
+                className="clear-search"
+                onClick={() => setSearchTerm("")}
+              >
                 <FaTimes />
               </button>
             )}
@@ -894,11 +1020,18 @@ const handleRelatedSubcategorySelect = (subcategory) => {
           </select>
 
           {(searchTerm || statusFilter !== "all") && (
-            <button className="clear-filters-btn" onClick={clearFilters}>
+            <button
+              className="clear-filters-btn"
+              onClick={() => {
+                setSearchTerm("");
+                setStatusFilter("all");
+              }}
+            >
               <FiTrash2 />
             </button>
           )}
         </div>
+
         <div className="category-action-buttons">
           <button
             className="add-customer-btn"
@@ -908,19 +1041,12 @@ const handleRelatedSubcategorySelect = (subcategory) => {
             <FaFileExcel />
             Export Excel
           </button>
+
           <button
             className="add-customer-btn"
             onClick={() => {
+              resetAddForm();
               setShowModal(true);
-              setCategoryName("");
-              setCategoryCode("");
-              setCategoryImage(null);
-              setErrors({});
-              setIsActive(false);
-              setIsProductSale(false);
-              setSequence("");
-              setRedirectUrl("");
-              if (addFileRef.current) addFileRef.current.value = "";
             }}
           >
             <BiPlus />
@@ -929,7 +1055,7 @@ const handleRelatedSubcategorySelect = (subcategory) => {
         </div>
       </div>
 
-
+      {/* CATEGORY TABLE */}
       <div className="table-wrapper">
         <table className="data-table">
           <thead>
@@ -938,7 +1064,7 @@ const handleRelatedSubcategorySelect = (subcategory) => {
               <th>Category Name</th>
               <th>Code</th>
               <th>Image</th>
-             <th> Sequence</th>
+              <th>Sequence</th>
               <th>Status</th>
               <th>Created At</th>
               <th>Actions</th>
@@ -951,38 +1077,32 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                 .fill(0)
                 .map((_, i) => (
                   <tr key={i}>
-                    <td colSpan="7">
+                    <td colSpan="8">
                       <div className="skeleton-row"></div>
                     </td>
                   </tr>
                 ))
             ) : Error ? (
               <tr>
-                <td
-                  colSpan="9"
-                  style={{
-                    color: "#dc2626",
-
-
-                  }}
-                >
+                <td colSpan="8" style={{ color: "#dc2626" }}>
                   {Error}
                 </td>
               </tr>
-            ) : FilteredData?.length > 0 ? (
+            ) : FilteredData.length > 0 ? (
               FilteredData.map((item, index) => (
                 <tr key={item.id}>
                   <td>{index + 1}</td>
 
                   <td>
-     
-  <strong
-    className="service-category-related-click"
-    onClick={() => handleOpenRelatedDrawer(item)}
-    title="View Related Categories"
-  >
-    {item.name || "N/A"}
-  </strong>
+                    <strong
+                      className="service-category-related-click"
+                      onClick={() => handleOpenRelatedDrawer(item)}
+                      title="View Related Categories"
+                      style={{ cursor: "pointer" }}
+                    >
+                      {item.name || "N/A"}
+                    </strong>
+
                     {item.id && (
                       <div className="category-id-wrapper">
                         <span className="category-id-text">
@@ -1026,27 +1146,19 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                         onClick={() => setPreviewImage(item.image_url)}
                       />
                     ) : (
-                      <span
-                        style={{
-                          color: "#9ca3af",
-                          fontSize
-
-
-                            : "13px",
-                        }}
-                      >
+                      <span style={{ color: "#9ca3af", fontSize: "13px" }}>
                         No Image
                       </span>
                     )}
                   </td>
-                  
-                  <td> {item.sequence ||"-"}</td>
+
+                  <td>{item.sequence ?? "-"}</td>
 
                   <td>
                     <label className="switch">
                       <input
                         type="checkbox"
-                        checked={item.is_active}
+                        checked={item.is_active === true}
                         onChange={() => {
                           setSelectedCategory(item);
                           setStatusModal(true);
@@ -1056,13 +1168,10 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                     </label>
                   </td>
 
-                  <td
-                    style={{
-                      color: "#6b7280",
-                      fontSize: "14px",
-                    }}
-                  >
-                    {new Date(item.created_at).toLocaleDateString()}
+                  <td style={{ color: "#6b7280", fontSize: "14px" }}>
+                    {item.created_at
+                      ? new Date(item.created_at).toLocaleDateString()
+                      : "N/A"}
                   </td>
 
                   <td>
@@ -1070,18 +1179,7 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                       <button
                         className="action-btn edit"
                         title="Edit"
-                        onClick={() => {
-                          setEditCategoryId(item.id);
-                          setEditCategoryName(item.name);
-                          setExistingImage(item.image_url);
-                          setIsActive(item.is_active);
-                          setEditModal(true);
-                          setEditCategoryCode(item.code || "");
-                          setEditErrors({});
-                          setRedirectUrl(item.redirect_url ?? "");
-                    setEditSequence(String(item.sequence ?? ""));
-                          setIsProductSale(item.is_product_sale === true || item.is_product_sale === "true" || item.is_product_sale === 1)
-                        }}
+                        onClick={() => openEditModal(item)}
                       >
                         <FaEdit />
                       </button>
@@ -1102,48 +1200,22 @@ const handleRelatedSubcategorySelect = (subcategory) => {
               ))
             ) : (
               <tr>
-                <td colSpan="7">
-                  {searchTerm || statusFilter !== "all" ? (
-                    <div className="empty-filter-state">
+                <td colSpan="8">
+                  <div className="empty-filter-state">
+                    <div className="empty-filter-icon">📂</div>
+                    <h3>
+                      {searchTerm || statusFilter !== "all"
+                        ? "No Categories Found"
+                        : "No Categories Available"}
+                    </h3>
 
-                    
-
-                      <h3>No Categories Found</h3>
-
-                    
-                     
-                    </div>
-                  ) : (
-                    <div className="empty-filter-state">
-
-                      <div className="empty-filter-icon">
-                        📂
-                      </div>
-
-                      <h3>No Categories Available</h3>
-
+                    {!searchTerm && statusFilter === "all" && (
                       <p>
-                        Create your first
-                        category to get started.Click  "on Add Category" to Create
+                        Create your first category to get started. Click on
+                        Add Category.
                       </p>
-                      {/* 
-              <button
-                className="add-customer-btn"
-                onClick={() => {
-                  setShowModal(true);
-                  setCategoryName("");
-                  setCategoryCode("");
-                  setCategoryImage(null);
-                  setErrors({});
-                  setIsActive(false);
-                }}
-              >
-                <BiPlus />
-                Add Category
-              </button> */}
-
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </td>
               </tr>
             )}
@@ -1151,108 +1223,100 @@ const handleRelatedSubcategorySelect = (subcategory) => {
         </table>
       </div>
 
-
+      {/* ADD CATEGORY MODAL */}
       {showModal && (
         <div
           className="prakriti-modal-overlay"
           onClick={() => {
             setShowModal(false);
-            setCategoryName("");
-            setCategoryCode("");
-            setCategoryImage(null);
-            setErrors({});
-            setRedirectUrl("");
-            setSequence("");
-            setIsActive(false);
-            setIsProductSale(false);
-            if (addFileRef.current) addFileRef.current.value = "";
+            resetAddForm();
           }}
         >
-          <div
-            className="prakriti-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="prakriti-modal" onClick={(e) => e.stopPropagation()}>
             <div className="prakriti-modal-header">
               <h2>Add Category</h2>
-              <button className="modal-close-btn" onClick={() => {
-                setShowModal(false);
-                setCategoryName("");
-                setCategoryCode("");
-                setCategoryImage(null);
-                setErrors({});
-                setRedirectUrl("");
-                setSequence("");
-                setIsActive(false);
-                setRedirectUrl("");
-                setSequence("");
-                setIsProductSale(false);
-                if (addFileRef.current) addFileRef.current.value = "";
-              }}>
+
+              <button
+                className="modal-close-btn"
+                onClick={() => {
+                  setShowModal(false);
+                  resetAddForm();
+                }}
+              >
                 <FaTimes />
               </button>
             </div>
 
             <form onSubmit={handleAddCategory} className="prakriti-form">
               <div className="form-group">
-                <label>Category Name <span className="required">*</span></label>
+                <label>
+                  Category Name <span className="required">*</span>
+                </label>
+
                 <input
                   type="text"
                   value={categoryName}
                   onChange={(e) => {
                     setCategoryName(e.target.value);
-                    if (e.target.value.trim()) {
-                      setErrors((prev) => ({ ...prev, categoryName: "" }));
-                    }
+                    setErrors((prev) => ({
+                      ...prev,
+                      categoryName: "",
+                    }));
                   }}
                   placeholder="Enter category name"
                   className={errors.categoryName ? "error-input" : ""}
                 />
+
                 {errors.categoryName && (
                   <p className="error-text">{errors.categoryName}</p>
                 )}
               </div>
 
-             <div className="form-group">
-  <label>
-    Redirect Screen <span className="required">*</span>
-  </label>
+              <div className="form-group">
+                <label>
+                  Redirect Screen <span className="required">*</span>
+                </label>
 
-  <select
-    value={redirectUrl}
-    className={errors.redirectUrl ? "error-input" : ""}
-    onChange={(e) => {
-      setRedirectUrl(e.target.value);
-      setErrors((prev) => ({
-        ...prev,
-        redirectUrl: ""
-      }));
-    }}
-  >
-    <option value="">Select Redirect Screen</option>
+                <select
+                  value={redirectUrl}
+                  className={errors.redirectUrl ? "error-input" : ""}
+                  onChange={(e) => {
+                    setRedirectUrl(e.target.value);
+                    setErrors((prev) => ({
+                      ...prev,
+                      redirectUrl: "",
+                    }));
+                  }}
+                >
+                  <option value="">Select Redirect Screen</option>
 
-    {redirectScreenOptions.map((option) => (
-      <option key={option.value} value={option.value}>
-        {option.label}
-      </option>
-    ))}
-  </select>
+                  {redirectScreenOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
 
-  {errors.redirectUrl && (
-    <p className="error-text">{errors.redirectUrl}</p>
-  )}
-</div>
+                {errors.redirectUrl && (
+                  <p className="error-text">{errors.redirectUrl}</p>
+                )}
+              </div>
 
               <div className="form-group">
-                <label>Category Code <span className="required">*</span></label>
+                <label>
+                  Category Code <span className="required">*</span>
+                </label>
+
                 <input
                   type="text"
                   value={CategoryCode}
                   onChange={(e) => {
                     const value = e.target.value.toUpperCase();
 
-
                     if (/[^A-Z]/.test(value)) {
-                      toast.error("Category code should contain only letters (A-Z)");
+                      toast.error(
+                        "Category code should contain only letters (A-Z)"
+                      );
                       return;
                     }
 
@@ -1264,74 +1328,94 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                     }));
                   }}
                   maxLength={5}
-                 placeholder="e.g. MEDIC only characters are allowed "
+                  placeholder="Enter 5-letter code"
                   className={errors.CategoryCode ? "error-input" : ""}
                 />
+
                 {errors.CategoryCode && (
                   <p className="error-text">{errors.CategoryCode}</p>
                 )}
               </div>
-                <div className="form-group">
-                <label>Sequence  <span className="required">*</span></label>
-                <div className="checkbox-row">
-               <input
-  type="number"
-  value={Sequence}
-  onChange={(e) => setSequence(e.target.value)}
-  placeholder="Enter Sequence for the Service Category"
-/>
-               
-                </div>
-                   {errors.Sequence && (
+
+              <div className="form-group">
+                <label>
+                  Sequence <span className="required">*</span>
+                </label>
+
+                <input
+                  type="number"
+                  value={Sequence}
+                  onChange={(e) => {
+                    setSequence(e.target.value);
+                    setErrors((prev) => ({
+                      ...prev,
+                      Sequence: "",
+                    }));
+                  }}
+                  placeholder="Enter sequence"
+                  className={errors.Sequence ? "error-input" : ""}
+                />
+
+                {errors.Sequence && (
                   <p className="error-text">{errors.Sequence}</p>
                 )}
               </div>
-              
 
               <div className="form-group">
-                <label>Category Image <span className="required">*</span></label>
+                <label>
+                  Category Image <span className="required">*</span>
+                </label>
+
                 <div className="upload-box1">
                   <input
                     ref={addFileRef}
                     type="file"
-                    accept="image/*"
+                    accept="image/png,image/jpeg"
                     id="categoryUpload"
-                   onChange={(e) => {
-  const file = e.target.files[0];
+                    style={{ display: "none" }}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
 
-  if (!file) return;
+                      if (!validateImageSize(file)) {
+                        e.target.value = "";
+                        setCategoryImage(null);
+                        return;
+                      }
 
-  if (!validateImageSize(file)) {
-    e.target.value = "";
-    setCategoryImage(null);
-    return;
-  }
+                      setCategoryImage(file);
 
-  setCategoryImage(file);
-
-  setErrors((prev) => ({
-    ...prev,
-    categoryImage: "",
-  }));
-}}
+                      setErrors((prev) => ({
+                        ...prev,
+                        categoryImage: "",
+                      }));
+                    }}
                   />
+
                   {categoryImage ? (
                     <div className="banner-preview-wrapper">
                       <div className="banner-preview-left">
                         <img
-                          src={URL.createObjectURL(categoryImage)}
+                          src={getImagePreview(categoryImage)}
                           alt="preview"
                           className="banner-preview-image"
                         />
                       </div>
+
                       <div className="banner-preview-actions">
                         <button
                           type="button"
                           className="preview-btn"
-                          onClick={() => window.open(URL.createObjectURL(categoryImage), "_blank")}
+                          onClick={() =>
+                            window.open(
+                              getImagePreview(categoryImage),
+                              "_blank"
+                            )
+                          }
                         >
                           <FiEye />
                         </button>
+
                         <button
                           type="button"
                           className="delete-btn-preview"
@@ -1356,12 +1440,12 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                     </label>
                   )}
                 </div>
+
                 {errors.categoryImage && (
                   <p className="error-text">{errors.categoryImage}</p>
                 )}
               </div>
 
-  
               <div className="form-group">
                 <label>Status</label>
                 <div className="checkbox-row">
@@ -1373,24 +1457,23 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                   <span>Active</span>
                 </div>
               </div>
-            
-<div className="form-group">
-  <label>Product Sale</label>
 
-  <div className="checkbox-row">
-    <input
-      type="checkbox"
-      checked={isProductSale}
-      onChange={(e) => setIsProductSale(e.target.checked)}
-    />
-    <span>Product Sale</span>
-  </div>
+              <div className="form-group">
+                <label>Product Sale</label>
+                <div className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={isProductSale}
+                    onChange={(e) => setIsProductSale(e.target.checked)}
+                  />
+                  <span>Product Sale</span>
+                </div>
 
-  <small style={{ color: "#6b7280", fontSize: "13px" }}>
-    Enable this option if products can be sold under this service category.
-  </small>
-</div>
-
+                <small style={{ color: "#6b7280", fontSize: "13px" }}>
+                  Enable this option if products can be sold under this
+                  service category.
+                </small>
+              </div>
 
               <div className="modal-footer">
                 <button
@@ -1398,19 +1481,12 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                   className="cancel-btn"
                   onClick={() => {
                     setShowModal(false);
-                    setCategoryName("");
-                    setCategoryCode("");
-                    setCategoryImage(null);
-                    setErrors({});
-                    setRedirectUrl("");
-                    setSequence("");
-                    setIsActive(false);
-                    setIsProductSale(false);
-                    if (addFileRef.current) addFileRef.current.value = "";
+                    resetAddForm();
                   }}
                 >
                   Cancel
                 </button>
+
                 <button
                   type="submit"
                   className="save-btn"
@@ -1424,190 +1500,185 @@ const handleRelatedSubcategorySelect = (subcategory) => {
         </div>
       )}
 
-
+      {/* EDIT CATEGORY MODAL */}
       {editModal && (
         <div
           className="prakriti-modal-overlay"
           onClick={() => {
             setEditModal(false);
-            setEditCategoryName("");
-            setEditCategoryCode("");
-            setEditCategoryImage(null);
-            setExistingImage("");
-            setEditCategoryId(null);
-            setEditErrors({});
-            setEditSequence("");
-            setRedirectUrl("");
-            setIsActive(false);
-            setIsProductSale(false);
+            resetEditForm();
           }}
         >
-          <div
-            className="prakriti-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="prakriti-modal" onClick={(e) => e.stopPropagation()}>
             <div className="prakriti-modal-header">
               <h2>Edit Category</h2>
-              <button className="modal-close-btn" onClick={() => {
-                setEditModal(false);
-                setEditCategoryName("");
-                setEditCategoryCode("");
-                setEditCategoryImage(null);
-                setExistingImage("");
-                setEditCategoryId(null);
-                setEditErrors({});
-                setEditSequence("");
-                setRedirectUrl("");
-                setIsActive(false);
-                setIsProductSale(false);
-              }}>
+
+              <button
+                className="modal-close-btn"
+                onClick={() => {
+                  setEditModal(false);
+                  resetEditForm();
+                }}
+              >
                 <FaTimes />
               </button>
             </div>
 
             <form onSubmit={handleUpdateCategory} className="prakriti-form">
               <div className="form-group">
-                <label>Category Name <span className="required">*</span></label>
+                <label>
+                  Category Name <span className="required">*</span>
+                </label>
+
                 <input
                   type="text"
                   value={editCategoryName}
                   onChange={(e) => {
                     setEditCategoryName(e.target.value);
-
-                    if (e.target.value.trim()) {
-                      setEditErrors((prev) => ({
-                        ...prev,
-                        categoryName: "",
-                      }));
-                    }
+                    setEditErrors((prev) => ({
+                      ...prev,
+                      categoryName: "",
+                    }));
                   }}
                   className={editErrors.categoryName ? "error-input" : ""}
                   placeholder="Enter category name"
                 />
+
                 {editErrors.categoryName && (
-                  <p className="error-text">
-                    {editErrors.categoryName}
-                  </p>
+                  <p className="error-text">{editErrors.categoryName}</p>
                 )}
               </div>
-           <div className="form-group">
-  <label>
-    Redirect Screen <span className="required">*</span>
-  </label>
-
-  <select
-    value={redirectUrl}
-    className={editErrors.redirectUrl ? "error-input" : ""}
-    onChange={(e) => {
-      setRedirectUrl(e.target.value);
-
-      setEditErrors((prev) => ({
-        ...prev,
-        redirectUrl: "",
-      }));
-    }}
-  >
-    <option value="">Select Redirect Screen</option>
-
-    {redirectScreenOptions.map((option) => (
-      <option key={option.value} value={option.value}>
-        {option.label}
-      </option>
-    ))}
-  </select>
-
-  {editErrors.redirectUrl && (
-    <p className="error-text">
-      {editErrors.redirectUrl}
-    </p>
-  )}
-</div>
-                            <div className="form-group">
-                <label>Sequence <span className="required">*</span></label>
-                <div className="checkbox-row">
-                  <input
-                    type="number"  
-                    value={EditSequence}    
-                    onChange={(e) => {
-                      setEditSequence(e.target.value);
-                      setEditErrors((prev) => ({ ...prev, EditSequence: "" }));
-                    }}
-                    placeholder='Enter Sequence for the Service Category'
-
-                  />
-      
-                </div>
-                                         {editErrors.EditSequence && (
-    <p className="error-text">
-      {editErrors.EditSequence}
-    </p>
-  )}
-                </div>
-   
 
               <div className="form-group">
-                <label>Category Image <span className="required">*</span></label>
+                <label>
+                  Redirect Screen <span className="required">*</span>
+                </label>
+
+                <select
+                  value={redirectUrl}
+                  className={editErrors.redirectUrl ? "error-input" : ""}
+                  onChange={(e) => {
+                    setRedirectUrl(e.target.value);
+                    setEditErrors((prev) => ({
+                      ...prev,
+                      redirectUrl: "",
+                    }));
+                  }}
+                >
+                  <option value="">Select Redirect Screen</option>
+
+                  {redirectScreenOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+
+                {editErrors.redirectUrl && (
+                  <p className="error-text">{editErrors.redirectUrl}</p>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label>
+                  Sequence <span className="required">*</span>
+                </label>
+
+                <input
+                  type="number"
+                  value={EditSequence}
+                  onChange={(e) => {
+                    setEditSequence(e.target.value);
+                    setEditErrors((prev) => ({
+                      ...prev,
+                      EditSequence: "",
+                    }));
+                  }}
+                  placeholder="Enter sequence"
+                  className={editErrors.EditSequence ? "error-input" : ""}
+                />
+
+                {editErrors.EditSequence && (
+                  <p className="error-text">{editErrors.EditSequence}</p>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label>
+                  Category Image <span className="required">*</span>
+                </label>
+
                 <div className="upload-box1">
                   <input
                     ref={editFileRef}
                     type="file"
-                    accept="image/*"
+                    accept="image/png,image/jpeg"
                     id="editCategoryUpload"
-                    style={{ display: "none" }}onChange={(e) => {
-  const file = e.target.files[0];
+                    style={{ display: "none" }}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
 
-  if (!file) return;
+                      if (!validateImageSize(file)) {
+                        e.target.value = "";
+                        setEditCategoryImage(null);
+                        return;
+                      }
 
-  if (!validateImageSize(file)) {
-    e.target.value = "";
-    setEditCategoryImage(null);
-    return;
-  }
+                      setEditCategoryImage(file);
 
-  setEditCategoryImage(file);
+                      setEditErrors((prev) => ({
+                        ...prev,
+                        categoryImage: "",
+                      }));
+                    }}
+                  />
 
-  setEditErrors((prev) => ({
-    ...prev,
-    categoryImage: "",
-  }));
-}}
-                    
-             />
-                  {(editCategoryImage || existingImage) ? (
+                  {editCategoryImage || existingImage ? (
                     <div className="banner-preview-wrapper">
                       <div className="banner-preview-left">
                         <img
                           src={
                             editCategoryImage
-                              ? URL.createObjectURL(editCategoryImage)
+                              ? getImagePreview(editCategoryImage)
                               : existingImage
                           }
                           alt="preview"
                           className="banner-preview-image"
                         />
                       </div>
+
                       <div className="banner-preview-actions">
                         <button
                           type="button"
                           className="preview-btn"
-                          onClick={() => window.open(
-                            editCategoryImage
-                              ? URL.createObjectURL(editCategoryImage)
-                              : existingImage,
-                            "_blank"
-                          )}
+                          onClick={() =>
+                            window.open(
+                              editCategoryImage
+                                ? getImagePreview(editCategoryImage)
+                                : existingImage,
+                              "_blank"
+                            )
+                          }
                         >
                           <FiEye />
                         </button>
-                        <label htmlFor="editCategoryUpload" className="preview-btn" style={{ cursor: "pointer" }}>
+
+                        <label
+                          htmlFor="editCategoryUpload"
+                          className="preview-btn"
+                          style={{ cursor: "pointer" }}
+                        >
                           <FiUpload />
                         </label>
+
                         <button
                           type="button"
                           className="delete-btn-preview"
                           onClick={() => {
                             setEditCategoryImage(null);
                             setExistingImage("");
+
                             if (editFileRef.current) {
                               editFileRef.current.value = "";
                             }
@@ -1618,7 +1689,10 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                       </div>
                     </div>
                   ) : (
-                    <label htmlFor="editCategoryUpload" className="upload-label">
+                    <label
+                      htmlFor="editCategoryUpload"
+                      className="upload-label"
+                    >
                       <div className="upload-content">
                         <span className="upload-icon">⬆</span>
                         <p>Click to upload category image</p>
@@ -1626,13 +1700,11 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                     </label>
                   )}
                 </div>
+
                 {editErrors.categoryImage && (
                   <p className="error-text">{editErrors.categoryImage}</p>
                 )}
-
               </div>
-
-
 
               <div className="form-group">
                 <label>Status</label>
@@ -1646,41 +1718,40 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                 </div>
               </div>
 
-<div className="form-group">
-  <label>Product Sale</label>
+              <div className="form-group">
+                <label>Product Sale</label>
+                <div className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={isProductSale}
+                    onChange={(e) => setIsProductSale(e.target.checked)}
+                  />
+                  <span>Product Sale</span>
+                </div>
 
-  <div className="checkbox-row">
-    <input
-      type="checkbox"
-      checked={isProductSale}
-      onChange={(e) => setIsProductSale(e.target.checked)}
-    />
-    <span>Product Sale</span>
-  </div>
-
-  <small style={{ color: "#6b7280", fontSize: "13px" }}>
-    Enable this option if products can be sold under this service category.
-  </small>
-</div>
-              
+                <small style={{ color: "#6b7280", fontSize: "13px" }}>
+                  Enable this option if products can be sold under this
+                  service category.
+                </small>
+              </div>
 
               <div className="modal-footer">
-                <button type="button" className="cancel-btn" onClick={() => {
-                  setEditModal(false);
-                  setEditCategoryName("");
-                  setEditCategoryCode("");
-                  setEditCategoryImage(null);
-                  setExistingImage("");
-                  setEditCategoryId(null);
-                  setEditErrors({});
-                  setEditSequence("");
-                  setRedirectUrl("");
-                  setIsActive(false);
-                  setIsProductSale(false);
-                }}>
+                <button
+                  type="button"
+                  className="cancel-btn"
+                  onClick={() => {
+                    setEditModal(false);
+                    resetEditForm();
+                  }}
+                >
                   Cancel
                 </button>
-                <button type="submit" className="save-btn" disabled={submitLoading}>
+
+                <button
+                  type="submit"
+                  className="save-btn"
+                  disabled={submitLoading}
+                >
                   {submitLoading ? "Updating..." : "Update Category"}
                 </button>
               </div>
@@ -1689,28 +1760,21 @@ const handleRelatedSubcategorySelect = (subcategory) => {
         </div>
       )}
 
+      {/* DELETE MODAL */}
       {deleteModal && (
-        <div className="modal"onClick={() => setDeleteModal(false)}>
-          <div className="modal-content"
-            onClick={(e) => e.stopPropagation()}>
-            <h3>
-              Are you sure you want to delete this Category?
-            </h3>
+        <div className="modal" onClick={() => setDeleteModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>Are you sure you want to delete this Category?</h3>
 
             <div className="form-buttons">
               <button
                 className="otp-btn verify-btn"
-                onClick={() => {
-                  handleDelete(categoryId);
-                  setDeleteModal(false);
-                }}
+                onClick={() => handleDelete(categoryId)}
               >
                 Yes
               </button>
 
-              <button
-                onClick={() => setDeleteModal(false)}
-              >
+              <button onClick={() => setDeleteModal(false)}>
                 No
               </button>
             </div>
@@ -1718,16 +1782,27 @@ const handleRelatedSubcategorySelect = (subcategory) => {
         </div>
       )}
 
-
+      {/* IMAGE PREVIEW */}
       {previewImage && (
-        <div className="prakriti-modal-overlay" onClick={() => setPreviewImage("")}>
-          <div className="prakriti-modal" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="prakriti-modal-overlay"
+          onClick={() => setPreviewImage("")}
+        >
+          <div
+            className="prakriti-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="prakriti-modal-header">
               <h2>Image Preview</h2>
-              <button className="modal-close-btn" onClick={() => setPreviewImage("")}>
+
+              <button
+                className="modal-close-btn"
+                onClick={() => setPreviewImage("")}
+              >
                 <FaTimes />
               </button>
             </div>
+
             <div style={{ textAlign: "center", padding: "20px" }}>
               <img
                 src={previewImage}
@@ -1743,19 +1818,21 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                   borderRadius: "10px",
                 }}
               />
-
             </div>
+
             <div className="modal-footer">
-              <button className="cancel-btn" onClick={() => setPreviewImage("")}>
+              <button
+                className="cancel-btn"
+                onClick={() => setPreviewImage("")}
+              >
                 Close
               </button>
             </div>
           </div>
         </div>
       )}
-      
 
-
+      {/* STATUS CONFIRMATION MODAL */}
       {statusModal && selectedCategory && (
         <div
           className="activeModal-overlay"
@@ -1764,11 +1841,7 @@ const handleRelatedSubcategorySelect = (subcategory) => {
             setSelectedCategory(null);
           }}
         >
-          <div
-            className="activeModal"
-            onClick={(e) => e.stopPropagation()}
-          >
-
+          <div className="activeModal" onClick={(e) => e.stopPropagation()}>
             <button
               className="activeModal-close"
               onClick={() => {
@@ -1779,9 +1852,7 @@ const handleRelatedSubcategorySelect = (subcategory) => {
               ×
             </button>
 
-            <div className="activeModal-icon">
-              ⚠️
-            </div>
+            <div className="activeModal-icon">⚠️</div>
 
             <h2 className="activeModal-title">
               Confirm Status Change
@@ -1796,16 +1867,13 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                     : "active-text"
                 }
               >
-                {selectedCategory.is_active
-                  ? " Inactive "
-                  : " Active "}
+                {selectedCategory.is_active ? " Inactive " : " Active "}
               </span>
               this category?
             </p>
 
             <div className="activeModal-card">
               <h4>{selectedCategory.name}</h4>
-
             </div>
 
             <div className="activeModal-footer">
@@ -1820,10 +1888,11 @@ const handleRelatedSubcategorySelect = (subcategory) => {
               </button>
 
               <button
-                className={`activeModal-confirm ${selectedCategory.is_active
-                  ? "deactivate-btn"
-                  : "activate-btn"
-                  }`}
+                className={`activeModal-confirm ${
+                  selectedCategory.is_active
+                    ? "deactivate-btn"
+                    : "activate-btn"
+                }`}
                 onClick={() => {
                   updateCategoryStatus(
                     selectedCategory.id,
@@ -1834,333 +1903,376 @@ const handleRelatedSubcategorySelect = (subcategory) => {
                   setSelectedCategory(null);
                 }}
               >
-                Yes,{" "}
-                {selectedCategory.is_active
-                  ? "Inactive"
-                  : "Active"}
+                Yes, {selectedCategory.is_active ? "Inactive" : "Active"}
               </button>
             </div>
-
           </div>
         </div>
       )}
+
+      {/* ------------------------------------------------
+          RELATED CATEGORY DRAWER
+      ------------------------------------------------ */}
+
       {showRelatedDrawer && (
-  <div
-    className="related-drawer-overlay"
-    onMouseDown={(e) => {
-      if (e.target === e.currentTarget) {
-        setShowRelatedDrawer(false);
-      }
-    }}
-  >
-    <div className="related-drawer">
-
-      {/* Header */}
-      <div className="related-drawer-header">
-        <div>
-          <h2>Related Category Details</h2>
-          <p>
-            Explore all categories connected to this service.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="related-drawer-close"
-          onClick={() => setShowRelatedDrawer(false)}
+        <div
+          className="related-drawer-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) {
+              closeRelatedDrawer();
+            }
+          }}
         >
-          <FaTimes />
-        </button>
-      </div>
+          <div className="related-drawer">
 
-      {relatedLoading ? (
-        <div className="related-drawer-loading">
-          Loading related details...
-        </div>
-      ) : relatedData ? (
-        <div className="related-drawer-body">
-
-          {/* Selected Service Category */}
-          <div className="related-service-card">
-            <div className="related-service-image">
-              {relatedData.selection?.service_category?.image_url ? (
-                <img
-                  src={relatedData.selection.service_category.image_url}
-                  alt="Service Category"
-                />
-              ) : (
-                <span>📁</span>
-              )}
-            </div>
-
-            <div>
-              <span className="related-small-label">
-                SERVICE CATEGORY
-              </span>
-
-              <h3>
-                {relatedData.selection?.service_category?.name || "N/A"}
-              </h3>
-
-              <span className="related-code">
-                {relatedData.selection?.service_category?.code || "N/A"}
-              </span>
-            </div>
-          </div>
-
-          {/* Summary */}
-          <div className="related-summary-grid">
-            <div className="related-summary-card">
-              <span>Product Categories</span>
-              <strong>{relatedProductCategories.length}</strong>
-            </div>
-
-            <div className="related-summary-card">
-              <span>Subcategories</span>
-              <strong>{relatedSubcategories.length}</strong>
-            </div>
-
-            <div className="related-summary-card">
-              <span>Brands</span>
-              <strong>{relatedBrands.length}</strong>
-            </div>
-
-            <div className="related-summary-card">
-              <span>Products</span>
-              <strong>{relatedProducts.length}</strong>
-            </div>
-          </div>
-
-          {/* Product Categories */}
-          <div className="related-section">
-
-            <div className="related-section-heading">
-              <h3>Product Categories</h3>
+            {/* HEADER */}
+            <div className="related-drawer-header">
+              <div>
+                <h2>Related Category Details</h2>
+                <p>Explore all categories connected to this service.</p>
+              </div>
 
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedRelatedProductCategory(null);
-                  setSelectedRelatedSubcategory(null);
-                }}
+                className="related-drawer-close"
+                onClick={closeRelatedDrawer}
+                aria-label="Close drawer"
               >
-                View All
+                <FaTimes />
               </button>
             </div>
 
-            <div className="related-list">
+            {/* CONTENT */}
+            {relatedLoading ? (
+              <div className="related-drawer-loading">
+                Loading related details...
+              </div>
+            ) : relatedData ? (
+              <div className="related-drawer-body">
 
-              {relatedProductCategories.length > 0 ? (
-                relatedProductCategories.map((category) => (
-                  <div
-                    key={category.id}
-                    className={`related-list-item ${
-                      selectedRelatedProductCategory?.id === category.id
-                        ? "related-item-active"
-                        : ""
-                    }`}
-                    onClick={() =>
-                      handleRelatedProductCategorySelect(category)
-                    }
-                  >
-                    <div className="related-list-image">
-                      {category.image_url ? (
-                        <img src={category.image_url} alt={category.name} />
-                      ) : (
-                        "📁"
-                      )}
-                    </div>
-
-                    <div className="related-list-info">
-                      <strong>{category.name}</strong>
-                      <span>{category.code}</span>
-                    </div>
-
-                    <span className="related-arrow">›</span>
-                  </div>
-                ))
-              ) : (
-                <p className="related-empty">No product categories found.</p>
-              )}
-
-            </div>
-          </div>
-
-          {/* Subcategories */}
-          <div className="related-section">
-
-            <div className="related-section-heading">
-              <h3>
-                Subcategories
-                {selectedRelatedProductCategory &&
-                  ` - ${selectedRelatedProductCategory.name}`}
-              </h3>
-
-              {selectedRelatedProductCategory && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedRelatedSubcategory(null)}
-                >
-                  View All
-                </button>
-              )}
-            </div>
-
-            <div className="related-list">
-
-              {filteredRelatedSubcategories.length > 0 ? (
-                filteredRelatedSubcategories.map((subcategory) => (
-                  <div
-                    key={subcategory.id}
-                    className={`related-list-item ${
-                      selectedRelatedSubcategory?.id === subcategory.id
-                        ? "related-item-active"
-                        : ""
-                    }`}
-                    onClick={() =>
-                      handleRelatedSubcategorySelect(subcategory)
-                    }
-                  >
-                    <div className="related-list-image">
-                      {subcategory.image_url ? (
+                {/* SERVICE CATEGORY */}
+                {relatedData.selection?.service_category && (
+                  <div className="related-service-card">
+                    <div className="related-service-image">
+                      {relatedData.selection.service_category.image_url ? (
                         <img
-                          src={subcategory.image_url}
-                          alt={subcategory.name}
+                          src={
+                            relatedData.selection.service_category.image_url
+                          }
+                          alt="Service Category"
                         />
                       ) : (
-                        "📁"
+                        <span>📁</span>
                       )}
                     </div>
 
-                    <div className="related-list-info">
-                      <strong>{subcategory.name}</strong>
-                      <span>{subcategory.code}</span>
-                    </div>
-
-                    <span className="related-arrow">›</span>
-                  </div>
-                ))
-              ) : (
-                <p className="related-empty">No subcategories found.</p>
-              )}
-
-            </div>
-          </div>
-
-          {/* Brands */}
-          <div className="related-section">
-
-            <div className="related-section-heading">
-              <h3>Related Brands</h3>
-            </div>
-
-            <div className="related-brand-grid">
-
-              {relatedBrands.length > 0 ? (
-                relatedBrands.map((brand) => (
-                  <div className="related-brand-card" key={brand.id}>
-                    {brand.logo ? (
-                      <img src={brand.logo} alt={brand.name} />
-                    ) : (
-                      <span>🏷️</span>
-                    )}
-
-                    <strong>{brand.name}</strong>
-                  </div>
-                ))
-              ) : (
-                <p className="related-empty">No brands found.</p>
-              )}
-
-            </div>
-          </div>
-
-          {/* Products */}
-          <div className="related-section">
-
-            <div className="related-section-heading">
-              <h3>
-                Related Products ({filteredRelatedProducts.length})
-              </h3>
-
-              {selectedRelatedSubcategory && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedRelatedSubcategory(null)}
-                >
-                  View All
-                </button>
-              )}
-            </div>
-
-            <div className="related-products-list">
-
-              {filteredRelatedProducts.length > 0 ? (
-                filteredRelatedProducts.map((product) => (
-                  <div className="related-product-card" key={product.id}>
-
-                    <div className="related-product-details">
-                      <strong>{product.name}</strong>
-
-                      <span>
-                        Category: {product.product_category_name || "N/A"}
+                    <div>
+                      <span className="related-small-label">
+                        SERVICE CATEGORY
                       </span>
 
-                      <span>
-                        Subcategory: {product.product_subcategory_name || "N/A"}
-                      </span>
+                      <h3>
+                        {relatedData.selection.service_category.name || "N/A"}
+                      </h3>
 
-                      <span>
-                        Brand: {product.brand_name || "N/A"}
-                      </span>
-
-                      <span>
-                        Status: {product.is_active ? "Active" : "Inactive"}
+                      <span className="related-code">
+                        {relatedData.selection.service_category.code || "N/A"}
                       </span>
                     </div>
+                  </div>
+                )}
 
-                    <div className="related-variants">
-                      <span>
-                        {product.variants?.length || 0} Variants
-                      </span>
+                {/* PRODUCT CATEGORY */}
+                {relatedProductCategories.length > 0 && (
+                  <div className="related-section">
+                    <div className="related-section-heading">
+                      <h3>Product Categories</h3>
+                      <span>{relatedProductCategories.length}</span>
+                    </div>
 
-                      {product.variants?.map((variant) => (
+                    <div className="related-list">
+                      {relatedProductCategories.map((category) => (
                         <div
-                          key={variant.id}
-                          className="related-variant-item"
+                          key={category.id}
+                          role="button"
+                          tabIndex={0}
+                          className="related-list-item"
+                          onClick={() =>
+                            handleRelatedProductCategorySelect(category)
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleRelatedProductCategorySelect(category);
+                            }
+                          }}
                         >
-                          <span>{variant.title}</span>
+                          <div className="related-list-image">
+                            {category.image_url ? (
+                              <img
+                                src={category.image_url}
+                                alt={category.name}
+                              />
+                            ) : (
+                              "📁"
+                            )}
+                          </div>
 
-                          {variant.is_default && (
-                            <span className="related-default-badge">
-                              Default
-                            </span>
-                          )}
+                          <div className="related-list-info">
+                            <strong>{category.name || "N/A"}</strong>
+                            <span>{category.code || "N/A"}</span>
+                          </div>
                         </div>
                       ))}
                     </div>
-
                   </div>
-                ))
-              ) : (
-                <p className="related-empty">
-                  No related products found.
-                </p>
-              )}
+                )}
 
-            </div>
+                {/* SUBCATEGORIES */}
+                {filteredRelatedSubcategories.length > 0 && (
+                  <div className="related-section">
+                    <div className="related-section-heading">
+                      <h3>Subcategories</h3>
+                      <span>{filteredRelatedSubcategories.length}</span>
+                    </div>
+
+                    <div className="related-list">
+                      {filteredRelatedSubcategories.map((subcategory) => (
+                        <div
+                          key={subcategory.id}
+                          role="button"
+                          tabIndex={0}
+                          className="related-list-item"
+                          onClick={() =>
+                            handleRelatedSubcategorySelect(subcategory)
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleRelatedSubcategorySelect(subcategory);
+                            }
+                          }}
+                        >
+                          <div className="related-list-image">
+                            {subcategory.image_url ? (
+                              <img
+                                src={subcategory.image_url}
+                                alt={subcategory.name}
+                              />
+                            ) : (
+                              "📁"
+                            )}
+                          </div>
+
+                          <div className="related-list-info">
+                            <strong>{subcategory.name || "N/A"}</strong>
+                            <span>{subcategory.code || "N/A"}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* RELATED BRANDS - CLICKABLE */}
+                {relatedBrands.length > 0 && (
+                  <div className="related-section">
+                    <div className="related-section-heading">
+                      <h3>Related Brands</h3>
+                      <span>{relatedBrands.length}</span>
+                    </div>
+
+                    <div className="related-list">
+                      {relatedBrands.map((brand) => (
+                        <div
+                          key={brand.id}
+                          role="button"
+                          tabIndex={0}
+                          className="related-list-item"
+                          title="View Brand Details"
+                          onClick={() => handleRelatedBrandSelect(brand)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleRelatedBrandSelect(brand);
+                            }
+                          }}
+                        >
+                          <div className="related-list-image">
+                            {brand.logo || brand.image_url ? (
+                              <img
+                                src={brand.logo || brand.image_url}
+                                alt={brand.name || "Brand"}
+                                onError={(e) => {
+                                  e.currentTarget.style.display = "none";
+                                }}
+                              />
+                            ) : (
+                              <span>🏷️</span>
+                            )}
+                          </div>
+
+                          <div className="related-list-info">
+                            <strong>{brand.name || "N/A"}</strong>
+                            <span>
+                              {brand.code || "View Brand Details"}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* RELATED PRODUCTS */}
+                <div className="related-section">
+                  <div className="related-section-heading">
+                    <h3>
+                      Related Products ({filteredRelatedProducts.length})
+                    </h3>
+                  </div>
+
+                  <div className="related-products-list">
+                    {filteredRelatedProducts.length > 0 ? (
+                      filteredRelatedProducts.map((product) => (
+                        <div
+                          className="related-product-card"
+                          key={product.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() =>
+                            handleRelatedProductSelect(product)
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleRelatedProductSelect(product);
+                            }
+                          }}
+                        >
+                          {/* PRODUCT IMAGE */}
+                          <div className="related-product-image">
+                            {product.image_url ? (
+                              <img
+                                src={product.image_url}
+                                alt={
+                                  product.name ||
+                                  product.title ||
+                                  "Product"
+                                }
+                                onError={(e) => {
+                                  e.currentTarget.style.display = "none";
+                                  const fallback =
+                                    e.currentTarget.parentElement.querySelector(
+                                      ".related-product-no-image"
+                                    );
+                                  if (fallback) {
+                                    fallback.style.display = "flex";
+                                  }
+                                }}
+                              />
+                            ) : null}
+
+                            <div
+                              className="related-product-no-image"
+                              style={{
+                                display: product.image_url ? "none" : "flex",
+                              }}
+                            >
+                              📦
+                            </div>
+                          </div>
+
+                          {/* PRODUCT INFORMATION */}
+                          <div className="related-product-details">
+                            <strong>
+                              {product.name || product.title || "N/A"}
+                            </strong>
+
+                            <span>
+                              Category:{" "}
+                              {product.product_category_name || "N/A"}
+                            </span>
+
+                            <span>
+                              Subcategory:{" "}
+                              {product.product_subcategory_name || "N/A"}
+                            </span>
+
+                            <span>
+                              Brand: {product.brand_name || "N/A"}
+                            </span>
+
+                            <span>
+                              Status:{" "}
+                              {product.is_active ? "Active" : "Inactive"}
+                            </span>
+
+                            <span className="related-product-view">
+                              View Product Details →
+                            </span>
+                          </div>
+
+                          {/* PRODUCT VARIANTS */}
+                          <div className="related-variants">
+                            <span className="related-variant-count">
+                              {product.variants?.length || 0} Variants
+                            </span>
+
+                            {product.variants?.length > 0 ? (
+                              product.variants.map((variant) => (
+                                <div
+                                  key={variant.id}
+                                  className="related-variant-item"
+                                >
+                                  <span>
+                                    {variant.title || "Untitled Variant"}
+                                  </span>
+
+                                  {variant.is_default && (
+                                    <span className="related-default-badge">
+                                      Default
+                                    </span>
+                                  )}
+                                </div>
+                              ))
+                            ) : (
+                              <span className="related-no-variants">
+                                No variants
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="related-empty">
+                        No related products found.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* EMPTY STATE */}
+                {!relatedProductCategories.length &&
+                  !relatedSubcategories.length &&
+                  !relatedBrands.length &&
+                  !filteredRelatedProducts.length &&
+                  !relatedData.selection?.service_category && (
+                    <div className="related-empty">
+                      No related information available.
+                    </div>
+                  )}
+
+              </div>
+            ) : (
+              <div className="related-drawer-loading">
+                No related details available.
+              </div>
+            )}
           </div>
-
-        </div>
-      ) : (
-        <div className="related-drawer-loading">
-          No related details available.
         </div>
       )}
 
-    </div>
-  </div>
-)}
       <ToastContainer
         position="top-center"
         autoClose={5000}
