@@ -1,0 +1,304 @@
+
+.ots-page {
+  width: 100%;
+  padding: 20px 28px;
+  box-sizing: border-box;
+}
+
+.ots-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: #e9eeec;
+  border-radius: 6px;
+}
+
+.ots-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.8),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: ots-shimmer 1.5s infinite;
+}
+
+@keyframes ots-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Header */
+
+.ots-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.ots-title {
+  width: 160px;
+  height: 28px;
+  margin-bottom: 15px;
+}
+
+.ots-header-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.ots-badge {
+  width: 90px;
+  height: 24px;
+  border-radius: 20px;
+}
+
+.ots-meta {
+  width: 120px;
+  height: 14px;
+}
+
+.ots-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 9px;
+}
+
+.ots-small {
+  width: 85px;
+  height: 13px;
+}
+
+.ots-price {
+  width: 125px;
+  height: 27px;
+}
+
+/* Tiles */
+
+.ots-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.ots-tile {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e5e9e7;
+  border-radius: 12px;
+}
+
+.ots-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.ots-tile-content {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ots-value {
+  width: 110px;
+  height: 18px;
+}
+
+/* Main Grid */
+
+.ots-main-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr 0.95fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.ots-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Cards */
+
+.ots-card {
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e5e9e7;
+  border-radius: 12px;
+}
+
+.ots-heading {
+  width: 145px;
+  height: 19px;
+  margin-bottom: 22px;
+}
+
+/* Products */
+
+.ots-product {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px 0;
+  border-top: 1px solid #edf0ef;
+}
+
+.ots-product-image {
+  width: 62px;
+  height: 62px;
+  flex-shrink: 0;
+}
+
+.ots-product-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ots-product-name {
+  width: 75%;
+  height: 15px;
+}
+
+.ots-product-meta {
+  width: 65%;
+  height: 12px;
+}
+
+.ots-product-price {
+  width: 65px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+/* Rows */
+
+.ots-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.ots-row-label {
+  width: 95px;
+  height: 13px;
+}
+
+.ots-row-value {
+  width: 100px;
+  height: 14px;
+}
+
+/* Timeline */
+
+.ots-timeline {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0 25px;
+}
+
+.ots-dot {
+  width: 25px;
+  height: 25px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.ots-timeline-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ots-timeline-title {
+  width: 70%;
+  height: 15px;
+}
+
+.ots-timeline-time {
+  width: 45%;
+  height: 12px;
+}
+
+.ots-timeline-desc {
+  width: 90%;
+  height: 12px;
+}
+
+/* Address */
+
+.ots-address-line {
+  width: 95%;
+  height: 13px;
+  margin-bottom: 12px;
+}
+
+.ots-address-line.short {
+  width: 65%;
+  margin-bottom: 20px;
+}
+
+/* Responsive */
+
+@media (max-width: 1100px) {
+  .ots-main-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ots-column:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .ots-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .ots-page {
+    padding: 15px;
+  }
+
+  .ots-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ots-total {
+    align-items: flex-start;
+  }
+
+  .ots-main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ots-column:last-child {
+    grid-column: auto;
+  }
+
+  .ots-tiles {
+    grid-template-columns: 1fr;
+  }
+}

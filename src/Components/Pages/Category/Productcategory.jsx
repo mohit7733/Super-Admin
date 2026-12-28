@@ -985,6 +985,7 @@ const handleOpenRelatedDrawer = async (item) => {
     setRelatedLoading(false);
   }
 };
+
   return (
     <>
       <div className="page-header">
@@ -1176,7 +1177,7 @@ const handleOpenRelatedDrawer = async (item) => {
 
                   <td>
   <strong
-    className="productcategory-clickable-name"
+      className="service-category-related-click"
     onClick={() => handleOpenRelatedDrawer(item)}
     title="View Related Details"
   >
@@ -1875,7 +1876,7 @@ onChange={(e) => {
         </div>
       )}
 
-      {/* DELETE CONFIRMATION */}
+  
       {deleteModal && (
         <div className="modal" onClick={() => setDeleteModal(false)}>
           <div
@@ -1910,7 +1911,7 @@ onChange={(e) => {
         </div>
       )}
 
-      {/* STATUS CONFIRMATION */}
+    
       {productCategoryStatusModal && selectedProductCategory && (
         <div
           className="activeModal-overlay"
@@ -2008,7 +2009,7 @@ onChange={(e) => {
         </div>
       )}
 
-      {/* IMAGE PREVIEW */}
+   
       {ProductPreviewImage && (
         <div
           className="prakriti-modal-overlay"

@@ -7,6 +7,8 @@ import BASE_URL from "../../../Base";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useNavigate } from "react-router-dom";
+import Categoryrelated from "../Category/Categoryrelated";
+
 import ExcelJS from "exceljs";
 import "./Disease.css";
 
@@ -76,6 +78,11 @@ const Disease = () => {
 
   const diseaseFileRef = useRef(null);
   const healthCategoryInputRef = useRef(null);
+
+  // Related disease drawer state
+  const [isRelatedDrawerOpen, setIsRelatedDrawerOpen] = useState(false);
+  const [relatedLoading, setRelatedLoading] = useState(false);
+  const [relatedData, setRelatedData] = useState(null);
 
   // Image validation: maximum 5 MB
   const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -1237,6 +1244,70 @@ const getServiceCategoryList = async () => {
     }
   };
 
+  const handleOpenRelatedDrawer = async (item) => {
+    const token = sessionStorage.getItem("superadmin_token");
+
+    if (!token) {
+      toast.error("Session expired. Please login again");
+      navigate("/login");
+      return;
+    }
+
+    if (!item?.id) {
+      toast.error("Disease ID is not available");
+      return;
+    }
+
+    setIsRelatedDrawerOpen(true);
+    setRelatedLoading(true);
+    setRelatedData(null);
+
+    try {
+      const response = await fetch(
+        `${BASE_URL}/user/admin/category-related/?health_disease_id=${encodeURIComponent(item.id)}`,
+        {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+            "ngrok-skip-browser-warning": "true",
+          },
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        toast.error("Session expired. Please login again");
+        navigate("/login");
+        setIsRelatedDrawerOpen(false);
+        return;
+      }
+
+      const responseText = await response.text();
+      let result = {};
+
+      try {
+        result = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        throw new Error("Invalid server response");
+      }
+
+      if (!response.ok || result.success === false) {
+        toast.error(result.message || "Failed to fetch related details");
+        setIsRelatedDrawerOpen(false);
+        return;
+      }
+
+      setRelatedData(result.data ?? null);
+    } catch (error) {
+      console.error("Disease Related Details Error:", error);
+      toast.error(error.message || "Failed to fetch related details");
+      setIsRelatedDrawerOpen(false);
+    } finally {
+      setRelatedLoading(false);
+    }
+  };
+
   const clearFilters = () => {
     setSearchTerm("");
     setStatusFilter("all");
@@ -1446,7 +1517,13 @@ const getServiceCategoryList = async () => {
                   <td>{(currentpage - 1) * pagesize + index + 1}</td>
 
                   <td>
-                    <strong>{item.name}</strong>
+                    <strong
+                      className="disease-related-click"
+                      onClick={() => handleOpenRelatedDrawer(item)}
+                      title="View Related Details"
+                    >
+                      {item.name}
+                    </strong>
 
                     {item.id && (
                       <div className="category-id-wrapper">
@@ -2678,6 +2755,16 @@ const getServiceCategoryList = async () => {
           </div>
         </div>
       )}
+
+      <Categoryrelated
+        isOpen={isRelatedDrawerOpen}
+        onClose={() => {
+          setIsRelatedDrawerOpen(false);
+          setRelatedData(null);
+        }}
+        loading={relatedLoading}
+        relatedData={relatedData}
+      />
 
       <ToastContainer position="top-center" autoClose={2000} />
     </>

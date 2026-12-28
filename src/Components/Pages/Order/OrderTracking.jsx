@@ -3,13 +3,14 @@ import "./OrderTracking.css";
 import { useParams, useNavigate } from "react-router-dom";
 import BASE_URL from "../../../Base";
 import { toast } from "react-toastify";
+import OrderTrackingSkeleton from "./OrderTrackingSkeleton";
 
 export default function OrderTracking() {
   const { OrderId } = useParams();
   const navigate = useNavigate();
 
   const [orderDetail, setOrderDetail] = useState(null);
-  const [orderLoading, setOrderLoading] = useState(false);
+  const [orderLoading, setOrderLoading] = useState(true);
   const [orderError, setOrderError] = useState(null);
 
   const getValue = (value) => {
@@ -153,15 +154,9 @@ export default function OrderTracking() {
     }
   }, [OrderId]);
 
-  if (orderLoading) {
-    return (
-      <div className="ordertracking-page">
-        <div className="ordertracking-loading">
-          Loading order details...
-        </div>
-      </div>
-    );
-  }
+ if (orderLoading) {
+  return <OrderTrackingSkeleton />;
+}
 
   if (orderError || !orderDetail) {
     return (

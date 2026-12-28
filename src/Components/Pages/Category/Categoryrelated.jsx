@@ -1,5 +1,6 @@
 
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import { FaTimes } from "react-icons/fa";
 import "./CategoryRelated.css";
 
@@ -9,6 +10,8 @@ const Categoryrelated = ({
   loading,
   relatedData,
 }) => {
+  const navigate = useNavigate();
+
   if (!isOpen) return null;
 
   const selection = relatedData?.selection || {};
@@ -186,39 +189,126 @@ const Categoryrelated = ({
     sections: [],
   };
 
-  // Common helper: only return non-empty arrays
+  // Get valid items
   const getValidItems = (key) => {
     const items = related?.[key];
+
     return Array.isArray(items) && items.length > 0
       ? items
       : [];
   };
 
+  // Get image
   const getImage = (item, field) => {
     return item?.[field] || null;
   };
 
+  // Navigate to product subcategory
+  const handleSubcategoryClick = (item) => {
+    onClose();
+
+    navigate("/main/subcategory", {
+      state: {
+        subcategoryId: item?.id,
+        subcategoryName: item?.name,
+      },
+    });
+  };
+
+  // Navigate to brand page
+  const handleBrandClick = (item) => {
+    if (!item?.id) {
+      console.error("Brand ID not found:", item);
+      return;
+    }
+
+    onClose();
+
+    navigate("/product/brandname", {
+      state: {
+        brandId: item.id,
+        brandName: item.name,
+      },
+    });
+  };
+
+  // Navigate to product detail
+  const handleProductClick = (item) => {
+    if (!item?.id) {
+      console.error("Product ID not found:", item);
+      return;
+    }
+
+    onClose();
+    navigate(`/Productdetail/${item.id}`);
+  };
+
+  // Navigate to categories
+  const handleCategoryNavigation = (item, section) => {
+    if (section.key === "health_diseases") {
+      onClose();
+      navigate("/disease");
+      return;
+    }
+
+    if (
+      section.key === "product_categories" &&
+      selectedType === "health_category"
+    ) {
+      onClose();
+      navigate("/category/healthcategory");
+      return;
+    }
+
+    if (section.key === "product_categories") {
+      onClose();
+      navigate("/productcategory");
+    }
+  };
+
+  // Render related items
   const renderItem = (item, section) => {
     const image = getImage(item, section.image);
 
-    return (
-      <div className="rcd-item" key={item.id}>
+    const isSubcategory =
+      section.key === "product_subcategories";
+
+    const isProduct = section.type === "product";
+
+    const isBrand = section.type === "brand";
+
+    const isHealthNavigation =
+      section.key === "health_diseases" ||
+      (section.key === "product_categories" &&
+        selectedType === "health_category");
+
+    const isProductCategory =
+      section.key === "product_categories" &&
+      selectedType !== "health_category";
+
+    const itemContent = (
+      <>
         <div className="rcd-item-image">
           {image ? (
-            <img src={image} alt={item.name || item.title} />
+            <img
+              src={image}
+              alt={item.name || item.title || "Related item"}
+            />
           ) : (
             <span>📁</span>
           )}
         </div>
 
         <div className="rcd-item-info">
-          <strong>{item.name || item.title || "N/A"}</strong>
+          <strong>
+            {item.name || item.title || "N/A"}
+          </strong>
 
           {section.subtitle && item[section.subtitle] && (
             <span>{item[section.subtitle]}</span>
           )}
 
-          {section.type === "product" && (
+          {isProduct && (
             <>
               <span>
                 Category: {item.product_category_name || "N/A"}
@@ -241,7 +331,10 @@ const Categoryrelated = ({
               </span>
 
               {item.variants?.map((variant) => (
-                <div className="rcd-variant" key={variant.id}>
+                <div
+                  className="rcd-variant"
+                  key={variant.id}
+                >
                   <span>{variant.title}</span>
 
                   {variant.is_default && (
@@ -268,6 +361,84 @@ const Categoryrelated = ({
             {item.is_active ? "Active" : "Inactive"}
           </span>
         )}
+      </>
+    );
+
+    // Brand navigation
+    if (isBrand) {
+      return (
+        <button
+          type="button"
+          className="rcd-item rcd-clickable"
+          key={item.id}
+          onClick={() => handleBrandClick(item)}
+          title="View Brand Details"
+        >
+          {itemContent}
+        </button>
+      );
+    }
+
+    // Product subcategory navigation
+    if (isSubcategory) {
+      return (
+        <button
+          type="button"
+          className="rcd-item rcd-clickable"
+          key={item.id}
+          onClick={() => handleSubcategoryClick(item)}
+          title="View Product Subcategories"
+        >
+          {itemContent}
+        </button>
+      );
+    }
+
+    // Health disease / category navigation
+    if (isHealthNavigation || isProductCategory) {
+      return (
+        <button
+          type="button"
+          className="rcd-item rcd-clickable"
+          key={item.id}
+          onClick={() =>
+            handleCategoryNavigation(item, section)
+          }
+          title={`View ${section.title}`}
+        >
+          {itemContent}
+        </button>
+      );
+    }
+
+    // Product navigation
+    if (isProduct) {
+      return (
+        <div
+          className="rcd-item rcd-clickable"
+          key={item.id}
+          onClick={() => handleProductClick(item)}
+          title="View Product Details"
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleProductClick(item);
+            }
+          }}
+        >
+          {itemContent}
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className="rcd-item"
+        key={item.id}
+      >
+        {itemContent}
       </div>
     );
   };
@@ -276,7 +447,9 @@ const Categoryrelated = ({
     <div
       className="rcd-overlay"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
       }}
     >
       <div className="rcd-drawer">
@@ -285,10 +458,16 @@ const Categoryrelated = ({
         <div className="rcd-header">
           <div>
             <h2>Related Category Details</h2>
-            <p>Explore all connected categories and records.</p>
+            <p>
+              Explore all connected categories and records.
+            </p>
           </div>
 
-          <button onClick={onClose} className="rcd-close">
+          <button
+            onClick={onClose}
+            className="rcd-close"
+            type="button"
+          >
             <FaTimes />
           </button>
         </div>
@@ -307,13 +486,14 @@ const Categoryrelated = ({
             {/* Selected Category */}
             <div className="rcd-selected-card">
               <div className="rcd-selected-image">
-                {selectedDetails.image_url || selectedDetails.logo ? (
+                {selectedDetails.image_url ||
+                selectedDetails.logo ? (
                   <img
                     src={
                       selectedDetails.image_url ||
                       selectedDetails.logo
                     }
-                    alt={selectedDetails.name}
+                    alt={selectedDetails.name || "Category"}
                   />
                 ) : (
                   "📁"
@@ -321,24 +501,28 @@ const Categoryrelated = ({
               </div>
 
               <div>
-                <span>{config.title.toUpperCase()}</span>
+                <span>
+                  {config.title.toUpperCase()}
+                </span>
 
                 <h3>{selectedDetails.name}</h3>
 
                 <small>
                   Code: {selectedDetails.code || "N/A"}
-                  {" "} | Sequence: {selectedDetails.sequence ?? "N/A"}
+                  {" "} | Sequence:{" "}
+                  {selectedDetails.sequence ?? "N/A"}
                 </small>
 
                 {selectedDetails.service_category_name && (
                   <small>
-                    Service: {selectedDetails.service_category_name}
+                    Service:{" "}
+                    {selectedDetails.service_category_name}
                   </small>
                 )}
               </div>
             </div>
 
-            {/* Dynamic Summary - Only Available Data */}
+            {/* Summary */}
             <div className="rcd-summary">
               {config.sections.map((section) => {
                 const items = getValidItems(section.key);
@@ -357,14 +541,17 @@ const Categoryrelated = ({
               })}
             </div>
 
-            {/* Dynamic Sections - Only Available Data */}
+            {/* Dynamic Sections */}
             {config.sections.map((section) => {
               const items = getValidItems(section.key);
 
               if (items.length === 0) return null;
 
               return (
-                <div className="rcd-section" key={section.key}>
+                <div
+                  className="rcd-section"
+                  key={section.key}
+                >
                   <div className="rcd-section-heading">
                     <h3>{section.title}</h3>
                     <span>{items.length}</span>

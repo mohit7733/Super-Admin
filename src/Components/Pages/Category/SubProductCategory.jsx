@@ -16,6 +16,8 @@ import "react-toastify/dist/ReactToastify.css";
 import BASE_URL from "../../../Base";
 import { BiPlus } from "react-icons/bi";
 import ExcelJS from "exceljs";
+import Categoryrelated from "../Category/Categoryrelated";
+
 
 const SubProductCategory = () => {
   const [Data, setData] = useState([]);
@@ -24,6 +26,9 @@ const SubProductCategory = () => {
   const [Error, setError] = useState(null);
   const [ShowCategoryModal, setShowCategoryModal] = useState(false);
   const [productCategoryFilter, setProductCategoryFilter] = useState("all");
+  const [isRelatedDrawerOpen, setIsRelatedDrawerOpen] = useState(false);
+const [relatedLoading, setRelatedLoading] = useState(false);
+const [relatedData, setRelatedData] = useState(null);
   const navigate = useNavigate();
 
   const [SubCategoryForm, setSubCategoryForm] = useState({
@@ -671,6 +676,56 @@ if (!code) {
       setSubCategoryLoading(false);
     }
   };
+  const handleOpenRelatedDrawer = async (item) => {
+  const token = sessionStorage.getItem("superadmin_token");
+
+  if (!token) {
+    toast.error("Session expired. Please login again");
+    navigate("/login");
+    return;
+  }
+
+  setIsRelatedDrawerOpen(true);
+  setRelatedLoading(true);
+  setRelatedData(null);
+
+  try {
+    const response = await fetch(
+      `${BASE_URL}/user/admin/category-related/?product_subcategory_id=${item.id}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem("superadmin_token");
+      toast.error("Session expired. Please login again");
+      navigate("/login");
+      return;
+    }
+
+    const result = await response.json();
+
+    if (!response.ok || result.success === false) {
+      toast.error(result.message || "Failed to fetch related details");
+      setIsRelatedDrawerOpen(false);
+      return;
+    }
+
+    setRelatedData(result.data);
+  } catch (error) {
+    console.error("Related Details Error:", error);
+    toast.error("Failed to fetch related details");
+    setIsRelatedDrawerOpen(false);
+  } finally {
+    setRelatedLoading(false);
+  }
+};
 
   useEffect(() => {
     getSubProductCategoryList();
@@ -1030,7 +1085,13 @@ tax_class_id:item.tax_class_id||"N/A",
                 <tr key={item.id}>
                   <td>{index + 1}</td>
                   <td>
-                    <strong>{item.name}</strong>
+               <strong
+  className="subcategory-related-click"
+  onClick={() => handleOpenRelatedDrawer(item)}
+  title="View Related Details"
+>
+  {item.name}
+</strong>
                              {item.id && (
                                      <div className="category-id-wrapper">
                                        <span className="category-id-text">
@@ -1702,6 +1763,15 @@ tax_class_id:item.tax_class_id||"N/A",
           </div>
         </div>
       )}
+      <Categoryrelated
+  isOpen={isRelatedDrawerOpen}
+  onClose={() => {
+    setIsRelatedDrawerOpen(false);
+    setRelatedData(null);
+  }}
+  loading={relatedLoading}
+  relatedData={relatedData}
+/>
    
   {/* {deleteModal && (
   <div

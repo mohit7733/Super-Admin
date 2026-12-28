@@ -4,7 +4,7 @@ import {useNavigate} from "react-router-dom"
 
 const DashboardRecentOrder = ({ orders = [] }) => {
   const navigate = useNavigate();
-  const goToActiveOrders = () => navigate("/ActiveOrder")
+  // const goToActiveOrders = () => navigate("/ActiveOrder")
   const safeOrders = Array.isArray(orders) ? orders : [];
 
   const formatAmount = (amount) =>
@@ -24,16 +24,16 @@ const DashboardRecentOrder = ({ orders = [] }) => {
 
   return (
     <section className="panel recent-orders"
-      onClick={goToActiveOrders}
-  onKeyDown={(e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      goToActiveOrders();
-    }
-  }}
-  role="link"
-  tabIndex={0}
-    style={{ cursor: "pointer" }}
+  //     onClick={goToActiveOrders}
+  // onKeyDown={(e) => {
+  //   if (e.key === "Enter" || e.key === " ") {
+  //     e.preventDefault();
+  //     goToActiveOrders();
+  //   }
+  // }}
+  // role="link"
+  // tabIndex={0}
+  //   style={{ cursor: "pointer" }}
     >
       <div className="panel-heading">
         <h2>Recent Orders</h2>
@@ -63,7 +63,13 @@ const DashboardRecentOrder = ({ orders = [] }) => {
                     key={order.id || order.order_code || index}
                   >
                     <td>
-                      {order.order_code || order.id || "N/A"}
+                    <strong
+  className="order-code-clickable"
+  onClick={() => navigate(`/OrderTracking/${order.id}`)}
+  title="Track Order"
+>
+  {order.order_code}
+</strong>
                     </td>
 
                     <td>{order.customer_name || "N/A"}</td>

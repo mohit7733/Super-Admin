@@ -48,7 +48,7 @@
 ================================ */
 
 .rcd-header {
-  padding: 17px 20px;
+  padding: 25px 30px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -58,32 +58,34 @@
 
 .rcd-header h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 23px;
   color: #173b32;
   font-weight: 700;
 }
 
 .rcd-header p {
-  margin: 5px 0 0;
-  font-size: 12px;
-  color: #6b7280;
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #858585;
 }
 
 .rcd-close {
   border: none;
-  background: #f3f4f6;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  background: #f1f5f3;
+  color: #173b32;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  font-size: 19px;
 }
 
 .rcd-close:hover {
-  background: #e5e7eb;
+  background: #e0eee7;
 }
 
 /* ==============================
@@ -91,73 +93,76 @@
 ================================ */
 
 .rcd-body {
-  padding: 16px 20px;
+  padding: 12px 30px 25px;
   overflow-y: auto;
   flex: 1;
   min-height: 0;
 }
 
 .rcd-body::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
 }
 
 .rcd-body::-webkit-scrollbar-thumb {
-  background: #cbd5d1;
+  background: #0d614e;
   border-radius: 10px;
 }
 
+.rcd-body::-webkit-scrollbar-track {
+  background: #f1f5f3;
+}
+
 /* ==============================
-   SELECTED CATEGORY CARD
+   SELECTED CATEGORY
 ================================ */
 
 .rcd-selected-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
+  gap: 15px;
+  padding: 15px;
   border: 1px solid #dce9e3;
   background: #f4faf7;
-  border-radius: 10px;
+  border-radius: 12px;
+  margin-bottom: 20px;
 }
 
-.rcd-selected-image,
-.rcd-item-image {
-  width: 46px;
-  height: 46px;
-  flex-shrink: 0;
-  background: #e8f2ed;
-  border-radius: 9px;
+.rcd-selected-image {
+  width: 60px;
+  height: 60px;
+  min-width: 60px;
+  background: #f1f5f3;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  font-size: 21px;
+  font-size: 24px;
 }
 
-.rcd-selected-image img,
-.rcd-item-image img {
+.rcd-selected-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
 .rcd-selected-card span {
-  font-size: 10px;
+  font-size: 11px;
   color: #0d614e;
   font-weight: 700;
 }
 
 .rcd-selected-card h3 {
-  margin: 4px 0;
-  font-size: 16px;
-  color: #1f2937;
+  margin: 5px 0;
+  font-size: 17px;
+  color: #263b32;
 }
 
 .rcd-selected-card small {
   display: block;
-  color: #6b7280;
-  margin-top: 3px;
-  font-size: 11px;
+  color: #858585;
+  margin-top: 4px;
+  font-size: 12px;
 }
 
 /* ==============================
@@ -167,15 +172,15 @@
 .rcd-summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
+  gap: 10px;
   margin: 15px 0;
 }
 
 .rcd-summary-card {
-  padding: 11px 13px;
-  min-height: 54px;
+  padding: 13px;
+  min-height: 58px;
   border: 1px solid #e5e7eb;
-  border-radius: 9px;
+  border-radius: 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -183,86 +188,132 @@
 }
 
 .rcd-summary-card span {
-  font-size: 11px;
+  font-size: 12px;
   color: #6b7280;
 }
 
 .rcd-summary-card strong {
   color: #0d614e;
-  font-size: 19px;
+  font-size: 20px;
 }
 
 /* ==============================
-   RELATED SECTIONS
+   SECTION HEADING
 ================================ */
 
 .rcd-section {
-  margin-top: 19px;
+  margin-top: 22px;
 }
 
 .rcd-section-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .rcd-section-heading h3 {
-  font-size: 14px;
-  color: #1f2937;
+  font-size: 17px;
+  color: #263b32;
   margin: 0;
   font-weight: 700;
 }
 
 .rcd-section-heading span {
-  background: #e8f2ed;
-  color: #0d614e;
-  padding: 4px 9px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 600;
+  background: transparent;
+  color: #263b32;
+  padding: 0;
+  border-radius: 0;
+  font-size: 17px;
+  font-weight: 500;
 }
 
 /* ==============================
-   RELATED ITEMS
+   RELATED ITEM LIST
 ================================ */
 
 .rcd-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
+
+/* ==============================
+   RELATED ITEM CARD
+================================ */
 
 .rcd-item {
+  width: 100%;
+  min-height: 90px;
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px;
+  align-items: center;
+  gap: 16px;
+
+  padding: 12px 14px;
+
+  background: #ffffff;
   border: 1px solid #e5e7eb;
-  border-radius: 9px;
+  border-radius: 12px;
+
+  text-align: left;
+  font-family: inherit;
+  color: #263b32;
+
+  transition: all 0.2s ease;
 }
 
+/* ==============================
+   ITEM IMAGE
+================================ */
+
 .rcd-item-image {
-  width: 44px;
-  height: 44px;
+  width: 60px;
+  height: 60px;
+  min-width: 60px;
+
+  background: #f5f5f5;
+  border-radius: 10px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+  font-size: 25px;
 }
+
+.rcd-item-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ==============================
+   ITEM DETAILS
+================================ */
 
 .rcd-item-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+
   flex: 1;
   min-width: 0;
 }
 
 .rcd-item-info strong {
-  font-size: 13px;
-  color: #1f2937;
+  font-size: 15px;
+  color: #34463e;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .rcd-item-info span {
-  font-size: 11px;
-  color: #6b7280;
+  font-size: 12px;
+  color: #858585;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -271,10 +322,12 @@
 ================================ */
 
 .rcd-status {
-  font-size: 10px;
-  padding: 4px 8px;
+  margin-left: auto;
+  font-size: 11px;
+  padding: 6px 11px;
   border-radius: 20px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .rcd-status.active {
@@ -288,16 +341,50 @@
 }
 
 /* ==============================
+   CLICKABLE CARD
+================================ */
+
+.rcd-clickable {
+  cursor: pointer;
+}
+
+.rcd-clickable:hover {
+  border-color: #0d614e;
+  background: #f8fbf9;
+}
+
+.rcd-clickable:focus-visible {
+  outline: 2px solid #0d614e;
+  outline-offset: 2px;
+}
+
+.rcd-clickable:hover .rcd-item-info strong {
+  color: #0d614e;
+}
+
+button.rcd-item {
+  appearance: none;
+  font-family: inherit;
+}
+
+/* ==============================
    PRODUCT VARIANTS
 ================================ */
 
 .rcd-variant {
+  width: 100%;
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 8px;
-  padding: 6px 8px;
-  background: #f9fafb;
-  border-radius: 6px;
+  padding: 7px 9px;
+  background: #f5f7f6;
+  border-radius: 7px;
+}
+
+.rcd-variant span {
+  font-size: 11px;
+  color: #6b7280;
 }
 
 .rcd-variant small {
@@ -313,9 +400,9 @@
 .rcd-empty,
 .rcd-loader {
   text-align: center;
-  padding: 20px;
+  padding: 25px;
   color: #9ca3af;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* ==============================
@@ -329,11 +416,31 @@
   }
 
   .rcd-header {
-    padding: 15px;
+    padding: 18px;
+  }
+
+  .rcd-header h2 {
+    font-size: 19px;
   }
 
   .rcd-body {
-    padding: 14px;
+    padding: 15px 18px;
+  }
+
+  .rcd-item {
+    min-height: 76px;
+    padding: 10px;
+    gap: 12px;
+  }
+
+  .rcd-item-image {
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
+  }
+
+  .rcd-item-info strong {
+    font-size: 13px;
   }
 
   .rcd-summary {
