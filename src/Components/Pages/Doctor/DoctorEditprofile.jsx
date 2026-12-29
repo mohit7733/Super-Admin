@@ -777,13 +777,19 @@ const DoctorEditprofile = () => {
       }
 
       // API results are used directly. No page/page_size parameters.
+      // Support common API response shapes: data.results, data array,
+      // or results at the root level.
       const allDiseases = Array.isArray(data?.data?.results)
         ? data.data.results
-        : [];
+        : Array.isArray(data?.data)
+          ? data.data
+          : Array.isArray(data?.results)
+            ? data.results
+            : [];
 
-      // Only active diseases will be available in the dropdown.
+      // Keep only records with an ID and an active status.
       const activeDiseases = allDiseases.filter(
-        (disease) => disease.is_active === true
+        (disease) => disease?.id && disease.is_active === true
       );
 
       setDiseaseList(activeDiseases);
@@ -1681,8 +1687,28 @@ const DoctorEditprofile = () => {
                             (item) => item.id === diseaseId
                           );
 
-                          // Only active diseases are displayed.
-                          if (!disease) return null;
+                          // Keep a visible fallback for prefilled IDs that
+                          // are not present in the active-disease response.
+                          if (!disease) {
+                            return (
+                              <span
+                                className="doctor-health-disease-chip"
+                                key={diseaseId}
+                                title="This disease is not available in the active disease list"
+                              >
+                                Unavailable disease
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDiseaseToggle(diseaseId);
+                                  }}
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            );
+                          }
 
                           return (
                             <span

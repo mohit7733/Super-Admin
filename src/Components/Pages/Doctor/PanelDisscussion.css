@@ -1,0 +1,359 @@
+
+
+=
+.pd-filter-category .search-wrapper {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+  max-width: 500px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+}
+
+.pd-filter-category .search-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 40px 0 42px;
+  border: 1px solid #dcdfe4;
+  border-radius: 9px;
+  background: #fff;
+  font-size: 14px;
+  color: #374151;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.pd-filter-category .search-icon {
+  position: absolute;
+  left: 14px;
+  color: #9299a1;
+  font-size: 16px;
+  z-index: 1;
+}
+
+.pd-filter-category .search-input:focus {
+  border-color: #0d614e;
+  box-shadow: 0 0 0 3px rgba(13, 97, 78, 0.08);
+}
+
+/* Clear Search */
+.pd-filter-category .clear-search {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+/* Select Dropdowns */
+.pd-filter-category .status-filter-select {
+  width: 150px;
+  min-width: 125px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #dcdfe4;
+  border-radius: 9px;
+  background: #fff;
+  color: #374151;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+}
+
+/* Interested Doctor */
+.pd-filter-category .pd-doctor-filter {
+  width: 180px;
+  min-width: 150px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #dcdfe4;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font-size: 13px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+/* Date Inputs */
+.pd-filter-category .pd-date-filter {
+  width: 140px;
+  min-width: 130px;
+  height: 44px;
+  padding: 0 9px;
+  border: 1px solid #dcdfe4;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font-size: 13px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+/* Input Focus */
+.pd-filter-category input:focus,
+.pd-filter-category select:focus {
+  border-color: #0d614e;
+  box-shadow: 0 0 0 2px rgba(13, 97, 78, 0.08);
+}
+
+/* Right Action Buttons */
+.pd-filter-category .category-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Apply and Clear Buttons */
+.pd-filter-category .add-customer-btn {
+  height: 44px;
+  padding: 0 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: none;
+  border-radius: 8px;
+  background: #0d614e;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.pd-filter-category .add-customer-btn:hover {
+  background: #094b3d;
+}
+
+.pd-filter-category .add-customer-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Clear Filter Icon */
+.pd-filter-category .clear-filters-btn {
+  width: 42px;
+  height: 42px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #dc2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .pd-filter-category {
+    flex-wrap: wrap;
+  }
+
+  .pd-filter-category .filter-controls {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .pd-filter-category .category-action-buttons {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 600px) {
+  .pd-filter-category .filter-controls > * {
+    width: 100%;
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .pd-filter-category .category-action-buttons {
+    flex-wrap: wrap;
+  }
+
+  .pd-filter-category .category-action-buttons button {
+    flex: 1;
+  }
+}
+
+/* Status Alignment */
+.panel-discussion-table .pd-status-column {
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* Column widths */
+.panel-discussion-table .pd-col-number {
+  width: 5%;
+}
+
+.panel-discussion-table .pd-col-discussion {
+  width: 27%;
+  text-align: center;
+}
+
+.panel-discussion-table .pd-col-doctor {
+  width: 19%;
+}
+
+.panel-discussion-table .pd-col-status {
+  width: 12%;
+  text-align: center;
+}
+
+.panel-discussion-table .pd-col-interest {
+  width: 9%;
+  text-align: center;
+}
+
+.panel-discussion-table .pd-col-date {
+  width: 15%;
+  text-align: center;
+}
+
+.panel-discussion-table .pd-col-actions {
+  width: 13%;
+  text-align: center;
+}
+
+/* Header */
+.panel-discussion-table .data-table thead th {
+  padding: 17px 14px;
+  background: #f8fafc;
+  color: #374151;
+  font-weight: 600;
+  white-space: nowrap;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+/* Body */
+.panel-discussion-table .data-table tbody td {
+  padding: 16px 14px;
+  vertical-align: middle;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+/* Discussion */
+.panel-discussion-table .pd-discussion-content {
+  text-align: center;
+}
+
+.panel-discussion-table .pd-discussion-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.5;
+}
+
+.panel-discussion-table .pd-discussion-description {
+  margin: 5px auto 0;
+  max-width: 280px;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.panel-discussion-table .pd-last-record {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: #0d614e;
+}
+
+/* Doctor */
+.panel-discussion-table .pd-doctor-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.panel-discussion-table .pd-avatar {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #eaf2ef;
+  color: #0d614e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.panel-discussion-table .pd-doctor-name {
+  color: #111827;
+  font-size: 13px;
+}
+
+/* Status */
+.panel-discussion-table .pd-status-column {
+  text-align: center;
+}
+
+.panel-discussion-table .pd-status {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 8px 13px;
+  border-radius: 25px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.panel-discussion-table .pd-interest-cell {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  color: #0d614e;
+  font-size: 14px;
+}
+
+/* Date */
+.panel-discussion-table .pd-date {
+  text-align: center;
+  color: #6b7280 !important;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+/* Actions */
+.panel-discussion-table .pd-actions {
+  text-align: center;
+}
+
+.panel-discussion-table .action-buttons {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.panel-discussion-table .action-btn.edit {
+  width: 34px;
+  height: 34px;
+  background: #e5efed;
+  color: #0d614e;
+  border: none;
+  border-radius: 8px;
+}
+
+/* Hover */
+.panel-discussion-table .data-table tbody tr:hover {
+  background: #fafcfb;
+}
+
+@media (max-width: 768px) {
+  .panel-discussion-table .data-table {
+    min-width: 1050px;
+  }
+}

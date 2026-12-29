@@ -201,6 +201,20 @@ export const SidebarData = () => [
     ],
   },
   {
+  title: "Panel Discussion",
+  icon: <FaUsers size={18} />,
+  path: "#",
+  permission: "view_panel_discussion",
+  children: [
+    {
+      title: "Panel Discussion",
+      path: "/PanelDiscussion/Management",
+      permission: "view_panel_discussion",
+      icon: <FaUsers size={18} />,
+    },
+  ],
+},
+  {
     title: "Legal Policies",
     icon: <FaFileContract size={20} />,
     path: "#",

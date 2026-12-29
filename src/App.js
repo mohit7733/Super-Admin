@@ -4,7 +4,7 @@ import './App.css';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import AllNotification from './Components/Pages/Header/AllNotification';
-
+import PanelDiscussion from './Components/Pages/Doctor/PanelDisscussion';
 
 import Sidebar from './Components/Sidebar/Sidebar';
 import Appmangement from './Components/Pages/App/Appmangement';
@@ -805,6 +805,16 @@ function App() {
     <ProtectedRoute permission="view_all_activities">
       <Layout>
         <AllActivities />
+      </Layout>
+    </ProtectedRoute>
+  }
+/>
+<Route
+  path="/PanelDiscussion/Management"
+  element={
+    <ProtectedRoute permission="view_panel_discussion">
+      <Layout>
+        <PanelDiscussion />
       </Layout>
     </ProtectedRoute>
   }
