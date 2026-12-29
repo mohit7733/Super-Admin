@@ -1,6 +1,5 @@
 
 
-=
 .pd-filter-category .search-wrapper {
   position: relative;
   flex: 1;
@@ -92,7 +91,7 @@
   box-sizing: border-box;
 }
 
-/* Input Focus */
+
 .pd-filter-category input:focus,
 .pd-filter-category select:focus {
   border-color: #0d614e;
@@ -135,7 +134,7 @@
   cursor: not-allowed;
 }
 
-/* Clear Filter Icon */
+
 .pd-filter-category .clear-filters-btn {
   width: 42px;
   height: 42px;
