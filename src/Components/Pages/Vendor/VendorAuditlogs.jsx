@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState, useCallback } from "react";
 import {
   FaSearch,
@@ -13,7 +12,6 @@ import {
 } from "react-icons/fa";
 import { toast } from "react-toastify";
 
-// Reuse Doctor Audit Log CSS
 import "../Doctor/DoctorAuditLog.css";
 
 const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
@@ -37,27 +35,21 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
+  // DYNAMIC ACTION OPTIONS
+  const [actionOptions, setActionOptions] = useState([]);
+  const [optionsLoading, setOptionsLoading] = useState(false);
+
   // ENTITY TYPE OPTIONS
   const entityTypes = [
     "bank_detail",
     "product",
-    "product_media",
+  
     "variant",
     "vendor_document",
     "vendor_profile",
   ];
 
-  // ACTION OPTIONS
-  const actions = [
-    "approved",
-    "created",
-    "deleted",
-    "rejected",
-    "suspended",
-    "updated",
-  ];
-
-  // ACTOR ROLE OPTIONS
+ 
   const actorRoles = [
     "admin",
     "doctor",
@@ -65,6 +57,83 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
     "system",
     "vendor",
   ];
+
+  // FETCH ACTION OPTIONS BASED ON ENTITY TYPE
+  const fetchActionOptions = useCallback(async () => {
+    if (!filters.entity_type || !BASE_URL) {
+      setActionOptions([]);
+      return;
+    }
+
+    try {
+      setOptionsLoading(true);
+
+      const token = sessionStorage.getItem("superadmin_token");
+
+      if (!token) {
+        toast.error("Session expired. Please login again");
+        window.location.href = "/login";
+        return;
+      }
+
+      const params = new URLSearchParams({
+        log_type: "vendors",
+        entity_type: filters.entity_type,
+      });
+
+      const response = await fetch(
+        `${BASE_URL}/logs/admin/options/?${params.toString()}`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            "ngrok-skip-browser-warning": "true",
+          },
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        toast.error("Session expired. Please login again");
+        window.location.href = "/login";
+        return;
+      }
+
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        const vendorLog = result.data?.logs?.find(
+          (item) => item.key === "vendors"
+        );
+
+        const actions = vendorLog?.choices?.action || [];
+
+        setActionOptions(actions);
+
+        // Clear selected action if it is not available for this entity
+        setFilters((prev) => ({
+          ...prev,
+          action: actions.includes(prev.action) ? prev.action : "",
+        }));
+      } else {
+        setActionOptions([]);
+        toast.error(
+          result.message || "Failed to fetch action options"
+        );
+      }
+    } catch (error) {
+      console.error("Action Options Error:", error);
+      setActionOptions([]);
+      toast.error("Unable to fetch action options");
+    } finally {
+      setOptionsLoading(false);
+    }
+  }, [BASE_URL, filters.entity_type]);
+
+  useEffect(() => {
+    fetchActionOptions();
+  }, [fetchActionOptions]);
 
   // FETCH VENDOR AUDIT LOGS
   const fetchAuditLogs = useCallback(async () => {
@@ -179,6 +248,18 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
     setPage(1);
   };
 
+  // ENTITY TYPE CHANGE
+  const handleEntityTypeChange = (value) => {
+    setFilters((prev) => ({
+      ...prev,
+      entity_type: value,
+      action: "",
+    }));
+
+    setActionOptions([]);
+    setPage(1);
+  };
+
   // RESET FILTERS
   const clearFilters = () => {
     setSearch("");
@@ -192,6 +273,7 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
       ordering: "-created_at",
     });
 
+    setActionOptions([]);
     setPage(1);
   };
 
@@ -344,18 +426,14 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
                 <div className="audit-from-to">
                   <div className="audit-old-value">
                     <span>Previous</span>
-                    <strong>
-                      {formatValue(value.from)}
-                    </strong>
+                    <strong>{formatValue(value.from)}</strong>
                   </div>
 
                   <FaChevronRight className="audit-change-arrow" />
 
                   <div className="audit-new-value">
                     <span>Updated</span>
-                    <strong>
-                      {formatValue(value.to)}
-                    </strong>
+                    <strong>{formatValue(value.to)}</strong>
                   </div>
                 </div>
               ) : (
@@ -379,7 +457,6 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
 
   return (
     <div className="consultation-main-card">
-
       {/* HEADER */}
       <div className="doctor-audit-header">
         <div>
@@ -397,7 +474,6 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
 
       {/* FILTER CARD */}
       <div className="audit-filter-card">
-
         {/* SEARCH */}
         <div className="audit-search-box">
           <FaSearch />
@@ -425,7 +501,7 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
 
         {/* FILTERS */}
         <div className="audit-filter-grid">
-
+          {/* ENTITY TYPE */}
           <div className="audit-filter-field">
             <label>
               <FaFileAlt /> Entity Type
@@ -434,7 +510,7 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
             <select
               value={filters.entity_type}
               onChange={(e) =>
-                handleFilterChange("entity_type", e.target.value)
+                handleEntityTypeChange(e.target.value)
               }
             >
               <option value="">All Entity Types</option>
@@ -447,6 +523,7 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
             </select>
           </div>
 
+          {/* ACTION */}
           <div className="audit-filter-field">
             <label>
               <FaFilter /> Action
@@ -454,13 +531,20 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
 
             <select
               value={filters.action}
+              disabled={!filters.entity_type || optionsLoading}
               onChange={(e) =>
                 handleFilterChange("action", e.target.value)
               }
             >
-              <option value="">All Actions</option>
+              <option value="">
+                {!filters.entity_type
+                  ? "Select Entity Type First"
+                  : optionsLoading
+                  ? "Loading Actions..."
+                  : "All Actions"}
+              </option>
 
-              {actions.map((item) => (
+              {actionOptions.map((item) => (
                 <option key={item} value={item}>
                   {formatLabel(item)}
                 </option>
@@ -468,6 +552,7 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
             </select>
           </div>
 
+          {/* ACTOR ROLE */}
           <div className="audit-filter-field">
             <label>
               <FaUser /> Actor Role
@@ -489,6 +574,7 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
             </select>
           </div>
 
+          {/* CREATED FROM */}
           <div className="audit-filter-field">
             <label>
               <FaCalendarAlt /> Created From
@@ -503,6 +589,7 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
             />
           </div>
 
+          {/* CREATED TO */}
           <div className="audit-filter-field">
             <label>
               <FaCalendarAlt /> Created To
@@ -516,7 +603,6 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
               }
             />
           </div>
-
         </div>
 
         {/* RESET */}
@@ -530,12 +616,10 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
             Reset Filters
           </button>
         </div>
-
       </div>
 
       {/* TABLE CARD */}
       <div className="audit-table-card">
-
         <div className="audit-table-heading">
           <div>
             <h3>Activity History</h3>
@@ -547,14 +631,12 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
 
         <div className="audit-table-responsive">
           <table className="audit-table">
-
             <thead>
               <tr>
                 <th>S.No.</th>
                 <th>Date & Time</th>
                 <th>Entity Type</th>
                 <th>Activity</th>
-              
                 <th>Actor Role</th>
                 <th>Action</th>
               </tr>
@@ -563,20 +645,19 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="audit-table-message">
+                  <td colSpan="6" className="audit-table-message">
                     Loading audit logs...
                   </td>
                 </tr>
               ) : logs.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="audit-table-message">
+                  <td colSpan="6" className="audit-table-message">
                     No audit logs found
                   </td>
                 </tr>
               ) : (
                 logs.map((log, index) => (
                   <tr key={log.id || index}>
-
                     <td>
                       {(page - 1) * pageSize + index + 1}
                     </td>
@@ -609,8 +690,6 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
                       </span>
                     </td>
 
-                  
-
                     <td>
                       <span
                         className={`audit-actor-badge ${getActorClass(
@@ -631,18 +710,15 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
                         <FaEye />
                       </button>
                     </td>
-
                   </tr>
                 ))
               )}
             </tbody>
-
           </table>
         </div>
 
         {/* PAGINATION */}
         <div className="audit-pagination">
-
           <span>
             Showing{" "}
             {totalCount === 0 ? 0 : (page - 1) * pageSize + 1}
@@ -653,7 +729,6 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
           </span>
 
           <div className="audit-pagination-controls">
-
             <button
               type="button"
               disabled={page <= 1 || loading}
@@ -671,17 +746,12 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
             <button
               type="button"
               disabled={page >= totalPages || loading}
-              onClick={() =>
-                setPage((prev) => prev + 1)
-              }
+              onClick={() => setPage((prev) => prev + 1)}
             >
               <FaChevronRight />
             </button>
-
           </div>
-
         </div>
-
       </div>
 
       {/* VIEW DETAILS DRAWER */}
@@ -690,15 +760,12 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
           className="audit-drawer-overlay"
           onClick={closeDrawer}
         >
-
           <div
             className="audit-right-drawer"
             onClick={(e) => e.stopPropagation()}
           >
-
             {/* DRAWER HEADER */}
             <div className="audit-drawer-header">
-
               <div>
                 <h2>Vendor Audit Log Details</h2>
                 <p>Complete activity information</p>
@@ -711,21 +778,17 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
               >
                 <FaTimes />
               </button>
-
             </div>
 
             <div className="audit-drawer-body">
-
               {/* ACTIVITY INFORMATION */}
               <div className="audit-detail-section">
-
                 <h3>
                   <FaFileAlt />
                   Activity Information
                 </h3>
 
                 <div className="audit-detail-grid">
-
                   <div className="audit-detail-item">
                     <label>Entity Type</label>
                     <strong>
@@ -767,20 +830,17 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
                       {selectedLog.id || "N/A"}
                     </strong>
                   </div>
-
                 </div>
               </div>
 
               {/* ACTOR INFORMATION */}
               <div className="audit-detail-section">
-
                 <h3>
                   <FaUser />
                   Actor Information
                 </h3>
 
                 <div className="audit-detail-grid">
-
                   <div className="audit-detail-item">
                     <label>Role</label>
                     <strong>
@@ -796,8 +856,6 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
                         "N/A"}
                     </strong>
                   </div>
-
-                 
 
                   <div className="audit-detail-item">
                     <label>Email</label>
@@ -816,7 +874,6 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
                         "N/A"}
                     </strong>
                   </div>
-
                 </div>
 
                 {!selectedLog.actor && (
@@ -824,19 +881,16 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
                     Actor details are not available for this activity.
                   </p>
                 )}
-
               </div>
 
               {/* VENDOR INFORMATION */}
               <div className="audit-detail-section">
-
                 <h3>
                   <FaUser />
                   Vendor Information
                 </h3>
 
                 <div className="audit-detail-grid">
-
                   <div className="audit-detail-item">
                     <label>Vendor Name</label>
                     <strong>
@@ -862,14 +916,11 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
                         "N/A"}
                     </strong>
                   </div>
-
                 </div>
-
               </div>
 
               {/* CHANGES */}
               <div className="audit-detail-section">
-
                 <h3>
                   <FaFileAlt />
                   Changes / Activity Data
@@ -883,12 +934,10 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
                     No changes available
                   </p>
                 )}
-
               </div>
 
               {/* METADATA */}
               <div className="audit-detail-section">
-
                 <h3>Additional Metadata</h3>
 
                 {selectedLog.metadata &&
@@ -899,42 +948,29 @@ const VendorAuditLogs = ({ vendorId, BASE_URL }) => {
                     No additional metadata available
                   </p>
                 )}
-
               </div>
 
               {/* NOTE */}
               <div className="audit-detail-section">
-
                 <h3>Activity Note</h3>
 
                 <div className="audit-note-box">
                   {selectedLog.note || "No note available"}
                 </div>
-
               </div>
-
             </div>
 
             {/* DRAWER FOOTER */}
             <div className="audit-drawer-footer">
-
-              <button
-                type="button"
-                onClick={closeDrawer}
-              >
+              <button type="button" onClick={closeDrawer}>
                 Close
               </button>
-
             </div>
-
           </div>
-
         </div>
       )}
-
     </div>
   );
 };
 
 export default VendorAuditLogs;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        

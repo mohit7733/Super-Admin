@@ -4,7 +4,7 @@ import './App.css';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import AllNotification from './Components/Pages/Header/AllNotification';
-
+import PanelDiscussion from './Components/Pages/Doctor/PanelDisscussion';
 
 import Sidebar from './Components/Sidebar/Sidebar';
 import Appmangement from './Components/Pages/App/Appmangement';
@@ -112,6 +112,7 @@ import FaqCategory from './Components/Pages/Faq/FaqCategory';
 import DietPlanPurchase from './Components/Pages/Diet/DietPlanPurchase';
 import DoctorEditprofile from './Components/Pages/Doctor/DoctorEditprofile';
 import Log from './Components/Pages/Auditlog/Log';
+import PanelDisscusionDetail from './Components/Pages/Doctor/PanelDisscusionDetail';
 const Layout = ({ children }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -176,7 +177,16 @@ function App() {
             </ProtectedRoute>
           }
         />
-
+<Route
+  path="/panel-discussions/:id"
+  element={
+    <ProtectedRoute permission="view_panel_discussions">
+      <Layout>
+        <PanelDisscusionDetail />
+      </Layout>
+    </ProtectedRoute>
+  }
+/>
         <Route
           path="/packages/edit/:id"
           element={
@@ -805,6 +815,16 @@ function App() {
     <ProtectedRoute permission="view_all_activities">
       <Layout>
         <AllActivities />
+      </Layout>
+    </ProtectedRoute>
+  }
+/>
+<Route
+  path="/PanelDiscussion/Management"
+  element={
+    <ProtectedRoute permission="view_panel_discussion">
+      <Layout>
+        <PanelDiscussion />
       </Layout>
     </ProtectedRoute>
   }

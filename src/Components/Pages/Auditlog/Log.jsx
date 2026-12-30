@@ -19,6 +19,7 @@ import {
   fetchAuditFilters,
   fetchAuditLogs,
   fetchAuditLogById,
+  fetchAuditEntityActions,
 } from "./AuditlogApi";
 
 import "./Log.css";
@@ -605,9 +606,12 @@ export default function Log({
   );
 
   const [config, setConfig] = useState(null);
+  
   const [active, setActive] = useState(null);
   const [params, setParams] = useState({});
   const [searchText, setSearchText] = useState("");
+  const [actionOptions, setActionOptions] = useState([]);
+const [actionLoading, setActionLoading] = useState(false);
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -672,57 +676,50 @@ export default function Log({
     [config, active]
   );
 
-  // ================= FETCH AUDIT LOGS =================
-
   useEffect(() => {
-    if (!log) return;
+  if (!log) return;
 
-    const ctrl = new AbortController();
+  if (!log.choices?.entity_type) {
+    setActionOptions(log.choices?.action || []);
+    return;
+  }
 
-    setLoading(true);
-    setError("");
+  const entityType = params.entity_type;
 
-    fetchAuditLogs(
-      log.path,
-      {
-        ...params,
-        ...fixed,
-        page,
-        page_size: pageSize,
-      },
-      ctrl.signal
-    )
-      .then((d) => {
-        setData({
-          count: d.count ?? 0,
-          results: d.results ?? [],
-        });
-      })
-      .catch((e) => {
-        setData({
-          count: 0,
-          results: [],
-        });
+  if (!entityType) {
+    setActionOptions(log.choices?.action || []);
+    return;
+  }
 
-        handleErr(e);
-      })
-      .finally(() => {
-        if (!ctrl.signal.aborted) {
-          setLoading(false);
-        }
-      });
+  const ctrl = new AbortController();
 
-    return () => ctrl.abort();
-  }, [
-    log,
-    params,
-    fixed,
-    page,
-    pageSize,
-    reloadKey,
-    handleErr,
-  ]);
+  const loadActions = async () => {
+    try {
+      setActionLoading(true);
+      setActionOptions([]);
 
+      const actions = await fetchAuditEntityActions(
+        active,
+        entityType,
+        ctrl.signal
+      );
+
+      setActionOptions(actions);
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        setActionOptions(log.choices?.action || []);
+      }
+    } finally {
+      if (!ctrl.signal.aborted) {
+        setActionLoading(false);
+      }
+    }
+  };
+
+  loadActions();
+
+  return () => ctrl.abort();
+}, [active, params.entity_type, log]);
   // ================= FILTER FUNCTIONS =================
 
   const setFilter = (k, v) => {
@@ -781,7 +778,61 @@ export default function Log({
         }
       })
       .catch(() => {});
+  };// ================= FETCH AUDIT LOGS =================
+
+useEffect(() => {
+  if (!log?.path) {
+    setLoading(false);
+    return;
+  }
+
+  const controller = new AbortController();
+
+  const loadLogs = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const queryParams = {
+        ...fixed,
+        ...params,
+        page,
+        page_size: pageSize,
+      };
+
+      const response = await fetchAuditLogs(
+        log.path,
+        queryParams,
+        controller.signal
+      );
+
+      if (controller.signal.aborted) return;
+
+      setData({
+        count: response?.count || 0,
+        results: response?.results || [],
+      });
+    } catch (err) {
+      if (err.name === "AbortError") return;
+
+      setError(err.message || "Failed to fetch audit logs");
+
+      setData({
+        count: 0,
+        results: [],
+      });
+    } finally {
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
+    }
   };
+
+  loadLogs();
+
+  return () => controller.abort();
+}, [log, params, page, pageSize, fixed, reloadKey]);
+
 
   // ================= PAGINATION VALUES =================
 
@@ -905,29 +956,50 @@ export default function Log({
 
               <div className="audit-filter-grid">
 
-                {Object.keys(log.choices || {}).map((k) => (
-                  <div
-                    className="audit-filter-field"
-                    key={k}
-                  >
-                    <label>{formatLabel(k)}</label>
+              {Object.keys(log.choices || {}).map((k) => {
+  const options =
+    k === "action"
+      ? actionOptions
+      : log.choices[k] || [];
 
-                    <select
-                      value={params[k] || ""}
-                      onChange={(e) =>
-                        setFilter(k, e.target.value)
-                      }
-                    >
-                      <option value="">All</option>
+  return (
+    <div className="audit-filter-field" key={k}>
+      <label>{formatLabel(k)}</label>
 
-                      {log.choices[k].map((o) => (
-                        <option key={o} value={o}>
-                          {formatLabel(o)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ))}
+      <select
+        value={params[k] || ""}
+        disabled={k === "action" && actionLoading}
+        onChange={(e) => {
+          const value = e.target.value;
+
+          if (k === "entity_type") {
+            setParams((prev) => ({
+              ...prev,
+              entity_type: value,
+              action: "",
+            }));
+
+            setPage(1);
+          } else {
+            setFilter(k, value);
+          }
+        }}
+      >
+        <option value="">
+          {k === "action" && actionLoading
+            ? "Loading actions..."
+            : "All"}
+        </option>
+
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {formatLabel(o)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+})}
 
                 {has("created_from") && (
                   <div className="audit-filter-field">

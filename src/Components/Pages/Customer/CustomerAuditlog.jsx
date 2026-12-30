@@ -28,19 +28,16 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
   const [createdFrom, setCreatedFrom] = useState("");
   const [createdTo, setCreatedTo] = useState("");
 
+  // DYNAMIC ACTION OPTIONS
+  const [actionOptions, setActionOptions] = useState([]);
+  const [optionsLoading, setOptionsLoading] = useState(false);
+
   // PAGINATION
   const [page, setPage] = useState(1);
   const pageSize = 10;
   const [totalRecords, setTotalRecords] = useState(0);
 
   const totalPages = Math.ceil(totalRecords / pageSize);
-
-  // CUSTOMER ACTION OPTIONS
-  const actionOptions = [
-    "created",
-    "deleted",
-    "updated",
-  ];
 
   // ACTOR ROLE OPTIONS
   const actorRoleOptions = [
@@ -51,11 +48,112 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
     "vendor",
   ];
 
-  // CUSTOMER ENTITY OPTIONS
+  // ENTITY TYPE OPTIONS
   const entityTypeOptions = [
     "customer_profile",
     "delivery_address",
   ];
+
+  // LABEL FORMAT
+  const formatLabel = (value) => {
+    if (!value) return "-";
+
+    return String(value)
+      .replaceAll("_", " ")
+      .replace(/\b\w/g, (char) => char.toUpperCase());
+  };
+
+  // FETCH ACTION OPTIONS BASED ON ENTITY TYPE
+  const fetchActionOptions = useCallback(async (signal) => {
+    if (!BASE_URL || !entityType) {
+      setActionOptions([]);
+      setOptionsLoading(false);
+      return;
+    }
+
+    try {
+      setOptionsLoading(true);
+
+      const token = sessionStorage.getItem("superadmin_token");
+
+      const params = new URLSearchParams({
+        log_type: "customers",
+        entity_type: entityType,
+      });
+
+      const response = await fetch(
+        `${BASE_URL}/logs/admin/options/?${params.toString()}`,
+        {
+          method: "GET",
+          signal,
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            "ngrok-skip-browser-warning": "true",
+          },
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        toast.error("Session expired. Please login again.");
+        window.location.href = "/login";
+        return;
+      }
+
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        // Find customers log configuration
+        const customerLog = result.data?.logs?.find(
+          (item) => item.key === "customers"
+        );
+
+        // Get actions from API response
+        const actions = customerLog?.choices?.action || [];
+
+        if (!signal.aborted) {
+          setActionOptions(
+            Array.isArray(actions) ? actions : []
+          );
+        }
+      } else {
+        if (!signal.aborted) {
+          setActionOptions([]);
+          toast.error(
+            result.message || "Failed to fetch action options"
+          );
+        }
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        console.error("Customer Action Options Error:", error);
+        setActionOptions([]);
+        toast.error("Unable to fetch action options");
+      }
+    } finally {
+      if (!signal.aborted) {
+        setOptionsLoading(false);
+      }
+    }
+  }, [BASE_URL, entityType]);
+
+  // CALL ACTION OPTIONS API WHEN ENTITY TYPE CHANGES
+  useEffect(() => {
+    if (!entityType) {
+      setActionOptions([]);
+      setOptionsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    fetchActionOptions(controller.signal);
+
+    return () => {
+      controller.abort();
+    };
+  }, [fetchActionOptions, entityType]);
 
   // FETCH CUSTOMER AUDIT LOGS
   const fetchAuditLogs = useCallback(async () => {
@@ -172,6 +270,7 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
     setActorId("");
     setCreatedFrom("");
     setCreatedTo("");
+    setActionOptions([]);
     setPage(1);
   };
 
@@ -179,7 +278,11 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
   const formatDate = (date) => {
     if (!date) return "-";
 
-    return new Date(date).toLocaleDateString("en-IN", {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "-";
+
+    return parsedDate.toLocaleDateString("en-IN", {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -190,20 +293,15 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
   const formatTime = (date) => {
     if (!date) return "-";
 
-    return new Date(date).toLocaleTimeString("en-IN", {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "-";
+
+    return parsedDate.toLocaleTimeString("en-IN", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: true,
     });
-  };
-
-  // LABEL FORMAT
-  const formatLabel = (value) => {
-    if (!value) return "-";
-
-    return String(value)
-      .replaceAll("_", " ")
-      .replace(/\b\w/g, (char) => char.toUpperCase());
   };
 
   // ACTION BADGE CLASS
@@ -368,7 +466,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
     <div className="consultation-main-card">
 
       {/* HEADER */}
-
       <div className="doctor-audit-header">
         <div>
           <h2>Audit Logs</h2>
@@ -380,7 +477,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
       </div>
 
       {/* FILTER CARD */}
-
       <div className="audit-filter-card">
 
         <div className="audit-search-box">
@@ -408,20 +504,49 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
         </div>
 
         <div className="audit-filter-grid">
+           <div className="audit-filter-field">
+            <label>Entity Type</label>
+
+            <select
+              value={entityType}
+              onChange={(e) => {
+                const selectedEntity = e.target.value;
+
+                setEntityType(selectedEntity);
+                setAction("");
+                setActionOptions([]);
+                setPage(1);
+              }}
+            >
+              <option value="">All Entities</option>
+
+              {entityTypeOptions.map((item) => (
+                <option key={item} value={item}>
+                  {formatLabel(item)}
+                </option>
+              ))}
+            </select>
+          </div>
 
           {/* ACTION */}
-
           <div className="audit-filter-field">
             <label>Action</label>
 
             <select
               value={action}
+              disabled={!entityType || optionsLoading}
               onChange={(e) => {
                 setAction(e.target.value);
                 setPage(1);
               }}
             >
-              <option value="">All Actions</option>
+              <option value="">
+                {!entityType
+                  ? "Select Entity Type First"
+                  : optionsLoading
+                  ? "Loading Actions..."
+                  : "All Actions"}
+              </option>
 
               {actionOptions.map((item) => (
                 <option key={item} value={item}>
@@ -432,7 +557,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
           </div>
 
           {/* ACTOR ROLE */}
-
           <div className="audit-filter-field">
             <label>Actor Role</label>
 
@@ -454,29 +578,9 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
           </div>
 
           {/* ENTITY TYPE */}
-
-          <div className="audit-filter-field">
-            <label>Entity Type</label>
-
-            <select
-              value={entityType}
-              onChange={(e) => {
-                setEntityType(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All Entities</option>
-
-              {entityTypeOptions.map((item) => (
-                <option key={item} value={item}>
-                  {formatLabel(item)}
-                </option>
-              ))}
-            </select>
-          </div>
+         
 
           {/* ENTITY ID */}
-
           <div className="audit-filter-field">
             <label>Entity ID</label>
 
@@ -492,7 +596,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
           </div>
 
           {/* ACTOR ID */}
-
           <div className="audit-filter-field">
             <label>Actor ID</label>
 
@@ -508,7 +611,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
           </div>
 
           {/* FROM DATE */}
-
           <div className="audit-filter-field">
             <label>From Date</label>
 
@@ -523,7 +625,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
           </div>
 
           {/* TO DATE */}
-
           <div className="audit-filter-field">
             <label>To Date</label>
 
@@ -539,7 +640,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
           </div>
 
           {/* RESET */}
-
           <div className="audit-reset-wrap">
             <button
               type="button"
@@ -555,7 +655,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
       </div>
 
       {/* TABLE CARD */}
-
       <div className="audit-table-card">
 
         <div className="audit-table-heading">
@@ -583,7 +682,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
             </thead>
 
             <tbody>
-
               {loading ? (
                 <tr>
                   <td colSpan="7" className="audit-table-message">
@@ -598,7 +696,7 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
                 </tr>
               ) : (
                 auditLogs.map((log, index) => (
-                  <tr key={log.id}>
+                  <tr key={log.id || index}>
 
                     <td>
                       {(page - 1) * pageSize + index + 1}
@@ -662,13 +760,11 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
                   </tr>
                 ))
               )}
-
             </tbody>
           </table>
         </div>
 
         {/* PAGINATION */}
-
         <div className="audit-pagination">
 
           <span>
@@ -700,7 +796,11 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
 
             <button
               type="button"
-              disabled={page >= totalPages || loading || totalPages === 0}
+              disabled={
+                page >= totalPages ||
+                loading ||
+                totalPages === 0
+              }
               onClick={() => setPage((prev) => prev + 1)}
             >
               <FaChevronRight />
@@ -712,7 +812,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
       </div>
 
       {/* RIGHT SIDE DETAILS DRAWER */}
-
       {selectedAuditLog && (
         <div
           className="audit-drawer-overlay"
@@ -725,7 +824,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
           >
 
             {/* DRAWER HEADER */}
-
             <div className="audit-drawer-header">
               <div>
                 <h2>Audit Log Details</h2>
@@ -744,7 +842,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
             <div className="audit-drawer-body">
 
               {/* ACTIVITY INFORMATION */}
-
               <div className="audit-detail-section">
 
                 <h3>
@@ -807,7 +904,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
               </div>
 
               {/* ACTOR INFORMATION */}
-
               <div className="audit-detail-section">
 
                 <h3>
@@ -856,7 +952,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
               </div>
 
               {/* CUSTOMER INFORMATION */}
-
               <div className="audit-detail-section">
 
                 <h3>
@@ -902,7 +997,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
               </div>
 
               {/* CHANGES */}
-
               <div className="audit-detail-section">
 
                 <h3>
@@ -921,7 +1015,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
               </div>
 
               {/* METADATA */}
-
               <div className="audit-detail-section">
 
                 <h3>Additional Metadata</h3>
@@ -937,7 +1030,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
               </div>
 
               {/* NOTE */}
-
               <div className="audit-detail-section">
 
                 <h3>Activity Note</h3>
@@ -951,7 +1043,6 @@ const CustomerAuditLog = ({ customerId, BASE_URL }) => {
             </div>
 
             {/* DRAWER FOOTER */}
-
             <div className="audit-drawer-footer">
               <button
                 type="button"

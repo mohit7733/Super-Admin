@@ -64,3 +64,25 @@ export const fetchAuditLogById = async (path, id, signal) => {
 
 export const fetchAuditLogs = (path, params, signal) =>
   request(path, params, signal).then((r) => r.data);
+export const fetchAuditEntityActions = async (
+  logType,
+  entityType,
+  signal
+) => {
+  const response = await request(
+    FILTERS_PATH,
+    {
+      log_type: logType,
+      entity_type: entityType,
+    },
+    signal
+  );
+
+  const logs = response?.data?.logs || [];
+
+  const selectedLog = logs.find(
+    (item) => item.key === logType
+  );
+
+  return selectedLog?.choices?.action || [];
+};
