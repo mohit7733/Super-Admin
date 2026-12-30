@@ -6,9 +6,7 @@ import {
   FaEye,
   FaChevronLeft,
   FaChevronRight,
-  FaCalendarAlt,
   FaUser,
-  FaClock,
   FaFileAlt,
   FaFilter,
 } from "react-icons/fa";
@@ -21,6 +19,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
 
   const [selectedAuditLog, setSelectedAuditLog] = useState(null);
 
+  // FILTER STATES
   const [search, setSearch] = useState("");
   const [action, setAction] = useState("");
   const [actorRole, setActorRole] = useState("");
@@ -28,37 +27,16 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
   const [createdFrom, setCreatedFrom] = useState("");
   const [createdTo, setCreatedTo] = useState("");
 
+  // DYNAMIC ACTION OPTIONS
+  const [actionOptions, setActionOptions] = useState([]);
+  const [optionsLoading, setOptionsLoading] = useState(false);
+
+  // PAGINATION
   const [page, setPage] = useState(1);
-  const [pageSize] = useState(10);
+  const pageSize = 10;
   const [totalRecords, setTotalRecords] = useState(0);
 
   const totalPages = Math.ceil(totalRecords / pageSize);
-
-  // ACTION OPTIONS
-  const actionOptions = [
-    "approved",
-    "call_ended",
-    "call_started",
-    "cancellation_requested",
-    "cancelled",
-    "completed",
-    "confirmed",
-    "created",
-    "deleted",
-    "follow_up_set",
-    "missed",
-    "payment_captured",
-    "refund_failed",
-    "refund_requested",
-    "refunded",
-    "rejected",
-    "replied",
-    "reschedule_requested",
-    "rescheduled",
-    "suggested",
-    "suspended",
-    "updated",
-  ];
 
   // ACTOR ROLE OPTIONS
   const actorRoleOptions = [
@@ -79,11 +57,84 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
     "do_donts_template",
     "doctor_document",
     "doctor_profile",
-    "payment",
+  
     "prescription",
     "review",
     "slot",
   ];
+
+ 
+  const formatLabel = (value) => {
+    if (!value) return "-";
+
+    return String(value)
+      .replaceAll("_", " ")
+      .replace(/\b\w/g, (char) => char.toUpperCase());
+  };
+
+ const fetchActionOptions = useCallback(async () => {
+  if (!entityType) {
+    setActionOptions([]);
+    setAction("");
+    return;
+  }
+
+  try {
+    setOptionsLoading(true);
+
+    const token = sessionStorage.getItem("superadmin_token");
+
+    const params = new URLSearchParams({
+      log_type: "doctors",
+      entity_type: entityType,
+    });
+
+    const response = await fetch(
+      `${BASE_URL}/logs/admin/options/?${params.toString()}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          "ngrok-skip-browser-warning": "true",
+        },
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      sessionStorage.removeItem("superadmin_token");
+      toast.error("Session expired. Please login again.");
+      window.location.href = "/login";
+      return;
+    }
+
+    const result = await response.json();
+
+    if (response.ok && result.success) {
+      // Find doctors log configuration
+      const doctorLog = result.data?.logs?.find(
+        (item) => item.key === "doctors"
+      );
+
+      // Get actions from choices
+      const actions = doctorLog?.choices?.action || [];
+
+      setActionOptions(actions);
+    } else {
+      setActionOptions([]);
+      toast.error(result.message || "Failed to fetch action options");
+    }
+  } catch (error) {
+    console.error("Action Options Error:", error);
+    setActionOptions([]);
+    toast.error("Unable to fetch action options");
+  } finally {
+    setOptionsLoading(false);
+  }
+}, [BASE_URL, entityType]);
+  useEffect(() => {
+    fetchActionOptions();
+  }, [fetchActionOptions]);
 
   // FETCH AUDIT LOGS
   const fetchAuditLogs = useCallback(async () => {
@@ -184,6 +235,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
     setEntityType("");
     setCreatedFrom("");
     setCreatedTo("");
+    setActionOptions([]);
     setPage(1);
   };
 
@@ -191,34 +243,33 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
   const formatDate = (date) => {
     if (!date) return "-";
 
-    return new Date(date).toLocaleDateString("en-IN", {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "-";
+
+    return parsedDate.toLocaleDateString("en-IN", {
       day: "2-digit",
       month: "short",
       year: "numeric",
     });
   };
 
-  // TIME FORMAT
+
   const formatTime = (date) => {
     if (!date) return "-";
 
-    return new Date(date).toLocaleTimeString("en-IN", {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "-";
+
+    return parsedDate.toLocaleTimeString("en-IN", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: true,
     });
   };
 
-  // LABEL FORMAT
-  const formatLabel = (value) => {
-    if (!value) return "-";
-
-    return String(value)
-      .replaceAll("_", " ")
-      .replace(/\b\w/g, (char) => char.toUpperCase());
-  };
-
-  // ACTION BADGE CLASS
+ 
   const getActionClass = (value) => {
     switch (value) {
       case "created":
@@ -250,16 +301,12 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
     switch (role) {
       case "admin":
         return "actor-admin";
-
       case "doctor":
         return "actor-doctor";
-
       case "patient":
         return "actor-patient";
-
       case "system":
         return "actor-system";
-
       default:
         return "actor-vendor";
     }
@@ -315,8 +362,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
                   <div className="audit-old-value">
                     <span>Previous</span>
                     <strong>
-                      {value.from === null ||
-                      value.from === undefined
+                      {value.from == null
                         ? "N/A"
                         : typeof value.from === "object"
                         ? JSON.stringify(value.from)
@@ -329,8 +375,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
                   <div className="audit-new-value">
                     <span>Updated</span>
                     <strong>
-                      {value.to === null ||
-                      value.to === undefined
+                      {value.to == null
                         ? "N/A"
                         : typeof value.to === "object"
                         ? JSON.stringify(value.to)
@@ -351,6 +396,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
       </div>
     );
   };
+
   const closeDrawer = () => {
     setSelectedAuditLog(null);
   };
@@ -358,8 +404,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
   return (
     <div className="consultation-main-card">
 
-   
-
+      {/* HEADER */}
       <div className="doctor-audit-header">
         <div>
           <h2>Audit Logs</h2>
@@ -371,7 +416,6 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
       </div>
 
       {/* FILTER CARD */}
-
       <div className="audit-filter-card">
 
         <div className="audit-search-box">
@@ -400,17 +444,47 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
 
         <div className="audit-filter-grid">
 
+          {/* ENTITY TYPE */}
+          <div className="audit-filter-field">
+            <label>Entity Type</label>
+
+            <select
+              value={entityType}
+              onChange={(e) => {
+                setEntityType(e.target.value);
+                setAction("");
+                setPage(1);
+              }}
+            >
+              <option value="">All Entities</option>
+
+              {entityTypeOptions.map((item) => (
+                <option key={item} value={item}>
+                  {formatLabel(item)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* DYNAMIC ACTION */}
           <div className="audit-filter-field">
             <label>Action</label>
 
             <select
               value={action}
+              disabled={!entityType || optionsLoading}
               onChange={(e) => {
                 setAction(e.target.value);
                 setPage(1);
               }}
             >
-              <option value="">All Actions</option>
+              <option value="">
+                {!entityType
+                  ? "Select Entity Type First"
+                  : optionsLoading
+                  ? "Loading Actions..."
+                  : "All Actions"}
+              </option>
 
               {actionOptions.map((item) => (
                 <option key={item} value={item}>
@@ -420,6 +494,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
             </select>
           </div>
 
+          {/* ACTOR ROLE */}
           <div className="audit-filter-field">
             <label>Actor Role</label>
 
@@ -440,32 +515,14 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
             </select>
           </div>
 
-          <div className="audit-filter-field">
-            <label>Entity Type</label>
-
-            <select
-              value={entityType}
-              onChange={(e) => {
-                setEntityType(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All Entities</option>
-
-              {entityTypeOptions.map((item) => (
-                <option key={item} value={item}>
-                  {formatLabel(item)}
-                </option>
-              ))}
-            </select>
-          </div>
-
+          {/* FROM DATE */}
           <div className="audit-filter-field">
             <label>From Date</label>
 
             <input
               type="date"
               value={createdFrom}
+              max={createdTo || undefined}
               onChange={(e) => {
                 setCreatedFrom(e.target.value);
                 setPage(1);
@@ -473,12 +530,14 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
             />
           </div>
 
+          {/* TO DATE */}
           <div className="audit-filter-field">
             <label>To Date</label>
 
             <input
               type="date"
               value={createdTo}
+              min={createdFrom || undefined}
               onChange={(e) => {
                 setCreatedTo(e.target.value);
                 setPage(1);
@@ -486,6 +545,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
             />
           </div>
 
+          {/* RESET */}
           <div className="audit-reset-wrap">
             <button
               type="button"
@@ -501,7 +561,6 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
       </div>
 
       {/* TABLE CARD */}
-
       <div className="audit-table-card">
 
         <div className="audit-table-heading">
@@ -519,7 +578,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
             <thead>
               <tr>
                 <th>Id</th>
-                <th>Date & Time</th>
+                <th>Date &amp; Time</th>
                 <th>Entity Type</th>
                 <th>Activity</th>
                 <th>Actor Role</th>
@@ -529,7 +588,6 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
             </thead>
 
             <tbody>
-
               {loading ? (
                 <tr>
                   <td colSpan="7" className="audit-table-message">
@@ -546,16 +604,14 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
                 auditLogs.map((log, index) => (
                   <tr key={log.id}>
 
-                    <td>{(page - 1) * pageSize + index + 1}</td>
+                    <td>
+                      {(page - 1) * pageSize + index + 1}
+                    </td>
 
                     <td>
                       <div className="audit-date-cell">
-                        <strong>
-                          {formatDate(log.created_at)}
-                        </strong>
-                        <span>
-                          {formatTime(log.created_at)}
-                        </span>
+                        <strong>{formatDate(log.created_at)}</strong>
+                        <span>{formatTime(log.created_at)}</span>
                       </div>
                     </td>
 
@@ -605,17 +661,18 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
                   </tr>
                 ))
               )}
-
             </tbody>
           </table>
         </div>
 
         {/* PAGINATION */}
-
         <div className="audit-pagination">
 
           <span>
-            Showing {totalRecords === 0 ? 0 : (page - 1) * pageSize + 1}
+            Showing{" "}
+            {totalRecords === 0
+              ? 0
+              : (page - 1) * pageSize + 1}
             {" - "}
             {Math.min(page * pageSize, totalRecords)}
             {" of "}
@@ -627,7 +684,9 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
             <button
               type="button"
               disabled={page === 1 || loading}
-              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+              onClick={() =>
+                setPage((prev) => Math.max(1, prev - 1))
+              }
             >
               <FaChevronLeft />
             </button>
@@ -638,7 +697,9 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
 
             <button
               type="button"
-              disabled={page >= totalPages || loading}
+              disabled={
+                page >= totalPages || loading
+              }
               onClick={() => setPage((prev) => prev + 1)}
             >
               <FaChevronRight />
@@ -646,22 +707,19 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
 
           </div>
         </div>
-
       </div>
 
-  
+      {/* DETAILS DRAWER */}
       {selectedAuditLog && (
         <div
           className="audit-drawer-overlay"
           onClick={closeDrawer}
         >
-
           <div
             className="audit-right-drawer"
             onClick={(e) => e.stopPropagation()}
           >
 
-           
             <div className="audit-drawer-header">
               <div>
                 <h2>Audit Log Details</h2>
@@ -680,9 +738,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
             <div className="audit-drawer-body">
 
               {/* ACTIVITY INFORMATION */}
-
               <div className="audit-detail-section">
-
                 <h3>
                   <FaFileAlt />
                   Activity Information
@@ -699,7 +755,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
 
                   <div className="audit-detail-item">
                     <label>Action</label>
-                     <strong>
+                    <strong>
                       {formatLabel(selectedAuditLog.action)}
                     </strong>
                   </div>
@@ -724,28 +780,19 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
                       {formatTime(selectedAuditLog.created_at)}
                     </strong>
                   </div>
- <div className="audit-detail-item">
+
+                  <div className="audit-detail-item">
                     <label>Entity ID</label>
                     <strong className="audit-break-text">
                       {selectedAuditLog.entity_id || "N/A"}
                     </strong>
                   </div>
-                  {/* <div className="audit-detail-item">
-                    <label>Audit Log ID</label>
-                    <strong className="audit-break-text">
-                      {selectedAuditLog.id}
-                    </strong>
-                  </div> */}
-
-                 
 
                 </div>
               </div>
 
               {/* ACTOR INFORMATION */}
-
               <div className="audit-detail-section">
-
                 <h3>
                   <FaUser />
                   Actor Information
@@ -791,9 +838,7 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
               </div>
 
               {/* DOCTOR INFORMATION */}
-
               <div className="audit-detail-section">
-
                 <h3>
                   <FaUser />
                   Doctor Information
@@ -820,15 +865,14 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
               </div>
 
               {/* CHANGES */}
-
               <div className="audit-detail-section">
-
                 <h3>
                   <FaFileAlt />
                   Changes / Activity Data
                 </h3>
 
                 {selectedAuditLog.changes &&
+                typeof selectedAuditLog.changes === "object" &&
                 Object.keys(selectedAuditLog.changes).length > 0 ? (
                   renderObject(selectedAuditLog.changes)
                 ) : (
@@ -836,16 +880,14 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
                     No changes available
                   </p>
                 )}
-
               </div>
 
               {/* METADATA */}
-
               <div className="audit-detail-section">
-
                 <h3>Additional Metadata</h3>
 
                 {selectedAuditLog.metadata &&
+                typeof selectedAuditLog.metadata === "object" &&
                 Object.keys(selectedAuditLog.metadata).length > 0 ? (
                   renderObject(selectedAuditLog.metadata)
                 ) : (
@@ -853,25 +895,20 @@ const DoctorAuditLog = ({ doctorId, BASE_URL }) => {
                     No additional metadata available
                   </p>
                 )}
-
               </div>
 
               {/* NOTE */}
-
               <div className="audit-detail-section">
-
                 <h3>Activity Note</h3>
 
                 <div className="audit-note-box">
                   {selectedAuditLog.note || "No note available"}
                 </div>
-
               </div>
 
             </div>
 
             {/* DRAWER FOOTER */}
-
             <div className="audit-drawer-footer">
               <button
                 type="button"

@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { ToastContainer, toast } from "react-toastify";
+import PanelDisscussion from "./PanelDisscussion";
 import "react-toastify/dist/ReactToastify.css";
 import "./Transaction.css";
 import "./DoctorDetail.css";
@@ -69,6 +70,7 @@ import BASE_URL from "../../../Base";
 import Calendar from "./Calendar";
 import Documents from "../Vendor/Documents";
 import DoctorAuditLog from "./DoctorAuditLog";
+import PanelDiscussion from "./PanelDisscussion";
 
 /* =====================================================
    HELPERS (component ke bahar - ek hi baar define hote hain)
@@ -1346,9 +1348,6 @@ const getConsultationhistory = async (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* =====================================================
-     EARLY RETURNS
-  ===================================================== */
 
   if (Loading && !doctorData) {
     return (
@@ -1395,6 +1394,7 @@ const getConsultationhistory = async (
     ["bank", "Bank Detail"],
     ["Availability", "Availability"],
     ["Audit Log", "Audit Logs"],
+      ["PanelDiscussion", "Panel Discussions"],
   ];
 
   const canApprove =
@@ -1420,7 +1420,7 @@ const getConsultationhistory = async (
           <FaArrowLeft />
         </button>
 
-        {/* ================= PROFILE TOP CARD ================= */}
+
         <div className="card profile-top-card">
           <div className="profile-main">
             <div className="avatar-section">
@@ -2796,6 +2796,11 @@ const getConsultationhistory = async (
         {activeTab === "Audit Log" && (
           <DoctorAuditLog doctorId={DoctorId} BASE_URL={BASE_URL} />
         )}
+        {activeTab === "PanelDiscussion" && (
+           <div className="consultation-main-card">
+  <PanelDisscussion doctorId={DoctorId} />
+  </div>
+)}
 
         {/* ================= REJECT / SUSPEND MODAL ================= */}
         {(actionType === "rejected" || actionType === "suspended") && (

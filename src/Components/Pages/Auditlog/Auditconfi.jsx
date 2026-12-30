@@ -8,7 +8,7 @@ export const STATIC_AUDIT_CONFIG = {
   actor_roles: roles,
   logs: [
     L("doctors", [...base, ...ent, "doctor_id"], {
-      entity_type: ["appointment", "appointment_document", "bank_detail", "consultation", "diet_plan", "do_donts_template", "doctor_document", "doctor_profile", "payment", "prescription", "review", "slot"],
+      entity_type: ["appointment", "appointment_document", "bank_detail", "consultation", "diet_plan", "do_donts_template", "doctor_document", "doctor_profile", "prescription", "review", "slot"],
       action: ["approved", "call_ended", "call_started", "cancellation_requested", "cancelled", "completed", "confirmed", "created", "deleted", "follow_up_set", "missed", "payment_captured", "refund_failed", "refund_requested", "refunded", "rejected", "replied", "reschedule_requested", "rescheduled", "suggested", "suspended", "updated"],
       actor_role: roles,
     }),
@@ -40,3 +40,4 @@ export const STATIC_AUDIT_CONFIG = {
 
   ],
 };
+

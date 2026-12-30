@@ -2,9 +2,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import BASE_URL from "../../../Base";
 
+
 import { useNavigate } from "react-router-dom";
 import {
   FaComments,
+  FaClock,
   FaRegCommentDots,
   FaExclamationCircle,
   FaCheckDouble,
@@ -27,7 +29,7 @@ import "react-toastify/dist/ReactToastify.css";
 import "./PanelDisscussion.css";
 
 
-const PanelDiscussion = () => {
+const PanelDiscussion = ({doctorId = null}) => {
   const navigate = useNavigate();
 
   const [discussions, setDiscussions] = useState([]);
@@ -119,151 +121,48 @@ const [error, setError] = useState("");
     });
   };
 
-  // GET PANEL DISCUSSIONS
-  const getPanelDiscussions = async () => {
-    const token = getToken();
-    if (!token) return;
+const getPanelDiscussions = async () => {
+  const token = getToken();
+  if (!token) return;
 
-    setLoading(true);
+  setLoading(true);
 
-    try {
-      const queryParams = new URLSearchParams();
+  try {
+    const queryParams = new URLSearchParams();
 
-      if (search.trim()) {
-        queryParams.append("search", search.trim());
-      }
-
-      if (status !== "All") {
-        queryParams.append("status", status.toLowerCase());
-      }
-
-      if (hasRecords !== "All") {
-        queryParams.append("has_records", hasRecords.toLowerCase());
-      }
-
-      if (initiatedBy.trim()) {
-        queryParams.append("initiated_by", initiatedBy.trim());
-      }
-
-      if (interestedDoctor.trim()) {
-        queryParams.append(
-          "interested_doctor",
-          interestedDoctor.trim()
-        );
-      }
-
-      if (fromDate) {
-        queryParams.append("from_date", fromDate);
-      }
-
-      if (toDate) {
-        queryParams.append("to_date", toDate);
-      }
-
-      const queryString = queryParams.toString();
-
-      const url = `${BASE_URL}/doctors/admin/panel-discussions/${
-        queryString ? `?${queryString}` : ""
-      }`;
-
-      const response = await fetch(url, {
-        method: "GET",
-        headers: getHeaders(token),
-      });
-
-      if (response.status === 401 || response.status === 403) {
-        sessionStorage.removeItem("superadmin_token");
-        toast.error("Session expired. Please login again");
-        navigate("/login");
-        return;
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          getErrorMessage(data, "Failed to fetch panel discussions")
-        );
-      }
-
-      const list = normalizeList(data);
-
-      setDiscussions(list);
-      calculateStats(list, data);
-    } catch (error) {
-      console.error("Panel discussion error:", error);
-      toast.error(
-        error.message || "Failed to fetch panel discussions"
-      );
-      setDiscussions([]);
-      setStats({
-        total: 0,
-        open: 0,
-        completed: 0,
-        cancelled: 0,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // GET INDIVIDUAL PANEL DISCUSSION
-  const getDiscussionDetails = async (discussion) => {
-    const token = getToken();
-    if (!token) return;
-
-    const discussionId =
-      discussion?.id ||
-      discussion?.panel_discussion_id ||
-      discussion?.uuid;
-
-    if (!discussionId) {
-      toast.error("Discussion ID not found");
-      return;
+    // Doctor ID milegi tabhi filter lagega
+    if (doctorId) {
+      queryParams.append("initiated_by", doctorId);
     }
 
-    setSelectedDiscussion(null);
-    setIsDetailOpen(true);
-    setDetailLoading(true);
+    const url = `${BASE_URL}/doctors/admin/panel-discussions/${
+      queryParams.toString() ? `?${queryParams.toString()}` : ""
+    }`;
 
-    try {
-      const response = await fetch(
-        `${BASE_URL}/doctors/admin/panel-discussions/${discussionId}/`,
-        {
-          method: "GET",
-          headers: getHeaders(token),
-        }
-      );
+    const response = await fetch(url, {
+      method: "GET",
+      headers: getHeaders(token),
+    });
 
-      if (response.status === 401 || response.status === 403) {
-        sessionStorage.removeItem("superadmin_token");
-        toast.error("Session expired. Please login again");
-        navigate("/login");
-        return;
-      }
+    const data = await response.json();
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          getErrorMessage(data, "Failed to fetch discussion details")
-        );
-      }
-
-      setSelectedDiscussion(
-        data?.data?.data ||
-        data?.data ||
-        data?.result ||
-        data
-      );
-    } catch (error) {
-      console.error("Discussion details error:", error);
-      toast.error(error.message || "Unable to fetch discussion details");
-      setIsDetailOpen(false);
-    } finally {
-      setDetailLoading(false);
+    if (!response.ok) {
+      throw new Error(getErrorMessage(data, "Failed to fetch discussions"));
     }
-  };
+
+    const list = normalizeList(data);
+    setDiscussions(list);
+    calculateStats(list, data);
+
+  } catch (error) {
+    toast.error(error.message);
+  } finally {
+    setLoading(false);
+  }
+};
+
+
+ 
 
   useEffect(() => {
     getPanelDiscussions();
@@ -457,23 +356,16 @@ const [error, setError] = useState("");
   }, [detail]);
 
   return (
-    <div className="panel-discussion-page">
+    <>
       <ToastContainer position="top-right" autoClose={2500} />
-
-      {/* PAGE HEADER */}
-      <div className="pd-page-header">
-        <div>
-          <h2>Panel Discussion</h2>
-          <p>
+  <div className="page-header">
+     <h2>Panel Discussion</h2>
+        <p className="page-paragraph">
             Manage panel discussions, review interested doctors,
             and monitor discussion outcomes.
           </p>
-        </div>
-
-     
       </div>
 
-      {/* STATISTICS */}
      <div className="vendors-stats stats2-grid">
   <div className="stat2-card">
     <div
@@ -657,149 +549,131 @@ const [error, setError] = useState("");
   </div>
 </div>
 
-      {/* DISCUSSIONS TABLE */}
-   <div className="table-wrapper panel-discussion-table">
-  <table className="data-table">
-    <thead>
-      <tr>
-        <th className="pd-col-number">#</th>
-        <th className="pd-col-discussion">Discussion</th>
-        <th className="pd-col-doctor">Initiated By</th>
-        <th className="pd-col-status">Status</th>
-        <th className="pd-col-interest">Interest</th>
-        <th className="pd-col-date">Created At</th>
-        <th className="pd-col-actions">Actions</th>
-      </tr>
-    </thead>
+ 
+{/* DISCUSSION CARD GRID */}
+<div className="pd-discussion-grid">
+  {loading ? (
+    Array(4).fill(0).map((_, index) => (
+      <div className="pd-grid-skeleton" key={index}>
+        <div className="pd-skeleton-top">
+          <div className="pd-skeleton-avatar" />
+          <div className="pd-skeleton-content">
+            <div className="pd-skeleton-line title" />
+            <div className="pd-skeleton-line description" />
+            <div className="pd-skeleton-line small" />
+          </div>
+        </div>
+        <div className="pd-skeleton-footer" />
+      </div>
+    ))
+  ) : error ? (
+    <div className="pd-grid-empty">
+      <FaExclamationCircle />
+      <h3>{error}</h3>
+    </div>
+  ) : discussions.length > 0 ? (
+    discussions.map((item, index) => {
+      const itemStatus = String(item?.status || "").toLowerCase();
+      const doctorName = getDoctorName(item);
+      const interestedCount = getInterestedCount(item);
 
-    <tbody>
-      {loading ? (
-        Array(3).fill(0).map((_, index) => (
-          <tr key={index}>
-            <td colSpan="7">
-              <div className="skeleton-row"></div>
-            </td>
-          </tr>
-        ))
-      ) : error ? (
-        <tr>
-          <td colSpan="7" className="pd-error">
-            {error}
-          </td>
-        </tr>
-      ) : discussions.length > 0 ? (
-        discussions.map((item, index) => (
-          <tr key={item?.id || item?.panel_discussion_id || index}>
+      return (
+        <div
+          className="pd-discussion-card"
+          key={item?.id || item?.panel_discussion_id || index}
+        >
+          {/* CARD TOP */}
+          <div className="pd-card-top">
 
-            {/* Serial Number */}
-            <td className="pd-number">
-              {index + 1}
-            </td>
-
-           
-            <td className="pd-discussion">
-              <div className="pd-discussion-content">
-                <strong className="pd-discussion-title">
-                  {getTitle(item)}
-                </strong>
-
-                <p className="pd-discussion-description">
-                  {getDescription(item) || "No description available"}
-                </p>
-
-                {item?.last_record && (
-                  <span className="pd-last-record">
-                    Last Record:{" "}
-                    {item.last_record?.title ||
-                      item.last_record?.name ||
-                      (typeof item.last_record === "string"
-                        ? item.last_record
-                        : "Available")}
-                  </span>
-                )}
-              </div>
-            </td>
-
-          
-            <td className="pd-doctor">
-              <div className="pd-doctor-cell">
-                <span className="pd-avatar">
-                  {getDoctorName(item)
-                    .split(" ")
-                    .filter(Boolean)
-                    .map((word) => word[0])
-                    .join("")
-                    .slice(0, 2)
-                    .toUpperCase() || "NA"}
-                </span>
-
-                <strong className="pd-doctor-name">
-                  {getDoctorName(item)}
-                </strong>
-              </div>
-            </td>
-
-           <td className="pd-status-column">
-  <span
-    className={`pd-status pd-status-${String(
-      item?.status || "unknown"
-    ).toLowerCase()}`}
-  >
-    {String(item?.status || "Unknown")
-      .charAt(0)
-      .toUpperCase() +
-      String(item?.status || "Unknown").slice(1)}
-  </span>
-</td>
-
-            {/* Interest */}
-            <td className="pd-interest">
-              <div className="pd-interest-cell">
-                <FaUsers />
-                <span>{getInterestedCount(item)}</span>
-              </div>
-            </td>
-
-            {/* Created At */}
-            <td className="pd-date">
-              {formatDate(getCreatedDate(item))}
-            </td>
-
-            {/* Actions */}
-            <td className="pd-actions">
-              <div className="action-buttons">
-                <button
-                  type="button"
-                  className="action-btn edit"
-                  title="View Discussion Details"
-                  onClick={() => getDiscussionDetails(item)}
-                >
-                  <FaEye />
-                </button>
-              </div>
-            </td>
-
-          </tr>
-        ))
-      ) : (
-        <tr>
-          <td colSpan="7">
-            <div className="empty-filter-state">
-              <div className="empty-filter-icon">
-                <FaComments />
-              </div>
-              <h3>No Panel Discussions Available</h3>
-              <p>
-                No panel discussions found. Discussions will appear here
-                once they are created.
-              </p>
+            <div className="pd-card-icon">
+              <FaComments />
             </div>
-          </td>
-        </tr>
-      )}
-    </tbody>
-  </table>
+
+            <div className="pd-card-main">
+              <h3>{getTitle(item)}</h3>
+
+            
+
+              <div className="pd-card-doctor">
+                <FaUserMd />
+                <span>By: {doctorName}</span>
+              </div>
+
+              <div className="pd-card-date">
+                <FaCalendarAlt />
+                <span>{formatDate(getCreatedDate(item))}</span>
+              </div>
+            </div>
+
+            <span className={`pd-card-status ${itemStatus}`}>
+              {itemStatus === "open" ? "Open" :
+               itemStatus === "completed" ? "Completed" :
+               itemStatus === "cancelled" ? "Cancelled" :
+               item?.status || "Unknown"}
+            </span>
+          </div>
+
+          {/* CARD FOOTER */}
+          <div className="pd-card-footer">
+
+            <div className="pd-card-meta">
+              <div className="pd-card-interest">
+                <FaUsers />
+                <span>{interestedCount} Interested Doctors</span>
+              </div>
+
+              {itemStatus === "cancelled" ? (
+                <div className="pd-card-reason">
+                  <FaTimesCircle />
+                  <span>
+                    Reason: {item?.cancellation_reason || "Not provided"}
+                  </span>
+                </div>
+              ) : itemStatus === "completed" ? (
+                <div className="pd-card-outcome">
+                  <FaCheckDouble />
+                  <span>
+                    Outcome: {item?.outcome || "Not recorded"}
+                  </span>
+                </div>
+              ) : (
+                <div className="pd-card-pending">
+                  <FaClock />
+                  <span>No Outcome Yet</span>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="pd-view-details-btn"
+              onClick={() =>
+                navigate(
+                  `/panel-discussions/${
+                    item?.id || item?.panel_discussion_id
+                  }`
+                )
+              }
+            >
+              <FaEye />
+              View Details
+            </button>
+
+          </div>
+        </div>
+      );
+    })
+  ) : (
+    <div className="pd-grid-empty">
+      <FaComments />
+      <h3>No Panel Discussions Available</h3>
+      <p>
+        Discussions will appear here once they are created.
+      </p>
+    </div>
+  )}
 </div>
+
 
       {/* DISCUSSION DETAIL DRAWER */}
       {isDetailOpen && (
@@ -1042,7 +916,7 @@ const [error, setError] = useState("");
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 };
 

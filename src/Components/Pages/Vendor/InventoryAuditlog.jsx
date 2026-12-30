@@ -36,7 +36,7 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
 
-  const actions = ["set"];
+  const actions = ["set", "add"];
   const actorRoles = ["system", "vendor"];
   const syncStatuses = ["success"];
 

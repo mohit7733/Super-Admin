@@ -112,6 +112,7 @@ import FaqCategory from './Components/Pages/Faq/FaqCategory';
 import DietPlanPurchase from './Components/Pages/Diet/DietPlanPurchase';
 import DoctorEditprofile from './Components/Pages/Doctor/DoctorEditprofile';
 import Log from './Components/Pages/Auditlog/Log';
+import PanelDisscusionDetail from './Components/Pages/Doctor/PanelDisscusionDetail';
 const Layout = ({ children }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -176,7 +177,16 @@ function App() {
             </ProtectedRoute>
           }
         />
-
+<Route
+  path="/panel-discussions/:id"
+  element={
+    <ProtectedRoute permission="view_panel_discussions">
+      <Layout>
+        <PanelDisscusionDetail />
+      </Layout>
+    </ProtectedRoute>
+  }
+/>
         <Route
           path="/packages/edit/:id"
           element={
