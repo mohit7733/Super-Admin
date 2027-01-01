@@ -3,6 +3,12 @@ import * as XLSX from "xlsx";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import BASE_URL from "../../../Base";
+import {
+  FaShareAlt,
+  FaFileAlt,
+  FaTimesCircle,
+ FaCalendarCheck,
+} from "react-icons/fa";
 
 import { FiFileText, FiTrash2 } from "react-icons/fi";
 import {
@@ -48,16 +54,16 @@ const Doctor = () => {
   const [statusFilter, setStatusFilter] = useState("All");
   const [specializationfilter, setSpecilizationfilter] = useState("All");
 
-  // Doctor data
+  
   const [Doctordata, setDoctorData] = useState([]);
   const [allDoctorData, setAllDoctorData] = useState([]);
   const [viewDoctor, setViewDoctor] = useState(null);
 
-  // Loading and errors
+  
   const [Loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Pagination
+ 
   const pagesize = 10;
   const [totalCount, setTotalCount] = useState(0);
   const [currentpage, setCurrentPage] = useState(1);
@@ -66,7 +72,7 @@ const Doctor = () => {
 
   const totalPages = Math.ceil(totalCount / pagesize);
 
-  // Modals
+
   const [DoctorModal, setDoctorModal] = useState(false);
   const [verifiedDoctorModal, setVerifiedDoctorModal] = useState(false);
   const [DoctorformModal, setDoctorformModal] = useState(false);
@@ -710,7 +716,7 @@ const handleSaveDoctorSlots = async (payload) => {
     }
   };
 
-  // Update doctor status
+ 
   const handleStatusChange = async (doctorId, newStatus, reason = "") => {
     const token = sessionStorage.getItem("superadmin_token");
 
@@ -786,7 +792,7 @@ const handleSaveDoctorSlots = async (payload) => {
     }
   };
 
-  // Clear all filters
+
   const clearDoctorFilters = () => {
     setDoctorsearch("");
     setStatusFilter("All");
@@ -798,7 +804,7 @@ const handleSaveDoctorSlots = async (payload) => {
   setShowAddSlotModal(true);
 };
 
-  // Pagination navigation
+  
   const handlePageChange = (page) => {
     if (
       page < 1 ||
@@ -825,68 +831,61 @@ const handleSaveDoctorSlots = async (payload) => {
           Manage Doctor, details and their Approvals
         </p>
       </div>
+<div className="vendors-stats stats2-grid">
 
-      <div className="vendors-stats stats2-grid">
-        <div className="stat2-card">
-          <div
-            className="stat2-icon"
-            style={{ background: "#0D614E20", color: "#0D614E" }}
-          >
-            <FaUsers size={12} />
-          </div>
-          <div className="stat2-info">
-            <h3>Total Doctors</h3>
-            <div className="stat2-value">
-              {doctorStats?.doctors || 0}
-            </div>
-          </div>
-        </div>
+  <div className="stat2-card">
+    <div
+      className="stat2-icon"
+      style={{ background: "#0D614E20", color: "#0D614E" }}
+    >
+      <FaUsers size={12} />
+    </div>
+    <div className="stat2-info">
+      <h3>Total Referrals</h3>
+      <div className="stat2-value">0</div>
+    </div>
+  </div>
 
-        <div className="stat2-card">
-          <div
-            className="stat2-icon"
-            style={{ background: "#0D614E20", color: "#0D614E" }}
-          >
-            <FaUsers size={12} />
-          </div>
-          <div className="stat2-info">
-            <h3>Approved Doctors</h3>
-            <div className="stat2-value">
-              {doctorStats?.approved || 0}
-            </div>
-          </div>
-        </div>
+  <div className="stat2-card">
+    <div
+      className="stat2-icon"
+      style={{ background: "#0D614E20", color: "#0D614E" }}
+    >
+      <FaCalendarCheck size={12} />
+    </div>
+    <div className="stat2-info">
+      <h3>Booked Referrals</h3>
+      <div className="stat2-value">0</div>
+    </div>
+  </div>
 
-        <div className="stat2-card">
-          <div
-            className="stat2-icon"
-            style={{ background: "#0D614E20", color: "#0D614E" }}
-          >
-            <FaUsers size={12} />
-          </div>
-          <div className="stat2-info">
-            <h3>Pending Approval</h3>
-            <div className="stat2-value">
-              {doctorStats?.pending || 0}
-            </div>
-          </div>
-        </div>
+  <div className="stat2-card">
+    <div
+      className="stat2-icon"
+      style={{ background: "#0D614E20", color: "#0D614E" }}
+    >
+      <FaTimesCircle size={12} />
+    </div>
+    <div className="stat2-info">
+      <h3>Declined Referrals</h3>
+      <div className="stat2-value">0</div>
+    </div>
+  </div>
 
-        <div className="stat2-card">
-          <div
-            className="stat2-icon"
-            style={{ background: "#0D614E20", color: "#0D614E" }}
-          >
-            <FaUsers size={12} />
-          </div>
-          <div className="stat2-info">
-            <h3>Rejected Doctors</h3>
-            <div className="stat2-value">
-              {doctorStats?.rejected || 0}
-            </div>
-          </div>
-        </div>
-      </div>
+  <div className="stat2-card">
+    <div
+      className="stat2-icon"
+      style={{ background: "#0D614E20", color: "#0D614E" }}
+    >
+      <FaTimesCircle size={12} />
+    </div>
+    <div className="stat2-info">
+      <h3>Cancelled Referrals</h3>
+      <div className="stat2-value">0</div>
+    </div>
+  </div>
+
+</div>
 
       {/* Search and Filters */}
       <div className="filter-category">
@@ -963,11 +962,14 @@ const handleSaveDoctorSlots = async (payload) => {
               <th>Email</th>
               <th>Phone</th>
               <th>Status</th>
+              
               <th>Fees</th>
               <th>Qualification</th>
               
               <th>Experience</th>
+                
               <th>Sequence</th>
+            
               <th>Actions</th>
             </tr>
           </thead>
@@ -1025,36 +1027,41 @@ const handleSaveDoctorSlots = async (payload) => {
 
                   <td>{item.email || "NA"}</td>
                   <td>{item.verified_phone_number || "NA"}</td>
+                                <td>
+  <div className={`status-select-wrap ${item.approval_status}`}>
+    <span className="status-dot"></span>
 
-                  <td>
-                    <select
-                      value={item.approval_status}
-                      className="status-dropdown"
-                      onChange={(e) => {
-                        const newStatus = e.target.value;
+    <select
+      value={item.approval_status}
+      className="status-dropdown"
+      onChange={(e) => {
+        const newStatus = e.target.value;
 
-                        if (newStatus === "approved") {
-                          handleApproveClick(item);
-                        } else if (
-                          newStatus === "rejected" ||
-                          newStatus === "suspended"
-                        ) {
-                          handleRejectClick(item, newStatus);
-                        }
-                      }}
-                    >
-                      <option value="pending">Pending</option>
-                      <option value="approved">Approved</option>
-                      <option value="rejected">Rejected</option>
-                      <option value="suspended">Suspended</option>
-                    </select>
-                  </td>
+        if (newStatus === "approved") {
+          handleApproveClick(item);
+        } else if (
+          newStatus === "rejected" ||
+          newStatus === "suspended"
+        ) {
+          handleRejectClick(item, newStatus);
+        }
+      }}
+    >
+      <option value="pending">Pending</option>
+      <option value="approved">Approved</option>
+      <option value="rejected">Rejected</option>
+      <option value="suspended">Suspended</option>
+    </select>
+  </div>
+</td>
+
 
                   <td>₹{item.consultation_fee || 0}</td>
                   <td>{item.qualification || "NA"}</td>
 
              
                   <td>{item.experience_years || 0} years</td>
+    
                   <td>{item.sequence ?? 0}</td>
 
                  <td

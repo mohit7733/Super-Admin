@@ -113,6 +113,7 @@ import DietPlanPurchase from './Components/Pages/Diet/DietPlanPurchase';
 import DoctorEditprofile from './Components/Pages/Doctor/DoctorEditprofile';
 import Log from './Components/Pages/Auditlog/Log';
 import PanelDisscusionDetail from './Components/Pages/Doctor/PanelDisscusionDetail';
+import Refraal from './Components/Pages/Refraal/Refraal';
 const Layout = ({ children }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -197,6 +198,17 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+  path="/Referral"
+  element={
+    <ProtectedRoute >
+      <Layout>
+          <Refraal/>
+      </Layout>
+     
+    </ProtectedRoute>
+  }
+/>
 
          <Route
           path="/Review/App"

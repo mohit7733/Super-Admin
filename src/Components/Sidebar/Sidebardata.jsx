@@ -18,6 +18,7 @@ import BrandingWatermarkIcon from "@mui/icons-material/BrandingWatermark";
 import { Activity } from "lucide-react";
 import { FaLayerGroup } from "react-icons/fa";
 import { FaShoppingBag } from "react-icons/fa";
+import { FaShareAlt } from "react-icons/fa";
 import {
 
   MdRateReview,
@@ -228,6 +229,20 @@ export const SidebarData = () => [
       },
     ],
   },
+  {
+  title: "Referrals",
+  icon: <FaShareAlt size={20} />,
+  path: "#",
+  permission: "view_referrals",
+  children: [
+    {
+      title: "Referral",
+      icon: <FaFileAlt size={16} />,
+      path: "/Referral",
+    
+    },
+  ],
+},
   {
     title: "Content Management",
     icon: <MedicalServicesIcon sx={{ fontSize: 20 }} />,

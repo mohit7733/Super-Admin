@@ -162,12 +162,66 @@ const getPanelDiscussions = async () => {
 };
 
 
- 
+  const getDiscussionDetails = async (discussion) => {
+    const token = getToken();
+    if (!token) return;
+
+    const discussionId =
+      discussion?.id ||
+      discussion?.panel_discussion_id ||
+      discussion?.uuid;
+
+    if (!discussionId) {
+      toast.error("Discussion ID not found");
+      return;
+    }
+
+    setSelectedDiscussion(null);
+    setIsDetailOpen(true);
+    setDetailLoading(true);
+
+    try {
+      const response = await fetch(
+        `${BASE_URL}/doctors/admin/panel-discussions/${discussionId}/`,
+        {
+          method: "GET",
+          headers: getHeaders(token),
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("superadmin_token");
+        toast.error("Session expired. Please login again");
+        navigate("/login");
+        return;
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          getErrorMessage(data, "Failed to fetch discussion details")
+        );
+      }
+
+      setSelectedDiscussion(
+        data?.data?.data ||
+        data?.data ||
+        data?.result ||
+        data
+      );
+    } catch (error) {
+      console.error("Discussion details error:", error);
+      toast.error(error.message || "Unable to fetch discussion details");
+      setIsDetailOpen(false);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
 
   useEffect(() => {
     getPanelDiscussions();
-    // Initial load only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
   // Apply filters
@@ -180,7 +234,7 @@ const getPanelDiscussions = async () => {
     getPanelDiscussions();
   };
 
-  // Clear filters
+ 
   const handleClearFilters = () => {
     setSearch("");
     setStatus("All");
@@ -189,8 +243,6 @@ const getPanelDiscussions = async () => {
     setInterestedDoctor("");
     setFromDate("");
     setToDate("");
-
-    // Fetch without filters
     fetchAllDiscussions();
   };
 
@@ -523,7 +575,7 @@ const getPanelDiscussions = async () => {
     )}
   </div>
 
-  {/* RIGHT SIDE ACTION BUTTONS */}
+ 
   <div className="category-action-buttons">
 
     <button
@@ -549,8 +601,7 @@ const getPanelDiscussions = async () => {
   </div>
 </div>
 
- 
-{/* DISCUSSION CARD GRID */}
+
 <div className="pd-discussion-grid">
   {loading ? (
     Array(4).fill(0).map((_, index) => (
@@ -630,12 +681,18 @@ const getPanelDiscussions = async () => {
                   </span>
                 </div>
               ) : itemStatus === "completed" ? (
-                <div className="pd-card-outcome">
-                  <FaCheckDouble />
-                  <span>
-                    Outcome: {item?.outcome || "Not recorded"}
-                  </span>
-                </div>
+               <div className="pd-card-outcome">
+  <FaCheckDouble />
+  <span>
+    Outcome:{" "}
+    {
+   item.outcome
+  ? item.outcome.slice(0, 15) +
+    (item.outcome.length > 15 ? "..." : "")
+  : "Not recorded"
+    }
+  </span>
+</div>
               ) : (
                 <div className="pd-card-pending">
                   <FaClock />

@@ -40,7 +40,7 @@ const InventoryAuditLog = ({ vendorId, BASE_URL }) => {
   const actorRoles = ["system", "vendor"];
   const syncStatuses = ["success"];
 
-  // FETCH INVENTORY AUDIT LOGS
+
   const fetchAuditLogs = useCallback(async () => {
     if (!vendorId || !BASE_URL) {
       setLogs([]);

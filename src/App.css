@@ -14923,4 +14923,158 @@ background: #e7f6ed;
 .order-code-clickable:hover {
   color: #094638;
   text-decoration: underline;
+
+}
+
+/* Main dropdown wrapper */
+.status-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 110px !important;
+  min-width: 110px !important;
+  height: 30px !important;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #ffffff !important;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease;
+}
+
+/* Select dropdown */
+.status-select-wrap .status-dropdown {
+  width: 100% !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  padding: 0 22px !important;
+  margin: 0 !important;
+  border: none !important;
+  outline: none !important;
+  border-radius: 6px;
+  background: transparent !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  line-height: normal !important;
+  cursor: pointer;
+  appearance: none !important;
+  box-shadow: none !important;
+}
+
+/* Status dot */
+.status-select-wrap .status-dot {
+  position: absolute;
+  left: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Dropdown arrow */
+.status-select-wrap::after {
+  content: "";
+  position: absolute;
+  right: 9px;
+  top: 10px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid #64748b;
+  border-bottom: 1.5px solid #64748b;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+/* =========================
+   PENDING - YELLOW
+========================= */
+
+.status-select-wrap.pending {
+  background: #ffffff !important;
+  border: 1px solid #e5b94c !important;
+}
+
+.status-select-wrap.pending select {
+  color: #a66b08 !important;
+}
+
+.status-select-wrap.pending .status-dot {
+  background: #d69e27;
+}
+
+/* =========================
+   APPROVED - GREEN
+========================= */
+
+.status-select-wrap.approved {
+  background: #ffffff !important;
+  border: 1px solid #15966a !important;
+}
+
+.status-select-wrap.approved select {
+  color: #087a50 !important;
+}
+
+.status-select-wrap.approved .status-dot {
+  background: #15966a;
+}
+
+/* =========================
+   REJECTED - RED
+========================= */
+
+.status-select-wrap.rejected {
+  background: #ffffff !important;
+  border: 1px solid #dc5454 !important;
+}
+
+.status-select-wrap.rejected select {
+  color: #c03939 !important;
+}
+
+.status-select-wrap.rejected .status-dot {
+  background: #dc5454;
+}
+
+/* =========================
+   SUSPENDED - ORANGE
+========================= */
+
+.status-select-wrap.suspended {
+  background: #ffffff !important;
+  border: 1px solid #f59e0b !important;
+}
+
+.status-select-wrap.suspended select {
+  color: #e67e22 !important;
+}
+
+.status-select-wrap.suspended .status-dot {
+  background: #e67e22 !important;
+}
+
+/* =========================
+   DROPDOWN OPTIONS
+========================= */
+
+.status-dropdown option {
+  font-size: 12px;
+  font-weight: 600;
+  background: #ffffff;
+}
+
+.status-dropdown option[value="pending"] {
+  color: #a66b08;
+}
+
+.status-dropdown option[value="approved"] {
+  color: #087a50;
+}
+
+.status-dropdown option[value="rejected"] {
+  color: #c03939;
+}
+
+.status-dropdown option[value="suspended"] {
+  color: #e67e22;
 }
